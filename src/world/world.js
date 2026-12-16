@@ -2,31 +2,32 @@
 import * as THREE from 'three';
 import { createIsland } from './island.js';
 import { createPlayer } from './player.js';
+import { createEnvironment, createLights } from './environment.js';
 
 const CAMERA_OFFSET = new THREE.Vector3(0, 6.5, 10);
 const START_POSITION = new THREE.Vector3(0, 0, 4);
 
+// Finds the stand an object belongs to, also for meshes deep inside a loaded model.
+function standIdOf(object) {
+  for (let current = object; current; current = current.parent) {
+    if (current.userData.standId) return current.userData.standId;
+  }
+  return null;
+}
+
 export function createWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  // Higher pixel ratios cost a lot on tablets and hardly look better.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xbfe6ff);
-  scene.fog = new THREE.Fog(0xbfe6ff, 30, 70);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 320);
 
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6a8f5a, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.position.set(10, 20, 8);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22 });
-  scene.add(sun);
-
+  createLights(scene);
   const island = createIsland(scene);
+  const environment = createEnvironment(scene, { shoreRadius: island.shoreRadius, random: Math.random });
   const player = createPlayer(scene);
   player.root.position.copy(START_POSITION);
 
@@ -50,16 +51,28 @@ export function createWorld(canvas) {
   }
   followPlayer(1);
 
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.1);
+  const timer = new THREE.Timer();
+  timer.connect(document);
+  function frame(timestamp) {
+    timer.update(timestamp);
+    const dt = Math.min(timer.getDelta(), 0.1);
+    const time = timer.getElapsed();
     player.update(dt);
+    island.update(dt, time, { cameraPosition: camera.position, avatarPosition: player.root.position });
+    environment.update(dt, time);
     followPlayer(Math.min(1, dt * 4));
     renderer.render(scene, camera);
-  });
+  }
+  renderer.setAnimationLoop(frame);
 
   return {
     player,
+
+    // Stops drawing the island while a mini-game covers it, to spare tablet batteries.
+    // The time step is capped, so nothing jumps when it resumes.
+    setPaused(paused) {
+      renderer.setAnimationLoop(paused ? null : frame);
+    },
 
     getStand(id) {
       return island.stands.find((s) => s.id === id);
@@ -69,7 +82,7 @@ export function createWorld(canvas) {
     pick(ndc) {
       raycaster.setFromCamera(ndc, camera);
       const standHit = raycaster.intersectObjects(standObjects, true)[0];
-      if (standHit) return { kind: 'stand', id: standHit.object.userData.standId };
+      if (standHit) return { kind: 'stand', id: standIdOf(standHit.object) };
 
       const groundHit = raycaster.intersectObject(island.ground)[0];
       if (!groundHit) return null;

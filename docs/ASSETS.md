@@ -1,0 +1,25 @@
+# Assets
+
+Third-party files in `public/models/`. All of them are CC0 (public domain); crediting is voluntary, and we do it here.
+Everything else in the 3D world (owl, octopus, stands, jetty, water, sky, clouds, stepping stones) is built in code in `src/world/`.
+
+| File(s) | Used for | Source | Licence |
+| --- | --- | --- | --- |
+| `pets/animal-fox.glb` | Fox avatar and grown-up fox | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `pets/animal-cat.glb` | Cat avatar | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
+| `pets/animal-polar.glb` | Grown-up bear (recoloured brown in code by moving its texture coordinates) | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
+| `pets/Textures/colormap.png` | Colour atlas of the Cube Pets models | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
+| `characters/character-female-b.glb` | Girl avatar | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
+| `characters/character-male-f.glb` | Boy avatar | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
+| `characters/Textures/colormap.png` | Colour atlas of the Mini Characters models | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
+| `nature/tree_*.glb` (default, oak, fat, detailed, palmDetailedTall, palmShort) | Trees and palms | [Nature Kit 2.1 by Kenney](https://kenney.nl/assets/nature-kit) | CC0 1.0 |
+| `nature/plant_bush*.glb`, `flower_*.glb`, `mushroom_redGroup.glb`, `stump_round.glb`, `log.glb`, `stone_*.glb`, `lily_large.glb` | Bushes, flowers, mushrooms, stumps, logs, beach stones, lily pads | [Nature Kit 2.1 by Kenney](https://kenney.nl/assets/nature-kit) | CC0 1.0 |
+
+The Nature Kit colours are replaced in code (`NATURE_COLORS` in `src/world/island.js`) so they fit a sunny island.
+
+## Adding a model
+
+1. Check on the source page that the licence is CC0.
+2. Put the `.glb` (and its texture folder, if it has one) under `public/models/`.
+3. Load it with `createModelSlot` or `loadModel` from `src/world/assets.js`, with a primitive placeholder.
+4. Add a row to the table above.

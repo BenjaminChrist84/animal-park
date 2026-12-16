@@ -2,13 +2,14 @@
 // It only listens to commands, never to devices (docs/adr/0001-input-as-generic-commands.md).
 import { COMMANDS } from '../input/commands.js';
 import { createRound, tasksPerRound } from './round.js';
-import { applyRoundResult, encouragementKey } from './progress.js';
-import { renderQuizTask, renderQuizResult, showAnswer, showSpelledLetter, showWrongTile } from '../ui/quiz.js';
+import { finishRound } from './finishRound.js';
+import { renderQuizTask, showAnswer, showSpelledLetter, showWrongTile } from '../ui/quiz.js';
 
 const PAUSE_AFTER_CORRECT_MS = 900;
 const PAUSE_AFTER_WRONG_MS = 2000;
 
-export function startQuizGame({ game, animal, profile, age, store, t, language, speech, sound, commands, show, onMedal, onExit }) {
+export function startQuizGame(context) {
+  const { game, animal, profile, age, store, t, language, speech, sound, commands, show, onExit } = context;
   let round = null;
   let view = null;
   let waiting = false; // true while feedback is shown, so taps are ignored
@@ -70,28 +71,7 @@ export function startQuizGame({ game, animal, profile, age, store, t, language, 
   }
 
   function showResult() {
-    const result = round.result();
-    const outcome = applyRoundResult(store, {
-      profileId: profile.id,
-      animal,
-      result,
-      startStep: game.startStepForAge(age),
-      maxStep: game.maxStep,
-    });
-
-    let medalText = null;
-    if (outcome.medalEarned) {
-      store.setWornMedal(profile.id, animal);
-      onMedal(animal);
-      medalText = t('result.medal', { medal: t(`medal.${animal}`) });
-      sound.medal();
-    } else if (outcome.starEarned) {
-      sound.star();
-    }
-
-    const message = t(encouragementKey(result), { name: profile.name });
-    show(renderQuizResult({ t, animal, message, stars: outcome.stars, medalText, emit: commands.emit }));
-    speech.speak(medalText ? `${message} ${medalText}` : message, language);
+    finishRound({ ...context, result: round.result() });
     round = null;
     waiting = false;
   }

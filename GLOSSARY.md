@@ -21,6 +21,8 @@ _Avoid: learning game, level._
 
 **Medal collection** (`medalCollection`): All medals of a profile's current avatar, opened from the profile card. The child taps an earned medal to wear it; a medal not earned yet shows how many stars are still missing. A newly earned medal is worn at once.
 
+**Pearl** (`pearl`): Something to collect in the octopus maze. From the middle difficulty steps on, all pearls must be collected before the little octopus can reach its mother at the goal.
+
 **Difficulty step** (`step`): How hard the tasks are for one profile with one animal. The starting step comes from the age. It goes up one after a completed round and down one after a failed round. The age sets no upper limit.
 _Avoid: level, difficulty._
 

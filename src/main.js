@@ -9,7 +9,6 @@ import { createWorld } from './world/world.js';
 import { renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
 import { MINI_GAMES } from './minigames/registry.js';
-import { startQuizGame } from './minigames/quizGame.js';
 
 const canvas = document.getElementById('scene');
 const overlayRoot = document.getElementById('overlay');
@@ -181,8 +180,10 @@ function openStand(id, text = t(`stand.${id}.greeting`, { name: activeProfile.na
 
 function startGame(animal) {
   closeStand();
-  activeGame = startQuizGame({
-    game: MINI_GAMES[animal],
+  const game = MINI_GAMES[animal];
+  world.setPaused(true);
+  activeGame = game.start({
+    game,
     animal,
     profile: activeProfile,
     age: store.ageOf(activeProfile),
@@ -195,6 +196,7 @@ function startGame(animal) {
     show: (node) => show(gameRoot, node),
     onMedal: (medal) => world.player.setMedal(medal),
     onExit: () => {
+      world.setPaused(false);
       activeGame = null;
       show(gameRoot, null);
       showHud();

@@ -24,18 +24,18 @@ export function createPlayer(scene) {
     root,
 
     setAvatar(kind) {
-      if (model) root.remove(model);
+      if (model) root.remove(model.object);
       avatarKind = kind;
       model = createAvatarModel(kind);
       medal = null;
-      root.add(model);
+      root.add(model.object);
     },
 
     // Hangs the medal of `animal` around the avatar's neck, or removes it with null.
     setMedal(animal) {
-      if (medal) model.remove(medal);
+      if (medal) model.object.remove(medal);
       medal = animal ? createMedal(animal, avatarKind) : null;
-      if (medal) model.add(medal);
+      if (medal) model.object.add(medal);
     },
 
     walkTo(point, arrival = null) {
@@ -54,17 +54,21 @@ export function createPlayer(scene) {
 
     update(dt) {
       if (!model) return;
+      model.update(dt);
       if (!target) {
-        model.position.y = 0;
+        model.play('idle');
+        model.object.position.y = 0;
         return;
       }
+      model.play('walk');
 
       const toTarget = target.clone().sub(root.position);
       const distance = toTarget.length();
       if (distance < 0.05) {
         root.position.copy(target);
         target = null;
-        model.position.y = 0;
+        model.object.position.y = 0;
+        model.play('idle');
         const arrived = onArrive;
         onArrive = null;
         arrived?.();
@@ -76,8 +80,9 @@ export function createPlayer(scene) {
       const heading = Math.atan2(toTarget.x, toTarget.z);
       root.rotation.y += shortestAngle(root.rotation.y, heading) * Math.min(1, dt * TURN_SPEED);
 
+      // A small hop on top of the walk clip makes the steps feel bouncy.
       walkTime += dt;
-      model.position.y = Math.abs(Math.sin(walkTime * 10)) * 0.08;
+      model.object.position.y = Math.abs(Math.sin(walkTime * 10)) * 0.04;
     },
   };
 }

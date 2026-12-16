@@ -1,18 +1,29 @@
 // The mini-games per animal. An animal without an entry shows "coming soon".
+// `start` runs the game; it receives this entry as `game` (see startGame in main.js).
+import { startQuizGame } from './quizGame.js';
 import { createFoxTask } from './fox/tasks.js';
 import { MAX_STEP as FOX_MAX_STEP, startStepForAge as foxStartStep } from './fox/steps.js';
 import { createOwlTask } from './owl/tasks.js';
 import { MAX_STEP as OWL_MAX_STEP, startStepForAge as owlStartStep } from './owl/steps.js';
+import { startMazeGame } from './octopus/mazeGame.js';
+import { MAX_STEP as OCTOPUS_MAX_STEP, startStepForAge as octopusStartStep } from './octopus/steps.js';
 
 export const MINI_GAMES = {
   fox: {
+    start: startQuizGame,
     createTask: (step) => createFoxTask(step),
     startStepForAge: foxStartStep,
     maxStep: FOX_MAX_STEP,
   },
   owl: {
+    start: startQuizGame,
     createTask: (step, language) => createOwlTask(step, language),
     startStepForAge: owlStartStep,
     maxStep: OWL_MAX_STEP,
+  },
+  octopus: {
+    start: startMazeGame,
+    startStepForAge: octopusStartStep,
+    maxStep: OCTOPUS_MAX_STEP,
   },
 };

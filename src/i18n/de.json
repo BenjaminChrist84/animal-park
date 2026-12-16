@@ -59,5 +59,19 @@
   "medals.wear": "Anziehen",
   "medals.worn": "Trägst du gerade",
   "medals.missing": "{stars} von {total} Sternen",
-  "medals.chosen": "Jetzt trägst du die {medal}!"
+  "medals.chosen": "Jetzt trägst du die {medal}!",
+  "stand.octopus.greeting": "Hallo {name}! Ich bin die Oktopus-Mama. Mein Kleines hat sich im Labyrinth verirrt. Hilfst du ihm?",
+  "stand.bear.greeting": "Hallo {name}! Ich bin der Bär. Spielst du mit mir Vier gewinnt?",
+  "medal.octopus": "Oktopus-Medaille",
+  "medal.bear": "Bären-Medaille",
+  "octopus.task.goal": "Hilf dem kleinen Oktopus zu seiner Mama! Tippe auf ein Feld neben ihm.",
+  "octopus.task.pearls": "Sammle alle {count} Perlen ein und schwimm dann zu Mama!",
+  "octopus.wall": "Autsch, da ist eine Wand!",
+  "octopus.needPearls": "Es fehlen noch Perlen! Schau dich gut um.",
+  "octopus.home": "Geschafft! Der kleine Oktopus ist bei seiner Mama.",
+  "octopus.pearls": "Perlen",
+  "octopus.arrow.north": "Nach oben",
+  "octopus.arrow.south": "Nach unten",
+  "octopus.arrow.west": "Nach links",
+  "octopus.arrow.east": "Nach rechts"
 }

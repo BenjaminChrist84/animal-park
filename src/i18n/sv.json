@@ -59,5 +59,19 @@
   "medals.wear": "Ta på",
   "medals.worn": "Du bär den nu",
   "medals.missing": "{stars} av {total} stjärnor",
-  "medals.chosen": "Nu bär du {medal}!"
+  "medals.chosen": "Nu bär du {medal}!",
+  "stand.octopus.greeting": "Hej {name}! Jag är bläckfiskmamman. Min lilla har gått vilse i labyrinten. Hjälper du den?",
+  "stand.bear.greeting": "Hej {name}! Jag är björnen. Vill du spela fyra i rad med mig?",
+  "medal.octopus": "bläckfiskmedaljen",
+  "medal.bear": "björnmedaljen",
+  "octopus.task.goal": "Hjälp den lilla bläckfisken till sin mamma! Tryck på en ruta bredvid den.",
+  "octopus.task.pearls": "Samla alla {count} pärlor och simma sedan till mamma!",
+  "octopus.wall": "Aj, där är en vägg!",
+  "octopus.needPearls": "Det fattas fortfarande pärlor! Titta dig noga omkring.",
+  "octopus.home": "Klart! Den lilla bläckfisken är hos sin mamma.",
+  "octopus.pearls": "Pärlor",
+  "octopus.arrow.north": "Upp",
+  "octopus.arrow.south": "Ner",
+  "octopus.arrow.west": "Vänster",
+  "octopus.arrow.east": "Höger"
 }

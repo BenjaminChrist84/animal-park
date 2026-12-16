@@ -1,21 +1,42 @@
-// The island: water, beach, grass, trees and the animals' stands.
+// The island: beach, grass, trees, flowers, a jetty and the animals' stands.
 import * as THREE from 'three';
 import { createGrownUpAnimal } from './models.js';
+import { loadModel } from './assets.js';
+import { mergeByMaterial } from './merge.js';
 
 export const ISLAND_RADIUS = 16;
+const BEACH_RADIUS = ISLAND_RADIUS + 2;
+const STAND_FOCUS = new THREE.Vector3(0, 0, 12);
 
 export const STANDS = [
-  { id: 'fox', position: new THREE.Vector3(-6, 0, -3), roofColor: 0xe8742a },
-  { id: 'owl', position: new THREE.Vector3(6, 0, -3), roofColor: 0x6b8e4e },
+  { id: 'fox', position: new THREE.Vector3(-6, 0, -3), roofColor: 0xe8742a, animalHeight: 0.5 },
+  { id: 'owl', position: new THREE.Vector3(6, 0, -3), roofColor: 0x6b8e4e, animalHeight: 0.5 },
+  { id: 'bear', position: new THREE.Vector3(0, 0, -9.5), roofColor: 0xc0392b },
+  // The octopus lives by the water, next to the jetty.
+  { id: 'octopus', position: new THREE.Vector3(12.5, 0, 0.5), roofColor: 0x8e5bd0, pool: true, animalHeight: 0.5 },
 ];
 
+const materials = new Map();
 function material(color) {
-  return new THREE.MeshStandardMaterial({ color, flatShading: true });
+  if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9 }));
+  return materials.get(color);
+}
+
+const flapMaterials = new Map();
+function flapMaterial(color) {
+  if (!flapMaterials.has(color)) flapMaterials.set(color, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9, side: THREE.DoubleSide }));
+  return flapMaterials.get(color);
 }
 
 function shaded(mesh) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  return mesh;
+}
+
+function box(width, height, depth, color, [x, y, z]) {
+  const mesh = shaded(new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material(color)));
+  mesh.position.set(x, y, z);
   return mesh;
 }
 
@@ -29,7 +50,128 @@ function seededRandom(seed) {
   };
 }
 
-function createTree(random) {
+// --- Stands -----------------------------------------------------------------
+
+const WOOD = 0xc08850;
+const WOOD_LIGHT = 0xe2b27a;
+const WOOD_DARK = 0x8a5a33;
+
+function createStandFrame({ roofColor, pool }) {
+  const frame = new THREE.Group();
+
+  // Counter with a coloured stripe on the front.
+  frame.add(box(2.6, 0.9, 0.8, WOOD, [0, 0.45, 0.6]));
+  frame.add(box(2.8, 0.08, 0.95, WOOD_LIGHT, [0, 0.94, 0.6]));
+  frame.add(box(2.62, 0.22, 0.04, roofColor, [0, 0.62, 1.01]));
+  for (const x of [-0.85, 0, 0.85]) frame.add(box(0.06, 0.9, 0.04, WOOD_DARK, [x, 0.45, 1.01]));
+
+  for (const [x, z] of [[-1.25, 0.95], [1.25, 0.95], [-1.25, -1], [1.25, -1]]) {
+    const height = z > 0 ? 2.55 : 3.0;
+    const post = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, height, 6), material(WOOD_DARK)));
+    post.position.set(x, height / 2, z);
+    frame.add(post);
+  }
+
+  // Striped awning, sloping down to the front, with a scalloped edge.
+  const stripes = 7;
+  const width = 3;
+  const slope = Math.atan2(0.5, 2.3);
+  for (let i = 0; i < stripes; i++) {
+    const color = i % 2 === 0 ? roofColor : 0xfff8ec;
+    const stripe = box(width / stripes, 0.06, 2.45, color, [-width / 2 + (i + 0.5) * (width / stripes), 2.82, -0.02]);
+    stripe.rotation.x = slope;
+    // The awning casts no shadow, so the animal underneath stays bright.
+    stripe.castShadow = false;
+    frame.add(stripe);
+    // Half discs that hang down from the front edge.
+    const flap = new THREE.Mesh(new THREE.CircleGeometry(width / stripes / 2, 8, Math.PI, Math.PI), flapMaterial(color));
+    flap.position.set(-width / 2 + (i + 0.5) * (width / stripes), 2.56, 1.19);
+    frame.add(flap);
+  }
+
+  // Sign on the roof in the animal's colour.
+  frame.add(box(1.1, 0.5, 0.08, WOOD_LIGHT, [0, 3.35, -0.6]));
+  const badge = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 12), material(roofColor)));
+  badge.rotation.x = Math.PI / 2;
+  badge.position.set(0, 3.35, -0.55);
+  frame.add(badge);
+
+  if (pool) {
+    // A wooden tub of sea water for the octopus.
+    const tub = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.75, 1.05, 12), material(WOOD)));
+    tub.position.set(0, 0.525, -0.35);
+    frame.add(tub);
+    for (const y of [0.25, 0.85]) {
+      const hoop = shaded(new THREE.Mesh(new THREE.TorusGeometry(0.8 - y * 0.05, 0.035, 4, 16), material(WOOD_DARK)));
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.set(0, y, -0.35);
+      frame.add(hoop);
+    }
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.75, 12), material(0x52c7e0));
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, 1.06, -0.35);
+    frame.add(water);
+  } else {
+    // A small step, so the animal looks over the counter.
+    frame.add(box(1.6, 0.35, 1.1, WOOD_DARK, [0, 0.175, -0.3]));
+  }
+  return frame;
+}
+
+function createStand(stand) {
+  const { id, position } = stand;
+  const object = new THREE.Group();
+  object.userData.standId = id;
+  object.position.copy(position);
+  // Face a point between the island centre and the camera, so the children
+  // see the animals from the front when they walk around.
+  object.rotation.y = Math.atan2(STAND_FOCUS.x - position.x, STAND_FOCUS.z - position.z);
+
+  for (const mesh of mergeByMaterial(createStandFrame(stand))) object.add(mesh);
+
+  const animal = createGrownUpAnimal(id);
+  animal.object.position.set(0, stand.animalHeight ?? 0.35, -0.3);
+  object.add(animal.object);
+
+  // Where the avatar stops: in front of the counter.
+  const visitPoint = new THREE.Vector3(0, 0, 2.2).applyEuler(object.rotation).add(position);
+  return { id, object, animal, visitPoint, lookAt: position.clone() };
+}
+
+// --- Decoration -------------------------------------------------------------
+
+// Kenney's Nature Kit is teal and metallic; these colours fit a sunny island.
+const NATURE_COLORS = {
+  leafsGreen: 0x5cbf4a,
+  leafsDark: 0x3f9a3c,
+  grass: 0x6cc24f,
+  woodBark: 0x9a6338,
+  woodInner: 0xf0d4a8,
+  stone: 0xc9c4bc,
+  colorRed: 0xf0525a,
+  colorYellow: 0xffc93c,
+  colorPurple: 0xb07cff,
+  _defaultMat: 0xfaf3e6,
+};
+
+function recolorNature(gltf) {
+  gltf.scene.traverse((object) => {
+    if (!object.isMesh) return;
+    const color = NATURE_COLORS[object.material.name];
+    if (color !== undefined) object.material.color.setHex(color);
+    object.material.flatShading = true;
+  });
+}
+
+function nature(name) {
+  return `nature/${name}.glb`;
+}
+
+const TREES = ['tree_default', 'tree_oak', 'tree_fat', 'tree_detailed'];
+const FLOWERS = ['flower_redA', 'flower_yellowB', 'flower_purpleA'];
+
+// Procedural tree, shown until the Nature Kit trees have loaded.
+function createPlaceholderTree(random) {
   const tree = new THREE.Group();
   const height = 1 + random() * 0.6;
   const trunk = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, height, 6), material(0x7a5230)));
@@ -40,76 +182,265 @@ function createTree(random) {
   return tree;
 }
 
-function createStand({ id, position, roofColor }) {
-  const stand = new THREE.Group();
-  stand.position.copy(position);
-  // Face the centre of the island.
-  stand.rotation.y = Math.atan2(-position.x, -position.z);
+function polar(angle, distance, y = 0) {
+  return new THREE.Vector3(Math.cos(angle) * distance, y, Math.sin(angle) * distance);
+}
 
-  const wood = material(0xb07a46);
-  const counter = shaded(new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 0.8), wood));
-  counter.position.set(0, 0.5, 0.6);
-  stand.add(counter);
-  for (const x of [-1.2, 1.2]) {
-    const post = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 6), wood));
-    post.position.set(x, 1.4, 0.6);
-    stand.add(post);
+// Plans where trees, bushes, flowers and stones go. Each item names a Nature Kit model.
+function planDecoration(random, jetty) {
+  const items = [];
+  const taken = [];
+  // Keep the stands and the open space in front of them clear.
+  // The camera looks from the south (+z), so keep that side clear as well.
+  const inFront = STANDS.flatMap((s) => [
+    s.position.clone().add(STAND_FOCUS.clone().sub(s.position).setLength(3.5)),
+    s.position.clone().add(new THREE.Vector3(0, 0, 4)),
+  ]);
+  const free = (point, gap) =>
+    !STANDS.some((s) => s.position.distanceTo(point) < 3.8) &&
+    !inFront.some((p) => p.distanceTo(point) < 3) &&
+    jetty.distanceTo(point) > 3 &&
+    !taken.some((p) => p.distanceTo(point) < gap);
+  const add = (name, point, scale, shadow = true) => {
+    taken.push(point);
+    items.push({ path: nature(name), position: point, rotation: random() * Math.PI * 2, scale, shadow });
+  };
+
+  // Trees grow in a ring near the shore, so the middle stays open for walking
+  // and they do not hide the stands from the camera.
+  let tries = 0;
+  while (items.length < 18 && tries++ < 500) {
+    const point = polar(random() * Math.PI * 2, ISLAND_RADIUS - 4 + random() * 2.8);
+    const inFrontOfCamera = point.z > 3 && Math.abs(point.x) < 8;
+    if (inFrontOfCamera || !free(point, 3)) continue;
+    add(TREES[Math.floor(random() * TREES.length)], point, 2.3 + random() * 0.7);
   }
-  const roof = shaded(new THREE.Mesh(new THREE.ConeGeometry(2.2, 1, 4), material(roofColor)));
-  roof.position.set(0, 3.2, 0);
-  roof.rotation.y = Math.PI / 4;
-  stand.add(roof);
+  const trees = items.length;
 
-  const animal = createGrownUpAnimal(id);
-  // Stands on a small step so it looks over the counter.
-  animal.position.set(0, 0.35, -0.3);
-  stand.add(animal);
+  // Palms on the beach.
+  for (const angle of [2.3, 3.4, 4.4, 5.5]) {
+    const point = polar(angle + random() * 0.3, ISLAND_RADIUS + 0.6);
+    if (free(point, 2)) add(random() < 0.5 ? 'tree_palmDetailedTall' : 'tree_palmShort', point, 2.6 + random() * 0.4);
+  }
 
-  stand.traverse((object) => {
-    object.userData.standId = id;
+  // Bushes, stumps and mushrooms between the trees.
+  const extras = ['plant_bushDetailed', 'plant_bushDetailed', 'plant_bushLarge', 'mushroom_redGroup', 'stump_round', 'log'];
+  tries = 0;
+  while (items.length < trees + 18 && tries++ < 500) {
+    const point = polar(random() * Math.PI * 2, 6 + random() * 8.5);
+    if (point.z > 3 && Math.abs(point.x) < 3) continue;
+    if (!free(point, 1.6)) continue;
+    add(extras[Math.floor(random() * extras.length)], point, 1.5 + random() * 0.6);
+  }
+
+  // Flower patches, also in the open middle: small and walkable.
+  for (let patch = 0; patch < 24; patch++) {
+    const centre = polar(random() * Math.PI * 2, 3 + random() * 11);
+    if (!free(centre, 1)) continue;
+    const kind = FLOWERS[patch % FLOWERS.length];
+    for (let i = 0; i < 3 + Math.floor(random() * 3); i++) {
+      const point = centre.clone().add(new THREE.Vector3((random() - 0.5) * 1.4, 0, (random() - 0.5) * 1.4));
+      items.push({ path: nature(kind), position: point, rotation: random() * Math.PI * 2, scale: 1.2 + random() * 0.4, shadow: false });
+    }
+  }
+
+  // Stones on the beach and lily pads on the water.
+  for (let i = 0; i < 9; i++) {
+    const point = polar(random() * Math.PI * 2, ISLAND_RADIUS + 0.5 + random() * 1.2);
+    if (!free(point, 1)) continue;
+    add(random() < 0.4 ? 'stone_largeA' : random() < 0.5 ? 'stone_smallA' : 'stone_smallC', point, 1.2 + random() * 0.8);
+  }
+  for (let i = 0; i < 6; i++) {
+    const point = polar(random() * Math.PI * 2, BEACH_RADIUS + 2.5 + random() * 4, -0.2);
+    items.push({ path: nature('lily_large'), position: point, rotation: random() * Math.PI * 2, scale: 3, shadow: false });
+  }
+  return items;
+}
+
+// A tree that turns see-through while it stands between the camera and the avatar.
+function createFadingTree(position) {
+  const holder = new THREE.Group();
+  holder.position.copy(position);
+  let materials = [];
+  return {
+    holder,
+    opacity: 1,
+    setModel(model) {
+      holder.clear();
+      holder.add(model);
+      materials = [];
+      model.traverse((object) => {
+        if (!object.isMesh) return;
+        object.material = object.material.clone();
+        materials.push(object.material);
+      });
+    },
+    setOpacity(opacity) {
+      this.opacity = opacity;
+      for (const material of materials) {
+        material.opacity = opacity;
+        if (material.transparent !== opacity < 1) {
+          material.transparent = opacity < 1;
+          material.depthWrite = opacity === 1;
+          material.needsUpdate = true;
+        }
+      }
+    },
+  };
+}
+
+// Loads all decoration models. Trees stay single objects so they can fade;
+// everything else is merged into a few meshes.
+async function placeDecoration(scene, items, trees) {
+  const paths = [...new Set(items.map((item) => item.path))];
+  const loaded = await Promise.allSettled(paths.map((path) => loadModel(path, recolorNature)));
+  const models = new Map(paths.map((path, i) => [path, loaded[i].status === 'fulfilled' ? loaded[i].value : null]));
+  if ([...models.values()].some((gltf) => !gltf)) {
+    console.warn('Some decoration models did not load; keeping the placeholder trees.');
+    return;
+  }
+
+  const copyOf = (item) => {
+    const copy = models.get(item.path).scene.clone();
+    copy.rotation.y = item.rotation;
+    copy.scale.setScalar(item.scale);
+    return copy;
+  };
+  items.forEach((item) => {
+    if (item.tree) trees[item.tree - 1].setModel(copyOf(item));
   });
 
-  // Where the avatar stops: in front of the counter.
-  const visitPoint = new THREE.Vector3(0, 0, 2.2).applyEuler(stand.rotation).add(position);
-  return { id, object: stand, visitPoint, lookAt: position.clone() };
+  for (const shadow of [true, false]) {
+    const root = new THREE.Group();
+    for (const item of items.filter((i) => !i.tree && i.shadow === shadow)) {
+      const copy = copyOf(item);
+      copy.position.copy(item.position);
+      root.add(copy);
+    }
+    for (const mesh of mergeByMaterial(root, { castShadow: shadow })) scene.add(mesh);
+  }
+}
+
+const segmentPoint = new THREE.Vector3();
+const segment = new THREE.Line3();
+const segmentStart = new THREE.Vector3();
+const segmentEnd = new THREE.Vector3();
+
+// Fades trees that hide the avatar from the camera.
+function fadeTrees(trees, camera, avatar, dt) {
+  segment.set(segmentStart.copy(camera).setY(0), segmentEnd.copy(avatar).setY(0));
+  for (const tree of trees) {
+    // Also trees right next to the avatar count: their crowns still cover it.
+    const t = segment.closestPointToPointParameter(tree.holder.position, false);
+    segment.at(t, segmentPoint);
+    const hides = t > 0.05 && t < 1.06 && segmentPoint.distanceTo(tree.holder.position) < 2.2;
+    const target = hides ? 0.3 : 1;
+    const next = THREE.MathUtils.damp(tree.opacity, target, 8, dt);
+    const opacity = Math.abs(next - target) < 0.02 ? target : next;
+    if (opacity !== tree.opacity) tree.setOpacity(opacity);
+  }
+}
+
+// Lighter and darker patches on the grass, so the meadow does not look flat.
+function createGrassPatches(random) {
+  const root = new THREE.Group();
+  for (let i = 0; i < 26; i++) {
+    const point = polar(random() * Math.PI * 2, random() * (ISLAND_RADIUS - 1.5), 0.005 + i * 0.0004);
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(0.8 + random() * 1.6, 7), material(random() < 0.6 ? 0x8fd472 : 0x86cf6a));
+    patch.rotation.set(-Math.PI / 2, 0, random() * Math.PI);
+    patch.scale.set(1, 0.6 + random() * 0.4, 1);
+    patch.position.copy(point);
+    root.add(patch);
+  }
+  return mergeByMaterial(root, { castShadow: false });
+}
+
+// Stepping stones from the middle of the island to each stand.
+function createPaths(stands) {
+  const root = new THREE.Group();
+  const stone = new THREE.CylinderGeometry(0.32, 0.36, 0.08, 7);
+  for (const stand of stands) {
+    const from = new THREE.Vector3(0, 0, 2);
+    const to = stand.visitPoint;
+    const steps = Math.floor(from.distanceTo(to) / 0.9);
+    for (let i = 1; i < steps; i++) {
+      const point = from.clone().lerp(to, i / steps);
+      const mesh = new THREE.Mesh(stone, material(0xe9dcc3));
+      mesh.position.set(point.x + Math.sin(i * 2.1) * 0.12, 0.02, point.z + Math.cos(i * 1.7) * 0.12);
+      mesh.rotation.y = i;
+      root.add(mesh);
+    }
+  }
+  return mergeByMaterial(root, { castShadow: false });
+}
+
+// A small wooden jetty that leads from the beach into the sea.
+function createJetty(angle) {
+  const root = new THREE.Group();
+  const length = 6;
+  for (let i = 0; i < 14; i++) {
+    const plank = box(1.5, 0.08, 0.38, i % 3 === 0 ? WOOD_LIGHT : WOOD, [0, 0.05, -i * 0.43]);
+    plank.rotation.y = (i % 2 ? 1 : -1) * 0.02;
+    root.add(plank);
+  }
+  for (let i = 0; i < 4; i++) {
+    for (const side of [-1, 1]) {
+      const post = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.2, 6), material(WOOD_DARK)));
+      post.position.set(side * 0.72, -0.25, -i * (length / 3));
+      root.add(post);
+    }
+  }
+  const jetty = new THREE.Group();
+  for (const mesh of mergeByMaterial(root)) jetty.add(mesh);
+  const start = polar(angle, BEACH_RADIUS - 1.2, -0.05);
+  jetty.position.copy(start);
+  // Point the jetty away from the island centre.
+  jetty.rotation.y = Math.atan2(-start.x, -start.z);
+  return { jetty, start };
 }
 
 export function createIsland(scene) {
-  const water = new THREE.Mesh(new THREE.CircleGeometry(120, 48), material(0x4fb3d9));
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -0.25;
-  water.receiveShadow = true;
-
-  const beach = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_RADIUS + 2, ISLAND_RADIUS + 3, 0.6, 40), material(0xf2d49b));
+  const beach = new THREE.Mesh(new THREE.CylinderGeometry(BEACH_RADIUS, BEACH_RADIUS + 1, 0.6, 48), material(0xf5dca6));
   beach.position.y = -0.35;
   beach.receiveShadow = true;
 
-  const ground = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 0.5, 0.6, 40), material(0x7cc66b));
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 0.5, 0.6, 48), material(0x7ccb62));
   ground.position.y = -0.3;
   ground.receiveShadow = true;
 
-  scene.add(water, beach, ground);
+  scene.add(beach, ground);
+
+  const random = seededRandom(7);
+  for (const mesh of createGrassPatches(random)) scene.add(mesh);
 
   const stands = STANDS.map(createStand);
   for (const stand of stands) scene.add(stand.object);
+  for (const mesh of createPaths(stands)) scene.add(mesh);
 
-  const random = seededRandom(7);
-  const placed = [];
-  // Trees grow in a ring near the shore, so the middle stays open for walking
-  // and they do not hide the stands from the camera.
-  while (placed.length < 16) {
-    const angle = random() * Math.PI * 2;
-    const distance = ISLAND_RADIUS - 4 + random() * 2.5;
-    const point = new THREE.Vector3(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
-    const nearStand = STANDS.some((s) => s.position.distanceTo(point) < 4.5);
-    const nearTree = placed.some((p) => p.distanceTo(point) < 3);
-    const inFrontOfCamera = point.z > 4 && Math.abs(point.x) < 8;
-    if (nearStand || nearTree || inFrontOfCamera) continue;
-    placed.push(point);
-    const tree = createTree(random);
-    tree.position.copy(point);
-    scene.add(tree);
+  const octopus = STANDS.find((s) => s.id === 'octopus').position;
+  const { jetty, start: jettyStart } = createJetty(Math.atan2(octopus.z, octopus.x) + 0.32);
+  scene.add(jetty);
+
+  const items = planDecoration(random, jettyStart);
+  const trees = [];
+  for (const item of items) {
+    if (!item.path.includes('tree_')) continue;
+    const tree = createFadingTree(item.position);
+    tree.setModel(createPlaceholderTree(random));
+    scene.add(tree.holder);
+    trees.push(tree);
+    item.tree = trees.length;
   }
+  placeDecoration(scene, items, trees);
 
-  return { ground, stands, walkRadius: ISLAND_RADIUS - 1 };
+  return {
+    ground,
+    stands,
+    walkRadius: ISLAND_RADIUS - 1,
+    shoreRadius: BEACH_RADIUS,
+    update(dt, time, { cameraPosition, avatarPosition }) {
+      for (const stand of stands) stand.animal.update(dt, time);
+      fadeTrees(trees, cameraPosition, avatarPosition, dt);
+    },
+  };
 }
