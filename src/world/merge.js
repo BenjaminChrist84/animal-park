@@ -10,6 +10,8 @@ const coloredMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, fla
 function isPlainColor(material) {
   return (
     material.isMeshStandardMaterial &&
+    // A material whose colour changes at run time (the chameleon) keeps its own draw call.
+    !material.userData.animatedColor &&
     !material.map &&
     !material.vertexColors &&
     !material.transparent &&

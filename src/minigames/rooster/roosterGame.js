@@ -1,5 +1,6 @@
 // Runs the rooster's telling-the-time mini-game. A round plays one variant (the day,
-// read the clock or set the clock, see steps.js) with tasksPerRound(age) tasks.
+// read the clock or set the clock, see steps.js) with tasksPerRound(age) tasks; the day
+// (ordering many pictures) stops at MAX_DAY_TASKS so a round stays at 3–5 minutes.
 // It only listens to commands, never to devices (docs/adr/0001-input-as-generic-commands.md):
 //   select    choose an answer or a picture; drag a hand ({ kind: 'hand', hand, turn })
 //   direction move the highlight between the answers; on the clock: left/right turn
@@ -18,6 +19,13 @@ import { dragHourHand, dragMinuteHand, stepHours, stepMinutes } from './hands.js
 const PAUSE_AFTER_CORRECT_MS = 1600;
 const PAUSE_AFTER_WRONG_MS = 3200;
 const PRAISE_KEYS = ['rooster.praise.1', 'rooster.praise.2', 'rooster.praise.3'];
+
+const MAX_DAY_TASKS = 8;
+
+export function taskCountFor(variant, age) {
+  const count = tasksPerRound(age);
+  return variant === 'day' ? Math.min(count, MAX_DAY_TASKS) : count;
+}
 
 export function startRoosterGame(context) {
   const { game, animal, profile, age, store, t, language, speech, sound, commands, show, onExit } = context;
@@ -39,7 +47,7 @@ export function startRoosterGame(context) {
     const step = store.getStep(profile.id, animal) ?? game.startStepForAge(age);
     settings = STEP_SETTINGS[step];
     variant = pickVariant(step);
-    round = createRound({ taskCount: tasksPerRound(age), nextTask: () => createTask(variant, settings) });
+    round = createRound({ taskCount: taskCountFor(variant, age), nextTask: () => createTask(variant, settings) });
     view = renderRoosterView({ t, animal, variant, onRepeat: speakTask, emit: commands.emit });
     show(view.node);
     showTask(true);

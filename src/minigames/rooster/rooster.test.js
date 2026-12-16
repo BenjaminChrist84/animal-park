@@ -4,6 +4,7 @@ import { digitalTime, hourOf, minuteOf, normalize, timeOf, timePhrase } from './
 import { DAY, MINUTES, createDayTask, createReadTask, createSetTask, createTask, distractors } from './tasks.js';
 import { promptOf, wrongText } from './prompts.js';
 import { dragHourHand, dragMinuteHand, hourAngle, minuteAngle, stepHours, stepMinutes } from './hands.js';
+import { taskCountFor } from './roosterGame.js';
 import { MAX_STEP, MIN_STEP, STEP_SETTINGS, VARIANTS, pickVariant, startStepForAge } from './steps.js';
 
 function seeded(seed) {
@@ -76,7 +77,7 @@ describe('prompts', () => {
   it('say the time the child must find or set', () => {
     expect(promptOf(de, { kind: 'set', promptKey: 'rooster.set.time', params: { time: timeOf(2, 30) } })).toBe('Stell die Uhr auf halb drei.');
     expect(promptOf(sv, { kind: 'set', promptKey: 'rooster.set.time', params: { time: timeOf(3, 0) } })).toBe('Ställ klockan på tre.');
-    expect(promptOf(sv, { kind: 'findClock', promptKey: 'rooster.read.findClock', params: { time: timeOf(3, 15) } })).toBe('Vilken klocka visar kvart över tre?');
+    expect(promptOf(sv, { kind: 'findClock', promptKey: 'rooster.read.findClock', params: { time: timeOf(3, 15) } })).toBe('Vilken klocka visar att klockan är kvart över tre?');
     expect(promptOf(de, { kind: 'after', promptKey: 'rooster.day.after', params: { activity: 'breakfast' } })).toBe('Frühstück! Und was mache ich danach?');
     expect(wrongText(de, { variant: 'set', answer: timeOf(4, 45) })).toBe('Schau mal, so ist es Viertel vor fünf.');
   });
@@ -224,5 +225,12 @@ describe('hands', () => {
     expect(hourAngle(timeOf(3, 0))).toBe(90);
     expect(hourAngle(timeOf(2, 30))).toBe(75);
     expect(minuteAngle(timeOf(2, 45))).toBe(270);
+  });
+});
+
+describe('taskCountFor', () => {
+  it('keeps rounds about the day short for older children', () => {
+    expect(taskCountFor('day', 8)).toBe(8);
+    expect(taskCountFor('read', 8)).toBe(15);
   });
 });

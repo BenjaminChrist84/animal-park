@@ -1,15 +1,18 @@
 // Decoration that shows at a glance what a child does at each stand:
-// numbers at the fox, letters at the owl, a maze at the octopus and
-// Connect Four at the bear. Plus some love: fairy lights, bunting, lanterns, pots.
+// numbers at the fox, letters at the owl, a maze at the octopus, Connect Four
+// at the bear, colours at the chameleon, shapes at the bee and a clock at the
+// rooster. Plus some love: fairy lights, bunting, lanterns, pots.
 //
 // Signs, number and letter tiles are drawn once onto one canvas (the atlas), so
 // all of them share one material. "1 2 3" and "A B C" are symbols, not
 // translated text. All coordinates are in the stand's own space (front = +z).
 import * as THREE from 'three';
+import { mergeByMaterial } from './merge.js';
 
 // --- Atlas --------------------------------------------------------------------
 
-const ATLAS_SIZE = 1024;
+const ATLAS_WIDTH = 1024;
+const ATLAS_HEIGHT = 2048;
 const TILE = 128;
 const FONT = (size) => `bold ${size}px "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif`;
 
@@ -24,6 +27,9 @@ export const TILE_COLORS = {
   B: 0xf4b400,
   C: 0x3b82f6,
 };
+
+// Paint colours of the chameleon's stand.
+const PAINT_COLORS = [0xe74c3c, 0xffd23f, 0x3b82f6, 0x2bb673, 0xff9f1c, 0x8e5bd0];
 
 const css = (hex) => `#${hex.toString(16).padStart(6, '0')}`;
 
@@ -183,12 +189,200 @@ function drawPage(context, x, y, big, small, color) {
   for (let i = 0; i < 3; i++) context.fillRect(x + 18, y + 88 + i * 12, 92 - i * 18, 4);
 }
 
+// A rainbow over two clouds, with paint splats: the chameleon's colours.
+const RAINBOW = ['#e74c3c', '#ff9f1c', '#ffd23f', '#2bb673', '#3b82f6', '#8e5bd0'];
+
+function cloud(context, x, y, size) {
+  context.fillStyle = '#ffffff';
+  for (const [dx, dy, r] of [[-0.9, 0.15, 0.55], [-0.3, -0.25, 0.75], [0.4, -0.1, 0.65], [0.95, 0.2, 0.5], [0, 0.25, 0.6]]) {
+    context.beginPath();
+    context.arc(x + dx * size, y + dy * size, r * size, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+function splat(context, x, y, radius, fill) {
+  context.fillStyle = fill;
+  context.beginPath();
+  for (let i = 0; i <= 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    const r = radius * (i % 2 ? 0.78 : 1) * (1 + 0.12 * Math.sin(i * 2.7));
+    context.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+  }
+  context.closePath();
+  context.fill();
+  for (const [dx, dy, r] of [[1.35, -0.5, 0.16], [-1.25, 0.7, 0.12], [0.6, 1.3, 0.1]]) {
+    context.beginPath();
+    context.arc(x + dx * radius, y + dy * radius, r * radius, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+function drawRainbowSign(context, x, y) {
+  signBoard(context, x, y, '#bfe8ff');
+  context.save();
+  roundRect(context, x + 20, y + 20, 472, 216, 24);
+  context.clip();
+  const cx = x + 256;
+  const cy = y + 236;
+  RAINBOW.forEach((color, i) => {
+    context.beginPath();
+    context.arc(cx, cy, 178 - i * 22, Math.PI, 0);
+    context.lineWidth = 23;
+    context.strokeStyle = color;
+    context.stroke();
+  });
+  cloud(context, x + 112, y + 212, 34);
+  cloud(context, x + 400, y + 212, 34);
+  context.restore();
+  splat(context, x + 58, y + 62, 17, '#e74c3c');
+  splat(context, x + 456, y + 60, 15, '#3b82f6');
+  splat(context, x + 256, y + 52, 12, '#ffd23f');
+}
+
+function drawShape(context, shape, x, y, size, fill) {
+  context.fillStyle = fill;
+  context.strokeStyle = '#ffffff';
+  context.lineWidth = size * 0.12;
+  context.lineJoin = 'round';
+  context.beginPath();
+  if (shape === 'circle') context.arc(x, y, size * 0.5, 0, Math.PI * 2);
+  if (shape === 'triangle') {
+    context.moveTo(x, y - size * 0.55);
+    context.lineTo(x + size * 0.58, y + size * 0.45);
+    context.lineTo(x - size * 0.58, y + size * 0.45);
+    context.closePath();
+  }
+  if (shape === 'square') context.rect(x - size * 0.45, y - size * 0.45, size * 0.9, size * 0.9);
+  context.stroke();
+  context.fill();
+}
+
+const SHAPE_COLORS = { circle: 0xe74c3c, triangle: 0x3b82f6, square: 0x2bb673 };
+
+function hexagon(context, x, y, radius) {
+  context.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = Math.PI / 6 + (i * Math.PI) / 3;
+    context.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+  }
+  context.closePath();
+}
+
+// Circle, triangle and square on honeycomb: the bee's shapes.
+function drawShapeSign(context, x, y) {
+  signBoard(context, x, y, '#ffe9a6');
+  context.save();
+  roundRect(context, x + 20, y + 20, 472, 216, 24);
+  context.clip();
+  context.strokeStyle = 'rgba(214,150,20,0.35)';
+  context.lineWidth = 5;
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 12; col++) {
+      hexagon(context, x + col * 48 + (row % 2) * 24, y + 10 + row * 42, 26);
+      context.stroke();
+    }
+  }
+  context.restore();
+  ['circle', 'triangle', 'square'].forEach((shape, i) => drawShape(context, shape, x + 116 + i * 140, y + 130, 118, css(SHAPE_COLORS[shape])));
+}
+
+// A friendly clock face with coloured numbers; the hands are 3D.
+const CLOCK_NUMBER_COLORS = ['#e74c3c', '#f39c12', '#2bb673', '#3b82f6', '#8e5bd0', '#e84393'];
+
+function drawClockFace(context, x, y, size) {
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const r = size / 2;
+  context.fillStyle = '#3b82c4';
+  context.beginPath();
+  context.arc(cx, cy, r - 2, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = '#fffaf0';
+  context.beginPath();
+  context.arc(cx, cy, r * 0.88, 0, Math.PI * 2);
+  context.fill();
+  for (let i = 0; i < 60; i++) {
+    const angle = (i / 60) * Math.PI * 2;
+    const long = i % 5 === 0;
+    context.strokeStyle = long ? '#5b4636' : '#b8a993';
+    context.lineWidth = long ? size * 0.016 : size * 0.007;
+    context.beginPath();
+    context.moveTo(cx + Math.sin(angle) * r * 0.84, cy - Math.cos(angle) * r * 0.84);
+    context.lineTo(cx + Math.sin(angle) * r * (long ? 0.76 : 0.8), cy - Math.cos(angle) * r * (long ? 0.76 : 0.8));
+    context.stroke();
+  }
+  for (let hour = 1; hour <= 12; hour++) {
+    const angle = (hour / 12) * Math.PI * 2;
+    glyph(context, String(hour), cx + Math.sin(angle) * r * 0.6, cy - Math.cos(angle) * r * 0.6, size * 0.13, CLOCK_NUMBER_COLORS[hour % 6], 'rgba(0,0,0,0)');
+  }
+}
+
+function drawSplatTile(context, x, y, color) {
+  roundRect(context, x + 3, y + 3, TILE - 6, TILE - 6, 18);
+  context.fillStyle = '#fffaf0';
+  context.fill();
+  splat(context, x + TILE / 2, y + TILE / 2, 34, css(color));
+}
+
+function drawShapeTile(context, x, y, shape) {
+  roundRect(context, x + 3, y + 3, TILE - 6, TILE - 6, 18);
+  context.fillStyle = '#ffe9a6';
+  context.fill();
+  roundRect(context, x + 12, y + 12, TILE - 24, TILE - 24, 12);
+  context.strokeStyle = 'rgba(214,150,20,0.5)';
+  context.lineWidth = 6;
+  context.stroke();
+  drawShape(context, shape, x + TILE / 2, y + TILE / 2 + 2, 70, css(SHAPE_COLORS[shape]));
+}
+
+function drawSunTile(context, x, y) {
+  roundRect(context, x + 3, y + 3, TILE - 6, TILE - 6, 18);
+  context.fillStyle = '#9fd8ff';
+  context.fill();
+  const cx = x + TILE / 2;
+  const cy = y + TILE / 2;
+  context.strokeStyle = '#ffb703';
+  context.lineWidth = 8;
+  context.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(cx + Math.cos(angle) * 30, cy + Math.sin(angle) * 30);
+    context.lineTo(cx + Math.cos(angle) * 46, cy + Math.sin(angle) * 46);
+    context.stroke();
+  }
+  context.fillStyle = '#ffd23f';
+  context.beginPath();
+  context.arc(cx, cy, 24, 0, Math.PI * 2);
+  context.fill();
+}
+
+function drawMoonTile(context, x, y) {
+  roundRect(context, x + 3, y + 3, TILE - 6, TILE - 6, 18);
+  context.fillStyle = '#2c3e78';
+  context.fill();
+  const cx = x + TILE / 2;
+  const cy = y + TILE / 2;
+  context.fillStyle = '#fff1b0';
+  context.beginPath();
+  context.arc(cx - 4, cy, 34, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = '#2c3e78';
+  context.beginPath();
+  context.arc(cx + 14, cy - 10, 30, 0, Math.PI * 2);
+  context.fill();
+  star(context, x + 96, y + 92, 10, '#fff1b0');
+  star(context, x + 30, y + 30, 7, '#fff1b0');
+}
+
 let atlas = null;
 
 function getAtlas() {
   if (atlas) return atlas;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = ATLAS_SIZE;
+  canvas.width = ATLAS_WIDTH;
+  canvas.height = ATLAS_HEIGHT;
   const context = canvas.getContext('2d');
   const regions = new Map();
   const region = (name, x, y, width, height) => regions.set(name, [x, y, width, height]);
@@ -215,6 +409,25 @@ function getAtlas() {
   drawPage(context, 384, 640, 'B', 'b', '#3b82f6');
   region('page-right', 384, 640, TILE, TILE);
 
+  drawRainbowSign(context, 0, 768);
+  region('sign-chameleon', 0, 768, 512, 256);
+  drawShapeSign(context, 512, 768);
+  region('sign-bee', 512, 768, 512, 256);
+  drawClockFace(context, 0, 1024, 512);
+  region('clock-face', 0, 1024, 512, 512);
+  PAINT_COLORS.forEach((color, i) => {
+    drawSplatTile(context, 512 + (i % 4) * TILE, 1024 + Math.floor(i / 4) * TILE, color);
+    region(`splat-${i}`, 512 + (i % 4) * TILE, 1024 + Math.floor(i / 4) * TILE, TILE, TILE);
+  });
+  ['circle', 'triangle', 'square'].forEach((shape, i) => {
+    drawShapeTile(context, 512 + i * TILE, 1280, shape);
+    region(`shape-${shape}`, 512 + i * TILE, 1280, TILE, TILE);
+  });
+  drawSunTile(context, 512, 1408);
+  region('sun', 512, 1408, TILE, TILE);
+  drawMoonTile(context, 640, 1408);
+  region('moon', 640, 1408, TILE, TILE);
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -223,16 +436,20 @@ function getAtlas() {
   return atlas;
 }
 
-// A flat picture from the atlas, facing +z.
-function picture(name, width, height, [x, y, z], rotationY = 0) {
+// Moves the 0..1 texture coordinates of `geometry` onto an atlas region.
+function toRegion(geometry, name) {
   const { regions, material } = getAtlas();
   const [rx, ry, rw, rh] = regions.get(name);
-  const geometry = new THREE.PlaneGeometry(width, height);
   const uv = geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, (rx + uv.getX(i) * rw) / ATLAS_SIZE, 1 - (ry + rh - uv.getY(i) * rh) / ATLAS_SIZE);
+    uv.setXY(i, (rx + uv.getX(i) * rw) / ATLAS_WIDTH, 1 - (ry + rh - uv.getY(i) * rh) / ATLAS_HEIGHT);
   }
-  const mesh = new THREE.Mesh(geometry, material);
+  return new THREE.Mesh(geometry, material);
+}
+
+// A flat picture from the atlas, facing +z.
+function picture(name, width, height, [x, y, z], rotationY = 0) {
+  const mesh = toRegion(new THREE.PlaneGeometry(width, height), name);
   mesh.position.set(x, y, z);
   mesh.rotation.y = rotationY;
   mesh.receiveShadow = true;
@@ -389,13 +606,14 @@ function bunting(start, end, colors, phase) {
 const buntingMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, roughness: 0.9 });
 
 // Two strings of bunting from the sign down to poles left and right of the stand.
-function buntingPair(group, colors, poleColor) {
+// `top` is where the right string starts at the sign (mirrored for the left one).
+function buntingPair(group, colors, poleColor, top = new THREE.Vector3(0.82, 3.9, -0.6)) {
   const strings = [];
   for (const side of [-1, 1]) {
     const pole = new THREE.Vector3(side * 2.05, 2.35, 1.15);
     group.add(rod(0.045, 2.35, poleColor, [pole.x, 1.175, pole.z]));
     group.add(ball(0.08, 0xffd23f, [pole.x, 2.4, pole.z], true));
-    const string = bunting(new THREE.Vector3(side * 0.82, 3.9, -0.6), pole, side < 0 ? colors : [...colors].reverse(), side);
+    const string = bunting(new THREE.Vector3(side * top.x, top.y, top.z), pole, side < 0 ? colors : [...colors].reverse(), side);
     strings.push(string);
   }
   return strings;
@@ -605,19 +823,390 @@ function decorateBear(group) {
   return { strings, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
 }
 
-const DECORATORS = { fox: decorateFox, owl: decorateOwl, octopus: decorateOctopus, bear: decorateBear };
+// --- Chameleon: colours --------------------------------------------------------
 
-// Adds the decoration of stand `id` to `group`. Returns the swaying bunting
-// (to keep apart from the static parts), and where its lights are.
-export function decorateStand(id, group) {
-  const { strings = [], halos = [], lanterns = [] } = DECORATORS[id](group);
-  for (const string of strings) group.add(string.object);
+function paintPot(group, [x, z], color, height = 0.2) {
+  const y = COUNTER_TOP;
+  group.add(mesh(new THREE.CylinderGeometry(0.11, 0.1, height, 10), 0xd5dbe2, [x, y + height / 2, z]));
+  group.add(mesh(new THREE.CylinderGeometry(0.113, 0.11, height * 0.4, 10), color, [x, y + height * 0.42, z], false));
+  group.add(mesh(new THREE.CylinderGeometry(0.096, 0.096, 0.012, 10), color, [x, y + height + 0.004, z], false));
+  // A drip running down the side.
+  group.add(box(0.04, 0.07, 0.014, color, [x + 0.03, y + height - 0.025, z + 0.105], false));
+  group.add(ball(0.024, color, [x + 0.03, y + height - 0.065, z + 0.108]));
+}
+
+function brushJar(group, [x, z]) {
+  const y = COUNTER_TOP;
+  group.add(mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.16, 10), 0x6fc3e8, [x, y + 0.08, z]));
+  [[0xe74c3c, -0.25], [0xffd23f, 0.05], [0x2bb673, 0.3]].forEach(([color, tilt], i) => {
+    const brush = new THREE.Group();
+    brush.add(rod(0.012, 0.32, 0xe2b27a, [0, 0.16, 0]));
+    brush.add(rod(0.02, 0.05, 0xb8c0c8, [0, 0.33, 0]));
+    brush.add(mesh(new THREE.ConeGeometry(0.026, 0.09, 6), color, [0, 0.4, 0], false));
+    brush.position.set(x + (i - 1) * 0.025, y + 0.03, z);
+    brush.rotation.set(tilt * 0.4, 0, tilt);
+    group.add(brush);
+  });
+}
+
+function decorateChameleon(group) {
+  signOnRoof(group, 'sign-chameleon');
+  PAINT_COLORS.slice(0, 5).forEach((_, i) => group.add(picture(`splat-${i}`, 0.4, 0.4, [-1 + i * 0.5, 0.54, COUNTER_FRONT])));
+
+  // The branch the chameleon sits on, on two forked sticks.
+  group.add(rod(0.07, 2.3, 0x8a5a33, [0, 1.0, -0.3], 'x'));
+  for (const side of [-1, 1]) {
+    group.add(rod(0.05, 0.68, 0x7a4f2c, [side * 0.95, 0.68, -0.3]));
+    for (const [dx, dy, r] of [[0.05, 0.08, 0.13], [0.16, 0.02, 0.1], [0.12, 0.16, 0.09]]) {
+      group.add(mesh(new THREE.IcosahedronGeometry(r, 0), 0x4fae45, [side * (1.08 + dx), 1.0 + dy, -0.3 + dx * 0.5]));
+    }
+  }
+
+  // Paint pots and a jar of brushes on the left, a palette on the right.
+  paintPot(group, [-1.06, 0.48], 0xe74c3c);
+  paintPot(group, [-0.82, 0.74], 0xffd23f, 0.16);
+  paintPot(group, [-1.1, 0.8], 0x3b82f6, 0.14);
+  brushJar(group, [-0.62, 0.46]);
+
+  const palette = new THREE.Group();
+  const board = mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.025, 16), 0xe9c08a, [0, 0, 0]);
+  board.scale.z = 0.72;
+  palette.add(board);
+  palette.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 8), 0x8a5a33, [-0.15, 0.002, 0.05]));
+  PAINT_COLORS.forEach((color, i) => {
+    const angle = -2.4 + i * 0.75;
+    const blob = ball(0.045, color, [Math.cos(angle) * 0.18, 0.018, Math.sin(angle) * 0.12]);
+    blob.scale.y = 0.45;
+    palette.add(blob);
+  });
+  palette.position.set(0.8, COUNTER_TOP + 0.1, 0.62);
+  palette.rotation.set(0.75, -0.2, 0);
+  group.add(palette);
+  group.add(box(0.3, 0.08, 0.06, WOOD_DARK, [0.8, COUNTER_TOP + 0.04, 0.5]));
+
+  // A tipped-over paint bucket and colourful puddles beside the stand.
+  const bucket = mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.34, 12), 0xd5dbe2, [1.75, 0.2, -0.2]);
+  bucket.rotation.set(0, 0.5, Math.PI / 2 - 0.1);
+  group.add(bucket);
+  const band = mesh(new THREE.CylinderGeometry(0.205, 0.19, 0.12, 12), 0x2bb673, [1.75, 0.2, -0.2], false);
+  band.rotation.copy(bucket.rotation);
+  group.add(band);
+  for (const [x, z, r, color] of [[1.45, 0.25, 0.32, 0x2bb673], [1.85, 0.55, 0.18, 0xffd23f], [2.15, 0.25, 0.14, 0xe74c3c], [1.3, 0.75, 0.1, 0x3b82f6]]) {
+    const puddle = mesh(new THREE.CylinderGeometry(r, r, 0.02, 12), color, [x, 0.012, z], false);
+    puddle.scale.z = 0.7;
+    group.add(puddle);
+  }
+
+  const strings = buntingPair(group, [0xe74c3c, 0xff9f1c, 0xffd23f, 0x2bb673, 0x3b82f6, 0x8e5bd0], 0xe85d9a);
+  return { strings, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+}
+
+// --- Bee: shapes ----------------------------------------------------------------
+
+function bigFlower(group, [x, z], height, petal) {
+  group.add(rod(0.025, height, 0x3f9a3c, [x, height / 2, z]));
+  const leaf = mesh(new THREE.IcosahedronGeometry(0.08, 0), 0x4fae45, [x + 0.07, height * 0.4, z], false);
+  leaf.scale.set(1.4, 0.4, 0.8);
+  group.add(leaf);
+  group.add(ball(0.065, 0xffb703, [x, height, z + 0.03], true));
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const leafy = ball(0.06, petal, [x + Math.cos(angle) * 0.1, height + Math.sin(angle) * 0.1, z]);
+    leafy.scale.z = 0.4;
+    group.add(leafy);
+  }
+}
+
+// A little bee that flies circles; it is its own small mesh.
+function littleBee(centre, radius, speed, phase) {
+  const bee = new THREE.Group();
+  bee.add(box(0.1, 0.09, 0.13, 0xf6b81c, [0, 0, 0], false));
+  bee.add(box(0.104, 0.094, 0.03, 0x3a2a1a, [0, 0, -0.015], false));
+  for (const side of [-1, 1]) {
+    const wing = box(0.08, 0.01, 0.06, 0xffffff, [side * 0.05, 0.06, -0.01], false);
+    wing.rotation.z = side * 0.4;
+    bee.add(wing);
+  }
+  const object = new THREE.Group();
+  for (const part of mergeByMaterial(bee, { castShadow: false })) object.add(part);
   return {
-    moving: strings.map((s) => s.object),
+    object,
+    update(time) {
+      const angle = time * speed + phase;
+      object.position.set(centre.x + Math.cos(angle) * radius, centre.y + Math.sin(time * 3 + phase) * 0.08, centre.z + Math.sin(angle) * radius);
+      object.rotation.y = -angle + (speed > 0 ? 0 : Math.PI);
+    },
+  };
+}
+
+function decorateBee(group) {
+  signOnRoof(group, 'sign-bee');
+  ['circle', 'triangle', 'square'].forEach((shape, i) => group.add(picture(`shape-${shape}`, 0.46, 0.46, [-0.66 + i * 0.66, 0.54, COUNTER_FRONT])));
+
+  // Honeycomb board on a little stand, tilted towards the children.
+  const comb = new THREE.Group();
+  comb.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 6), WOOD_DARK, [0, 0, 0]));
+  const cells = [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos((i * Math.PI) / 3 + Math.PI / 6) * 0.15, Math.sin((i * Math.PI) / 3 + Math.PI / 6) * 0.15])];
+  cells.forEach(([x, z], i) => {
+    comb.add(mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.06, 6), 0xffcf4a, [x, 0.03, z], false));
+    comb.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 6), i % 3 === 0 ? 0xe39a12 : 0xf6b81c, [x, 0.058, z], false));
+  });
+  // Two shapes already sorted into the comb.
+  comb.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 10), 0xe74c3c, [cells[1][0], 0.09, cells[1][1]], false));
+  comb.add(box(0.07, 0.05, 0.07, 0x2bb673, [cells[4][0], 0.09, cells[4][1]], false));
+  comb.position.set(0.82, COUNTER_TOP + 0.12, 0.6);
+  comb.rotation.set(0.7, 0, 0);
+  group.add(comb);
+  group.add(box(0.36, 0.1, 0.06, WOOD_DARK, [0.82, COUNTER_TOP + 0.05, 0.45]));
+
+  // Shape blocks: a circle (round block), a triangle and a square.
+  group.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 14), 0xe74c3c, [-1.02, COUNTER_TOP + 0.06, 0.55]));
+  group.add(box(0.17, 0.17, 0.17, 0x2bb673, [-1.0, COUNTER_TOP + 0.205, 0.56]));
+  const prism = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 3), 0x3b82f6, [-0.72, COUNTER_TOP + 0.065, 0.7]);
+  prism.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  prism.position.y = COUNTER_TOP + 0.065;
+  group.add(prism);
+
+  // A honey jar with a checked lid and a dipper.
+  const jar = [-1.85, 0.45];
+  group.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.38, 12), 0xf2a516, [jar[0], 0.19, jar[1]]));
+  group.add(mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.12, 12), 0xfff1d0, [jar[0], 0.2, jar[1]], false));
+  group.add(mesh(new THREE.CylinderGeometry(0.25, 0.23, 0.06, 12), 0xe74c3c, [jar[0], 0.4, jar[1]]));
+  const dipper = rod(0.022, 0.5, WOOD, [jar[0] + 0.08, 0.56, jar[1]]);
+  dipper.rotation.z = -0.35;
+  group.add(dipper);
+  group.add(ball(0.05, 0xf2a516, [jar[0] + 0.17, 0.82, jar[1]]));
+
+  // A straw beehive on a stump.
+  const hive = [1.9, -0.25];
+  group.add(mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.3, 10), WOOD_DARK, [hive[0], 0.15, hive[1]]));
+  const dome = mesh(new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8b850, [hive[0], 0.3, hive[1]]);
+  dome.scale.y = 1.35;
+  group.add(dome);
+  for (const [y, r] of [[0.38, 0.41], [0.52, 0.375], [0.66, 0.3], [0.78, 0.19]]) {
+    const ring = mesh(new THREE.TorusGeometry(r, 0.035, 4, 14), 0xcf9a35, [hive[0], y, hive[1]], false);
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+  }
+  const door = mesh(new THREE.CircleGeometry(0.09, 10, 0, Math.PI), 0x3a2a1a, [hive[0] - 0.1, 0.31, hive[1] + 0.39], false);
+  door.rotation.y = -0.25;
+  group.add(door);
+
+  bigFlower(group, [-2.45, 0.9], 0.75, 0xff8fb8);
+  bigFlower(group, [-2.2, 1.45], 0.5, 0xffffff);
+  bigFlower(group, [2.35, 0.75], 0.65, 0xb07cff);
+  bigFlower(group, [2.05, 1.35], 0.45, 0xff8fb8);
+  bigFlower(group, [-1.55, 1.6], 0.38, 0xffd23f);
+  flowerPot(group, [1.55, 1.3], [0xffffff, 0xff8fb8, 0xffd23f, 0xffffff, 0xff8fb8]);
+
+  const bees = [littleBee(new THREE.Vector3(hive[0], 1.05, hive[1]), 0.45, 1.6, 0), littleBee(new THREE.Vector3(-2.3, 0.95, 1.1), 0.35, -1.9, 2)];
+  const halos = fairyLights(group, [0xffd23f, 0xffa630, 0xfff1b0, 0xff8fb8]);
+  return { halos, movers: bees, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+}
+
+// --- Rooster: telling the time ----------------------------------------------------
+
+// The big clock is lit from inside in the evening, like a station clock.
+let litClockMaterial = null;
+function getLitClockMaterial() {
+  if (!litClockMaterial) {
+    const { material: base } = getAtlas();
+    litClockMaterial = base.clone();
+    litClockMaterial.emissive = new THREE.Color(0xfff0c8);
+    litClockMaterial.emissiveMap = base.map;
+    litClockMaterial.emissiveIntensity = 0;
+  }
+  return litClockMaterial;
+}
+
+// `amount` 0..1: how much the evening lights of the stands are on.
+export function setStandGlow(amount) {
+  if (litClockMaterial) litClockMaterial.emissiveIntensity = amount * 0.55;
+}
+
+function clockFace(radius, [x, y, z], lit = false) {
+  const face = toRegion(new THREE.CircleGeometry(radius, 32), 'clock-face');
+  if (lit) face.material = getLitClockMaterial();
+  face.position.set(x, y, z);
+  face.receiveShadow = true;
+  return face;
+}
+
+// A clock hand on its own pivot, pointing up at angle 0.
+function clockHand(width, length, color, z) {
+  const pivot = new THREE.Group();
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(width, length, 0.02).translate(0, length / 2 - width, z), material(color));
+  hand.castShadow = true;
+  pivot.add(hand);
+  return pivot;
+}
+
+// The golden rooster of the weather vane, as a flat silhouette.
+function roosterSilhouette() {
+  const points = [
+    [-0.2, 0], [0.1, 0], [0.17, 0.07], [0.18, 0.17], [0.14, 0.23], [0.16, 0.3], [0.23, 0.28], [0.17, 0.34],
+    [0.17, 0.39], [0.13, 0.37], [0.11, 0.42], [0.08, 0.37], [0.04, 0.4], [0.06, 0.31], [0.03, 0.19],
+    [-0.07, 0.16], [-0.14, 0.36], [-0.22, 0.32], [-0.2, 0.14], [-0.27, 0.06],
+  ];
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: false });
+  geometry.translate(0, 0, -0.015);
+  return geometry;
+}
+
+function decorateRooster(group, { now }) {
+  // A big round clock on the roof. Its hands show the real time.
+  const centre = new THREE.Vector3(0, 3.62, -0.6);
+  for (const x of [-0.42, 0.42]) group.add(rod(0.04, 0.6, WOOD_DARK, [x, 3.0, -0.66]));
+  const rim = mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.1, 28), WOOD_DARK, [centre.x, centre.y, -0.66]);
+  rim.rotation.x = Math.PI / 2;
+  group.add(rim);
+  group.add(clockFace(0.62, [centre.x, centre.y, -0.605], true));
+
+  const hands = new THREE.Group();
+  hands.position.copy(centre).setZ(-0.6);
+  const hourHand = clockHand(0.07, 0.36, 0x3d2a1a, 0.012);
+  const minuteHand = clockHand(0.05, 0.52, 0x3d2a1a, 0.026);
+  const secondHand = clockHand(0.016, 0.56, 0xe2362b, 0.04);
+  hands.add(hourHand, minuteHand, secondHand);
+  hands.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 10), 0xe2362b, [0, 0, 0.04], false).rotateX(Math.PI / 2));
+
+  // A weather vane with a golden rooster on top of the clock.
+  const gold = 0xf2b632;
+  group.add(rod(0.025, 0.75, 0x3d4a5c, [0, 4.62, -0.6]));
+  group.add(rod(0.012, 0.46, 0x3d4a5c, [0, 4.62, -0.6], 'x'));
+  group.add(rod(0.012, 0.46, 0x3d4a5c, [0, 4.62, -0.6], 'z'));
+  for (const [x, z] of [[0.24, 0], [-0.24, 0], [0, 0.24], [0, -0.24]]) group.add(ball(0.035, gold, [x, 4.62, -0.6 + z]));
+  group.add(ball(0.05, gold, [0, 4.98, -0.6]));
+  const vaneParts = new THREE.Group();
+  vaneParts.add(rod(0.015, 0.7, 0x3d4a5c, [0, 0, 0], 'x'));
+  const tip = mesh(new THREE.ConeGeometry(0.05, 0.12, 4), gold, [0.38, 0, 0], false);
+  tip.rotation.z = -Math.PI / 2;
+  vaneParts.add(tip);
+  vaneParts.add(box(0.14, 0.12, 0.015, gold, [-0.3, 0.02, 0], false));
+  const bird = new THREE.Mesh(roosterSilhouette(), material(gold));
+  bird.position.set(0.02, 0.02, 0);
+  bird.castShadow = true;
+  vaneParts.add(bird);
+  const vane = new THREE.Group();
+  vane.position.set(0, 5.03, -0.6);
+  for (const part of mergeByMaterial(vaneParts)) vane.add(part);
+
+  // Sun, clock and moon on the counter front: day, time and night.
+  group.add(picture('sun', 0.44, 0.44, [-0.8, 0.54, COUNTER_FRONT]));
+  group.add(clockFace(0.22, [0, 0.54, COUNTER_FRONT]));
+  group.add(picture('moon', 0.44, 0.44, [0.8, 0.54, COUNTER_FRONT]));
+
+  // A red alarm clock with two bells; it rings at seven.
+  const alarm = new THREE.Group();
+  const body = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 16), 0xe2362b, [0, 0.19, 0]);
+  body.rotation.x = Math.PI / 2;
+  alarm.add(body);
+  alarm.add(clockFace(0.125, [0, 0.19, 0.052]));
+  for (const [angle, length] of [[(7 / 12) * Math.PI * 2, 0.07], [0, 0.1]]) {
+    const hand = box(0.016, length, 0.008, 0x3d2a1a, [Math.sin(angle) * length / 2, 0.19 + Math.cos(angle) * length / 2, 0.058], false);
+    hand.rotation.z = -angle;
+    alarm.add(hand);
+  }
+  for (const side of [-1, 1]) {
+    const bell = mesh(new THREE.SphereGeometry(0.065, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xffc93c, [side * 0.1, 0.33, 0], false);
+    bell.rotation.z = -side * 0.5;
+    alarm.add(bell);
+    alarm.add(ball(0.025, 0x3d2a1a, [side * 0.09, 0.03, 0.02]));
+  }
+  alarm.add(rod(0.012, 0.08, 0x3d2a1a, [0, 0.36, 0]));
+  alarm.position.set(-0.88, COUNTER_TOP, 0.62);
+  alarm.rotation.y = 0.3;
+  group.add(alarm);
+
+  // An hourglass.
+  const hourglass = new THREE.Group();
+  for (const y of [0.015, 0.435]) hourglass.add(mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 8), WOOD_DARK, [0, y, 0]));
+  for (let i = 0; i < 3; i++) {
+    const angle = (i / 3) * Math.PI * 2;
+    hourglass.add(rod(0.012, 0.4, WOOD, [Math.cos(angle) * 0.105, 0.225, Math.sin(angle) * 0.105]));
+  }
+  hourglass.add(mesh(new THREE.CylinderGeometry(0.075, 0.012, 0.1, 10), 0xf2c46d, [0, 0.3, 0], false));
+  hourglass.add(rod(0.006, 0.12, 0xf2c46d, [0, 0.18, 0]));
+  hourglass.add(mesh(new THREE.ConeGeometry(0.08, 0.08, 10), 0xf2c46d, [0, 0.07, 0], false));
+  const glassProfile = [[0.001, 0.03], [0.085, 0.05], [0.09, 0.12], [0.02, 0.225], [0.09, 0.33], [0.085, 0.4], [0.001, 0.42]].map(([r, y]) => new THREE.Vector2(r, y));
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(glassProfile, 12), hourglassGlass);
+  hourglass.add(glass);
+  hourglass.position.set(0.85, COUNTER_TOP, 0.6);
+  group.add(hourglass);
+
+  // The rooster stands on a straw bale behind the counter, so it is seen well.
+  group.add(box(1.1, 0.15, 0.8, 0xe9c35a, [0, 0.425, -0.3]));
+
+  // A bit of farm: a straw bale, loose straw and a little picket fence.
+  group.add(box(0.75, 0.42, 0.48, 0xe9c35a, [1.95, 0.21, -0.35]));
+  for (const x of [1.72, 2.18]) group.add(box(0.03, 0.43, 0.5, 0xc99a3a, [x, 0.21, -0.35], false));
+  for (let i = 0; i < 9; i++) {
+    const straw = box(0.22, 0.015, 0.025, 0xf0cf6a, [1.4 + (i % 3) * 0.3 + Math.sin(i * 3) * 0.1, 0.01, 0.2 + Math.floor(i / 3) * 0.22], false);
+    straw.rotation.y = i * 1.3;
+    group.add(straw);
+  }
+  const fence = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    fence.add(box(0.09, 0.55, 0.04, 0xfaf3e6, [0, 0.275, i * 0.3]));
+    const top = mesh(new THREE.ConeGeometry(0.065, 0.1, 4), 0xfaf3e6, [0, 0.59, i * 0.3]);
+    top.rotation.y = Math.PI / 4;
+    fence.add(top);
+  }
+  for (const y of [0.16, 0.4]) fence.add(box(0.03, 0.07, 1.3, 0xe8dcc4, [-0.04, y, 0.6]));
+  fence.position.set(-2.25, 0, -1.0);
+  fence.rotation.y = 0.15;
+  group.add(fence);
+
+  const setHands = (date) => {
+    const seconds = date.getSeconds() + date.getMilliseconds() / 1000;
+    const minutes = date.getMinutes() + seconds / 60;
+    const hours = (date.getHours() % 12) + minutes / 60;
+    hourHand.rotation.z = -(hours / 12) * Math.PI * 2;
+    minuteHand.rotation.z = -(minutes / 60) * Math.PI * 2;
+    // The second hand ticks.
+    secondHand.rotation.z = -(Math.floor(seconds) / 60) * Math.PI * 2;
+  };
+  setHands(now());
+
+  const movers = [
+    { object: hands, update: () => setHands(now()) },
+    {
+      object: vane,
+      update(time) {
+        vane.rotation.y = 0.6 + Math.sin(time * 0.23) * 0.9 + Math.sin(time * 0.9) * 0.08;
+      },
+    },
+  ];
+  const strings = buntingPair(group, [0xe2362b, 0xffffff, 0x3b82c4, 0xffd23f], 0x3b82c4, new THREE.Vector3(0.66, 3.55, -0.62));
+  return { strings, movers, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+}
+
+const hourglassGlass = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
+
+const DECORATORS = {
+  fox: decorateFox,
+  owl: decorateOwl,
+  octopus: decorateOctopus,
+  bear: decorateBear,
+  chameleon: decorateChameleon,
+  bee: decorateBee,
+  rooster: decorateRooster,
+};
+
+// Adds the decoration of stand `id` to `group`. Returns the moving parts
+// (swaying bunting, clock hands, ...: to keep apart from the merged static
+// parts), and where its lights are. `now()` gives the current date and time.
+export function decorateStand(id, group, { now = () => new Date() } = {}) {
+  const { strings = [], movers = [], halos = [], lanterns = [] } = DECORATORS[id](group, { now });
+  const moving = [...strings, ...movers];
+  for (const part of moving) group.add(part.object);
+  return {
+    moving: moving.map((part) => part.object),
     halos,
     lanterns,
     update(time) {
-      for (const string of strings) string.update(time);
+      for (const part of moving) part.update(time);
     },
   };
 }

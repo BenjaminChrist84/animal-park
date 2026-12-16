@@ -31,13 +31,14 @@ export function createWorld(canvas) {
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 320);
 
   const lights = createLights(scene);
-  const island = createIsland(scene);
+  const clock = createClock(window.location.search);
+  const island = createIsland(scene, { now: clock.now });
   const environment = createEnvironment(scene, { shoreRadius: island.shoreRadius, random: Math.random });
 
   // The island follows the device's local time: sun, moon, sky and lamps.
   // For testing, the URL can set the time once at start (see createClock):
   //   ?time=21:30   ?date=2026-06-21   ?speed=600 (time lapse)
-  const dayNight = createDayNight(createClock(window.location.search));
+  const dayNight = createDayNight(clock);
   function applyDaylight(time) {
     applyDaylightToLights(lights, dayNight.state);
     environment.applyDaylight(dayNight.state, time, camera.position);

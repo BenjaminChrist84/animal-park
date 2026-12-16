@@ -1,0 +1,304 @@
+/* --- Octopus maze (and the shared layout the bear's Connect Four uses) ---- */
+
+#game:has(.maze) {
+  overflow: hidden;
+  background: linear-gradient(180deg, #8be0f7 0%, #3fa7d6 45%, #1f6fa8 100%);
+  backdrop-filter: none;
+}
+
+.maze {
+  position: absolute;
+  inset: 0;
+}
+
+.maze-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.maze-top {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.maze-top button {
+  pointer-events: auto;
+}
+
+.maze-top .quiz-header button {
+  color: var(--ink);
+}
+
+.maze-spacer,
+.maze-pearls {
+  flex: 1;
+}
+
+.maze-pearls {
+  display: flex;
+  gap: 8px;
+}
+
+.maze-pearl {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px dashed rgb(255 255 255 / 0.7);
+}
+
+.maze-pearl.is-collected {
+  border: none;
+  background: radial-gradient(circle at 35% 30%, #fff, #e8e2f0 60%, #b9b0c8);
+  box-shadow: 0 0 10px rgb(255 255 255 / 0.8);
+}
+
+.maze-prompt {
+  margin-top: 10px;
+  padding: 8px 8px 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(720px, 100%);
+  border-radius: 24px;
+  background: rgb(255 253 247 / 0.92);
+}
+
+.maze-prompt p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.maze-feedback {
+  min-height: 1.6em;
+  margin: 8px 0 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: white;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.35);
+}
+
+#game:has(.maze.is-bear) {
+  background: #bfe6ff;
+}
+
+/* --- Underwater look of the octopus maze ---------------------------------- */
+
+.maze.is-octopus {
+  --glass: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(222 245 255 / 0.8));
+  --glass-border: rgb(255 255 255 / 0.85);
+  --glass-shadow: 0 6px 18px rgb(8 58 104 / 0.28), inset 0 -4px 0 rgb(110 196 238 / 0.35);
+  --deep-ink: #12456a;
+}
+
+/* A soft darker rim, like looking through water. */
+.maze.is-octopus::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(150 225 250 / 0.28), transparent 22%),
+    radial-gradient(ellipse 85% 75% at 50% 55%, transparent 55%, rgb(6 46 88 / 0.38) 100%);
+}
+
+.maze.is-octopus .maze-top {
+  z-index: 2;
+}
+
+.maze.is-octopus .quiz-header {
+  gap: 14px;
+}
+
+.maze.is-octopus .quiz-animal {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  font-size: 2.2rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95), rgb(200 238 255 / 0.7) 55%, rgb(140 210 245 / 0.6));
+  border: 2px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.maze.is-octopus .quiz-header button {
+  min-height: 52px;
+  border-radius: 999px;
+  color: var(--deep-ink);
+  background: var(--glass);
+  border: 2px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(6px);
+}
+
+.maze.is-octopus .maze-pearls {
+  flex: 0 1 auto;
+  margin-right: auto;
+  padding: 8px 14px;
+  gap: 10px;
+  border-radius: 999px;
+  background: rgb(8 70 120 / 0.35);
+  border: 2px solid rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 2px 6px rgb(0 30 60 / 0.25);
+  backdrop-filter: blur(6px);
+}
+
+.maze.is-octopus .maze-pearl {
+  width: 30px;
+  height: 30px;
+  border: 3px dashed rgb(255 255 255 / 0.75);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.maze.is-octopus .maze-pearl.is-collected {
+  border: 2px solid rgb(255 255 255 / 0.9);
+  background: radial-gradient(circle at 34% 30%, #fff 0 18%, #f3eefa 40%, #d9cfe8 70%, #b6a9cc);
+  box-shadow: 0 0 12px 2px rgb(255 255 255 / 0.75), 0 0 22px rgb(255 214 245 / 0.6);
+}
+
+.maze.is-octopus .maze-pearl.is-new {
+  animation: maze-pearl-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.maze.is-octopus .maze-prompt {
+  position: relative;
+  margin-top: 12px;
+  padding: 8px 8px 8px 22px;
+  border-radius: 30px;
+  color: var(--deep-ink);
+  background: var(--glass);
+  border: 2px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(6px);
+}
+
+/* Two little bubbles on the prompt's corner. */
+.maze.is-octopus .maze-prompt::before,
+.maze.is-octopus .maze-prompt::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.9) 0 18%, rgb(190 235 255 / 0.35) 40%, transparent 70%);
+}
+
+.maze.is-octopus .maze-prompt::before {
+  width: 18px;
+  height: 18px;
+  left: -10px;
+  top: -8px;
+}
+
+.maze.is-octopus .maze-prompt::after {
+  width: 11px;
+  height: 11px;
+  left: -20px;
+  top: 10px;
+}
+
+.maze.is-octopus .quiz-repeat {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #c9ecff);
+  box-shadow: inset 0 -3px 0 rgb(110 180 225 / 0.45);
+}
+
+.maze.is-octopus .maze-feedback {
+  min-height: 0;
+  margin-top: 10px;
+  padding: 6px 20px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(180deg, rgb(255 133 120 / 0.92), rgb(242 92 120 / 0.92));
+  border: 2px solid rgb(255 255 255 / 0.8);
+  box-shadow: 0 4px 12px rgb(120 20 60 / 0.25);
+  text-shadow: 0 1px 2px rgb(120 20 50 / 0.4);
+  visibility: hidden;
+}
+
+.maze.is-octopus .maze-feedback.is-happy {
+  background: linear-gradient(180deg, rgb(88 214 170 / 0.95), rgb(40 182 150 / 0.95));
+  box-shadow: 0 4px 12px rgb(10 90 70 / 0.3);
+  text-shadow: 0 1px 2px rgb(10 80 60 / 0.45);
+}
+
+.maze.is-octopus .maze-feedback.is-shown {
+  visibility: visible;
+  animation: maze-feedback-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* Decorative bubbles drifting up along the sides. */
+.maze-bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.maze-bubble {
+  position: absolute;
+  bottom: -40px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.85) 0 14%, rgb(200 240 255 / 0.18) 40%, transparent 70%);
+  animation: maze-bubble-rise 11s linear infinite;
+  opacity: 0;
+}
+
+.maze-bubble-1 { left: 3%; animation-delay: 0s; }
+.maze-bubble-2 { left: 7%; width: 14px; height: 14px; animation-delay: 4s; animation-duration: 9s; }
+.maze-bubble-3 { left: 12%; width: 10px; height: 10px; animation-delay: 7s; animation-duration: 13s; }
+.maze-bubble-4 { right: 4%; animation-delay: 2s; animation-duration: 12s; }
+.maze-bubble-5 { right: 9%; width: 12px; height: 12px; animation-delay: 6s; animation-duration: 10s; }
+.maze-bubble-6 { right: 14%; width: 16px; height: 16px; animation-delay: 9s; }
+.maze-bubble-7 { left: 50%; width: 12px; height: 12px; animation-delay: 5s; animation-duration: 14s; }
+
+@keyframes maze-bubble-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 0.9; }
+  50% { transform: translate(12px, -55vh); }
+  90% { opacity: 0.8; }
+  100% { transform: translate(-6px, -110vh); opacity: 0; }
+}
+
+@keyframes maze-pearl-pop {
+  0% { transform: scale(0.3); }
+  60% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes maze-feedback-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maze-bubbles {
+    display: none;
+  }
+
+  .maze.is-octopus .maze-pearl.is-new,
+  .maze.is-octopus .maze-feedback.is-happy {
+  background: linear-gradient(180deg, rgb(88 214 170 / 0.95), rgb(40 182 150 / 0.95));
+  box-shadow: 0 4px 12px rgb(10 90 70 / 0.3);
+  text-shadow: 0 1px 2px rgb(10 80 60 / 0.45);
+}
+
+.maze.is-octopus .maze-feedback.is-shown {
+    animation: none;
+  }
+}

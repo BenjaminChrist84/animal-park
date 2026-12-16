@@ -1,7 +1,8 @@
 // Avatars and grown-up animals. Most of them are CC0 glTF models (see
 // docs/ASSETS.md); the primitive models in this file are their placeholders
-// until the glTF model has loaded. The owl and the octopus have no matching
-// CC0 model, so they are built here in the same chunky, cute style.
+// until the glTF model has loaded. The owl, the octopus, the chameleon and the
+// rooster have no matching CC0 model, so they are built here in the same
+// chunky, cute style.
 // All models face +z.
 //
 // A model is returned as a controller: { object, update(dt, time), play?(clip) }.
@@ -273,6 +274,291 @@ function createOctopus() {
   };
 }
 
+// --- Procedural animals: chameleon and rooster --------------------------------
+
+// The chameleon slowly runs through all the colours of the rainbow: its body
+// materials change colour every frame, so they are kept out of the colour merge.
+function animatedMaterial() {
+  const result = new THREE.MeshStandardMaterial({ color: 0x4caf50, flatShading: true, roughness: 0.8 });
+  result.userData.animatedColor = true;
+  return result;
+}
+
+function createChameleon() {
+  const group = new THREE.Group();
+  const skin = animatedMaterial();
+  const light = animatedMaterial();
+  const dark = animatedMaterial();
+  const colored = (geometry, mat, [x, y, z] = [0, 0, 0]) => {
+    const mesh = new THREE.Mesh(geometry, mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+
+  // The whole animal sways gently on its branch. It sits a bit sideways, so
+  // the children see its curly tail.
+  const body = new THREE.Group();
+  body.rotation.y = 0.95;
+  group.add(body);
+  body.add(colored(roundedBox(0.52, 0.5, 0.86, 0.2), skin, [0, 0.47, 0]));
+  body.add(colored(roundedBox(0.4, 0.14, 0.7, 0.06), light, [0, 0.24, 0.02]));
+  // A row of soft spikes along the back.
+  for (let i = 0; i < 5; i++) {
+    const spike = colored(new THREE.ConeGeometry(0.06, 0.13, 4), dark, [0, 0.75, 0.3 - i * 0.16]);
+    spike.rotation.x = -0.25;
+    body.add(spike);
+  }
+  // Stripes on the sides.
+  for (const side of [-1, 1]) {
+    for (const z of [-0.18, 0.08]) body.add(colored(roundedBox(0.04, 0.3, 0.08, 0.02), dark, [side * 0.26, 0.5, z]));
+  }
+
+  // Four little legs that hold on to the branch.
+  for (const [x, z] of [[-0.2, 0.26], [0.2, 0.26], [-0.2, -0.26], [0.2, -0.26]]) {
+    body.add(colored(roundedBox(0.13, 0.26, 0.13, 0.05), skin, [x, 0.13, z]));
+    body.add(colored(roundedBox(0.17, 0.07, 0.16, 0.03), dark, [x, 0.03, z + 0.02]));
+  }
+
+  // The curly tail.
+  const tail = colored(new THREE.TorusGeometry(0.21, 0.085, 6, 16, Math.PI * 1.55), skin, [0, 0.36, -0.6]);
+  tail.rotation.set(0, Math.PI / 2, Math.PI * 0.05);
+  body.add(tail);
+  const curl = colored(new THREE.TorusGeometry(0.09, 0.05, 5, 12, Math.PI * 1.6), dark, [0, 0.3, -0.62]);
+  curl.rotation.set(0, Math.PI / 2, Math.PI * 0.8);
+  body.add(curl);
+
+  // Head with a helmet-like crest, a smile and pink cheeks.
+  const head = new THREE.Group();
+  head.position.set(0, 0.52, 0.46);
+  body.add(head);
+  head.add(colored(roundedBox(0.5, 0.46, 0.5, 0.18), skin, [0, 0.02, 0.12]));
+  // A short, rounded snout.
+  head.add(colored(roundedBox(0.32, 0.24, 0.14, 0.09), skin, [0, -0.06, 0.38]));
+  const crest = colored(new THREE.ConeGeometry(0.17, 0.34, 4), dark, [0, 0.27, -0.04]);
+  crest.rotation.x = -0.55;
+  head.add(crest);
+  const smile = part(new THREE.TorusGeometry(0.06, 0.014, 5, 10, Math.PI), 0x3a2a3a, [0, -0.08, 0.452]);
+  smile.rotation.z = Math.PI;
+  head.add(smile);
+  for (const side of [-1, 1]) {
+    const cheek = part(new THREE.SphereGeometry(0.05, 8, 6), 0xff8fb8, [side * 0.2, -0.08, 0.37]);
+    cheek.scale.z = 0.4;
+    head.add(cheek);
+  }
+
+  // Turret eyes that roll on their own, like a real chameleon's.
+  const eyePivots = [];
+  for (const side of [-1, 1]) {
+    const turret = colored(new THREE.SphereGeometry(0.14, 10, 8), skin, [side * 0.24, 0.1, 0.17]);
+    head.add(turret);
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.24, 0.1, 0.17);
+    const eye = cartoonEye(0.085);
+    eye.position.set(side * 0.04, 0, 0.09);
+    pivot.add(eye);
+    head.add(pivot);
+    eyePivots.push({ pivot, side, phase: side > 0 ? 0 : 2.1 });
+  }
+
+  // The tongue shoots out now and then.
+  const tongue = new THREE.Group();
+  tongue.position.set(0, -0.11, 0.42);
+  const tongueRod = part(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), 0xff5f8f, [0, 0, 0.25]);
+  tongueRod.rotation.x = Math.PI / 2;
+  tongue.add(tongueRod);
+  tongue.add(part(new THREE.SphereGeometry(0.06, 8, 6), 0xff5f8f, [0, 0, 0.5]));
+  tongue.scale.set(1, 1, 0.001);
+  tongue.visible = false;
+  head.add(tongue);
+
+  for (const { pivot } of eyePivots) bakeStatic(pivot);
+  bakeStatic(tongue);
+  bakeStatic(head, [...eyePivots.map((e) => e.pivot), tongue]);
+  bakeStatic(body, [head]);
+
+  const hue = new THREE.Color();
+  let nextTongue = 4;
+  return {
+    object: group,
+    update(dt, time) {
+      // Once around the rainbow in about half a minute.
+      const h = (time * 0.035) % 1;
+      skin.color.setHSL(h, 0.7, 0.5);
+      light.color.copy(hue.setHSL(h, 0.75, 0.75));
+      dark.color.copy(hue.setHSL((h + 0.04) % 1, 0.7, 0.34));
+
+      body.rotation.x = Math.sin(time * 0.8) * 0.03;
+      body.scale.y = 1 + Math.sin(time * 1.8) * 0.02;
+      // The body is turned sideways to show the curly tail; the head looks at the children.
+      head.rotation.y = -0.75 + Math.sin(time * 0.5) * 0.2;
+      for (const { pivot, side, phase } of eyePivots) {
+        pivot.rotation.y = side * 0.35 + Math.sin(time * 0.9 + phase) * 0.5;
+        pivot.rotation.x = Math.sin(time * 1.3 + phase * 1.7) * 0.35;
+      }
+
+      if (time > nextTongue + 0.7) nextTongue = time + 5 + Math.random() * 4;
+      const flick = time - nextTongue;
+      const out = flick > 0 && flick < 0.7 ? Math.sin((flick / 0.7) * Math.PI) : 0;
+      tongue.visible = out > 0.01;
+      tongue.scale.z = Math.max(0.001, out);
+    },
+  };
+}
+
+function createRooster() {
+  const group = new THREE.Group();
+  const white = 0xfbf6ea;
+  const cream = 0xeadcc2;
+  const gold = 0xf2a43a;
+  const red = 0xe2362b;
+  const yellow = 0xf7c531;
+
+  const legs = new THREE.Group();
+  group.add(legs);
+  for (const side of [-1, 1]) {
+    legs.add(part(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 6), yellow, [side * 0.15, 0.2, 0]));
+    for (const angle of [-0.5, 0, 0.5]) {
+      const toe = part(roundedBox(0.06, 0.04, 0.18, 0.02), yellow, [side * 0.15 + Math.sin(angle) * 0.06, 0.02, 0.06 + Math.cos(angle) * 0.03]);
+      toe.rotation.y = angle;
+      legs.add(toe);
+    }
+  }
+
+  // Everything above the legs: it puffs up when the rooster crows.
+  const body = new THREE.Group();
+  body.position.y = 0.34;
+  group.add(body);
+  body.add(part(roundedBox(0.72, 0.62, 0.86, 0.24), white, [0, 0.32, -0.02]));
+  const breast = part(roundedBox(0.56, 0.46, 0.2, 0.1), white, [0, 0.3, 0.34]);
+  body.add(breast);
+
+  // A proud tail of bright feathers.
+  const feathers = [
+    [0x1f7a63, -0.55, 0.0, 0.62],
+    [0x2b55a8, -0.35, -0.25, 0.56],
+    [0x2b55a8, -0.35, 0.25, 0.56],
+    [0xe36a2a, -0.15, -0.45, 0.46],
+    [0xe36a2a, -0.15, 0.45, 0.46],
+    [0x1f7a63, 0.05, -0.62, 0.4],
+    [0x1f7a63, 0.05, 0.62, 0.4],
+  ];
+  for (const [color, tilt, spread, length] of feathers) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0.45, -0.38);
+    pivot.rotation.set(tilt, 0, spread);
+    pivot.add(part(roundedBox(0.12, length, 0.16, 0.06), color, [0, length / 2, 0]));
+    body.add(pivot);
+  }
+
+  const wings = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.37, 0.5, -0.02);
+    const wing = part(roundedBox(0.1, 0.4, 0.58, 0.05), cream, [side * 0.03, -0.17, 0]);
+    pivot.add(wing);
+    body.add(pivot);
+    wings.push({ pivot, side });
+  }
+
+  // Neck and head.
+  const head = new THREE.Group();
+  head.position.set(0, 0.6, 0.28);
+  body.add(head);
+  head.add(part(roundedBox(0.34, 0.32, 0.3, 0.12), 0xf6c75a, [0, 0.12, 0]));
+  head.add(part(roundedBox(0.44, 0.42, 0.42, 0.16), white, [0, 0.42, 0.06]));
+  for (const [z, height] of [[-0.12, 0.17], [0.0, 0.24], [0.12, 0.2]]) {
+    head.add(part(roundedBox(0.1, height, 0.13, 0.05), red, [0, 0.6 + height / 2 - 0.03, z]));
+  }
+  for (const side of [-1, 1]) {
+    const eye = cartoonEye(0.075);
+    eye.position.set(side * 0.13, 0.48, 0.25);
+    head.add(eye);
+  }
+  const beak = part(new THREE.ConeGeometry(0.075, 0.18, 4), 0xf59a23, [0, 0.4, 0.34]);
+  beak.rotation.x = Math.PI / 2;
+  head.add(beak);
+  const jaw = new THREE.Group();
+  jaw.position.set(0, 0.36, 0.27);
+  const lowerBeak = part(new THREE.ConeGeometry(0.055, 0.13, 4), 0xe0861a, [0, 0, 0.07]);
+  lowerBeak.rotation.x = Math.PI / 2;
+  jaw.add(lowerBeak);
+  head.add(jaw);
+  head.add(part(roundedBox(0.09, 0.15, 0.08, 0.04), red, [0, 0.27, 0.28]));
+
+  bakeStatic(head, [jaw]);
+  bakeStatic(body, [breast, head, ...wings.map((w) => w.pivot)]);
+  bakeStatic(group, [body]);
+
+  let nextCrow = 2.5;
+  return {
+    object: group,
+    update(dt, time) {
+      if (time > nextCrow + 2) nextCrow = time + 6 + Math.random() * 5;
+      const since = time - nextCrow;
+      const puff = since > 0 && since < 2 ? Math.sin((since / 2) * Math.PI) : 0;
+      const crowing = since > 0.5 && since < 1.6;
+
+      body.scale.setScalar(1 + puff * 0.07);
+      body.position.y = 0.34 + puff * 0.08;
+      breast.scale.set(1 + puff * 0.25, 1 + puff * 0.2, 1 + puff * 0.8);
+      // Head up and beak open while crowing, otherwise a little bob and a look around.
+      head.rotation.x = -puff * 0.4 + (1 - puff) * Math.max(0, Math.sin(time * 1.7)) * 0.12;
+      head.rotation.y = (1 - puff) * Math.sin(time * 0.6) * 0.35;
+      jaw.rotation.x = crowing ? 0.45 + Math.sin(time * 30) * 0.08 : 0;
+      for (const { pivot, side } of wings) {
+        pivot.rotation.z = side * puff * (0.7 + Math.sin(time * 18) * 0.3);
+      }
+    },
+  };
+}
+
+// The bee is Kenney's Cube Pets bee; this chunky bee stands in until it has loaded.
+function placeholderBee() {
+  const group = new THREE.Group();
+  group.add(part(roundedBox(0.8, 0.8, 0.8, 0.12), 0xf6b81c, [0, 0.6, 0]));
+  for (const z of [-0.1, 0.18]) group.add(part(roundedBox(0.82, 0.82, 0.1, 0.1), 0x3a2a1a, [0, 0.6, z]));
+  for (const side of [-1, 1]) {
+    const wing = part(roundedBox(0.05, 0.4, 0.3, 0.05), 0xeaf6ff, [side * 0.25, 1.15, -0.05]);
+    wing.name = side < 0 ? 'wing-right' : 'wing-left';
+    wing.rotation.z = side * 0.9;
+    group.add(wing);
+  }
+  eyes(group, { y: 0.7, z: 0.41, spread: 0.18, size: 0.07 });
+  return group;
+}
+
+function createBee() {
+  const hover = new THREE.Group();
+  let wings = [];
+  const findWings = (model) => {
+    wings = [];
+    model.traverse((object) => {
+      if (object.name === 'wing-left') wings.push({ wing: object, side: 1 });
+      if (object.name === 'wing-right') wings.push({ wing: object, side: -1 });
+    });
+  };
+  const placeholder = placeholderBee();
+  findWings(placeholder);
+  const slot = createModelSlot(placeholder, 'pets/animal-bee.glb', { scale: 1, onReady: findWings });
+  slot.play('idle');
+  hover.add(slot.object);
+  const group = new THREE.Group();
+  group.add(hover);
+  return {
+    object: group,
+    update(dt, time) {
+      slot.update(dt);
+      // Hover up and down, drift a little and buzz with the wings.
+      hover.position.set(Math.sin(time * 0.7) * 0.12, Math.sin(time * 2.3) * 0.09, 0);
+      hover.rotation.z = Math.sin(time * 0.7 + 0.8) * 0.08;
+      hover.rotation.x = Math.sin(time * 2.3 + 1) * 0.05;
+      for (const { wing, side } of wings) wing.rotation.set(0, 0, side * (0.95 + Math.sin(time * 48) * 0.45));
+    },
+  };
+}
+
 // --- glTF animals and avatars ------------------------------------------------
 
 // The polar bear of Cube Pets becomes a brown bear by moving its texture
@@ -321,26 +607,39 @@ const AVATAR_BUILDERS = {
 };
 
 // Where a medal hangs on each avatar (in the avatar's own coordinates).
+// The disc lies flat on the chest; `z` is the front of the body at that height, measured
+// on the loaded models, so the medal touches the body instead of floating in front of it.
 const MEDAL_SPOTS = {
-  girl: { position: [0, 0.5, 0.3], scale: 1.1 },
-  boy: { position: [0, 0.5, 0.26], scale: 1.1 },
-  cat: { position: [0, 0.27, 0.47], scale: 1 },
-  fox: { position: [0, 0.27, 0.6], scale: 1 },
+// `ribbon` is how far above the disc the ribbon's ends reach (under the chin).
+  girl: { position: [0, 0.53, 0.185], scale: 1.1, ribbon: 0.17 },
+  boy: { position: [0, 0.56, 0.185], scale: 1.1, ribbon: 0.14 },
+  cat: { position: [0, 0.27, 0.395], scale: 1, ribbon: 0.12 },
+  fox: { position: [0, 0.27, 0.385], scale: 1, ribbon: 0.12 },
 };
 
-export const MEDAL_COLORS = { fox: 0xe8742a, owl: 0x8a5a3b, octopus: 0xb06ad9, bear: 0x4a2e1a };
+export const MEDAL_COLORS = {
+  fox: 0xe8742a,
+  owl: 0x8a5a3b,
+  octopus: 0xb06ad9,
+  bear: 0x4a2e1a,
+  chameleon: 0x2fbf71,
+  bee: 0xf6b81c,
+  rooster: 0xe2362b,
+};
 
 export function createMedal(animal, avatarKind) {
   const medal = new THREE.Group();
-  const ribbon = part(new THREE.TorusGeometry(0.17, 0.025, 6, 16, Math.PI), 0xd64545, [0, 0.12, -0.04]);
-  ribbon.rotation.set(-0.5, 0, Math.PI);
+  const spot = MEDAL_SPOTS[avatarKind];
+  // The ribbon lies on the chest: a U from under the chin down to the disc.
+  const ribbon = part(new THREE.TorusGeometry(0.12, 0.026, 6, 16, Math.PI), 0xd64545, [0, spot.ribbon, -0.004]);
+  ribbon.rotation.z = Math.PI;
+  ribbon.scale.y = (spot.ribbon - 0.08) / 0.12;
   const disc = part(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16), 0xf5c518);
   disc.rotation.x = Math.PI / 2;
   const centre = part(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 12), MEDAL_COLORS[animal] ?? 0xffffff, [0, 0, 0.003]);
   centre.rotation.x = Math.PI / 2;
   medal.add(ribbon, disc, centre);
 
-  const spot = MEDAL_SPOTS[avatarKind];
   medal.position.set(...spot.position);
   medal.scale.setScalar(spot.scale);
   return medal;
@@ -365,6 +664,21 @@ const GROWN_UP_BUILDERS = {
     const octopus = createOctopus();
     octopus.object.scale.setScalar(1);
     return octopus;
+  },
+  chameleon: () => {
+    const chameleon = createChameleon();
+    chameleon.object.scale.setScalar(1.25);
+    return chameleon;
+  },
+  bee: () => {
+    const bee = createBee();
+    bee.object.scale.setScalar(0.8);
+    return bee;
+  },
+  rooster: () => {
+    const rooster = createRooster();
+    rooster.object.scale.setScalar(0.95);
+    return rooster;
   },
 };
 

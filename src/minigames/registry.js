@@ -9,6 +9,10 @@ import { startMazeGame } from './octopus/mazeGame.js';
 import { MAX_STEP as OCTOPUS_MAX_STEP, startStepForAge as octopusStartStep } from './octopus/steps.js';
 import { startBearGame } from './bear/bearGame.js';
 import { MAX_STEP as BEAR_MAX_STEP, startStepForAge as bearStartStep } from './bear/steps.js';
+import { startChameleonGame } from './chameleon/chameleonGame.js';
+import { MAX_STEP as CHAMELEON_MAX_STEP, startStepForAge as chameleonStartStep } from './chameleon/steps.js';
+import { startBeeGame } from './bee/beeGame.js';
+import { MAX_STEP as BEE_MAX_STEP, startStepForAge as beeStartStep } from './bee/steps.js';
 import { startRoosterGame } from './rooster/roosterGame.js';
 import { MAX_STEP as ROOSTER_MAX_STEP, startStepForAge as roosterStartStep } from './rooster/steps.js';
 
@@ -34,6 +38,16 @@ export const MINI_GAMES = {
     start: startBearGame,
     startStepForAge: bearStartStep,
     maxStep: BEAR_MAX_STEP,
+  },
+  chameleon: {
+    start: startChameleonGame,
+    startStepForAge: chameleonStartStep,
+    maxStep: CHAMELEON_MAX_STEP,
+  },
+  bee: {
+    start: startBeeGame,
+    startStepForAge: beeStartStep,
+    maxStep: BEE_MAX_STEP,
   },
   rooster: {
     start: startRoosterGame,

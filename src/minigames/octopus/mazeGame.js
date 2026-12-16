@@ -73,8 +73,9 @@ export function startMazeGame(context) {
       await scene.swimTo(run.position);
       if (outcome.pearl) {
         sound.correct();
-        view.setPearls(level.pearls.length - run.pearlsLeft);
-        await scene.collectPearl(outcome.pearl);
+        const collected = level.pearls.length - run.pearlsLeft;
+        await scene.collectPearl(outcome.pearl, view.pearlSlot(collected - 1));
+        view.setPearls(collected);
       }
       if (outcome.finished) return celebrate();
       if (outcome.atGoal) {
@@ -89,7 +90,7 @@ export function startMazeGame(context) {
   function celebrate() {
     scene.celebrate();
     sound.correct();
-    view.say(t('octopus.home'));
+    view.say(t('octopus.home'), { happy: true });
     speech.speak(t('octopus.home'), language);
     timer = setTimeout(() => {
       const result = run.result(level.shortest);

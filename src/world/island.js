@@ -3,17 +3,26 @@ import * as THREE from 'three';
 import { createGrownUpAnimal } from './models.js';
 import { loadModel } from './assets.js';
 import { mergeByMaterial } from './merge.js';
-import { decorateStand } from './standDecor.js';
+import { decorateStand, setStandGlow } from './standDecor.js';
 import { createLamps } from './lamps.js';
 
 export const ISLAND_RADIUS = 16;
 const BEACH_RADIUS = ISLAND_RADIUS + 2;
 const STAND_FOCUS = new THREE.Vector3(0, 0, 12);
 
+// Where the stepping-stone paths start: in front of the avatar's start point.
+const PATH_HUB = new THREE.Vector3(0, 0, 2);
+
+// Seven stands in a wide horseshoe that opens towards the camera. The back row
+// stands between the front ones, so the start view shows (almost) all of them.
+// `via` bends a stand's path around another stand.
 export const STANDS = [
-  { id: 'fox', position: new THREE.Vector3(-6, 0, -3), roofColor: 0xe8742a, animalHeight: 0.5 },
-  { id: 'owl', position: new THREE.Vector3(6, 0, -3), roofColor: 0x6b8e4e, animalHeight: 0.5 },
-  { id: 'bear', position: new THREE.Vector3(0, 0, -9.5), roofColor: 0xc0392b },
+  { id: 'bee', position: new THREE.Vector3(-12, 0, -4.5), roofColor: 0xf4b400, animalHeight: 0.85, via: [new THREE.Vector3(-6.3, 0, 1.4)] },
+  { id: 'fox', position: new THREE.Vector3(-7.5, 0, -2.5), roofColor: 0xe8742a, animalHeight: 0.5 },
+  { id: 'chameleon', position: new THREE.Vector3(-5.5, 0, -9), roofColor: 0xe85d9a, animalHeight: 1.06 },
+  { id: 'bear', position: new THREE.Vector3(0, 0, -10.8), roofColor: 0xc0392b },
+  { id: 'rooster', position: new THREE.Vector3(5.5, 0, -9), roofColor: 0x3b82c4, animalHeight: 0.5 },
+  { id: 'owl', position: new THREE.Vector3(8, 0, -2.5), roofColor: 0x6b8e4e, animalHeight: 0.5 },
   // The octopus lives by the water, next to the jetty.
   { id: 'octopus', position: new THREE.Vector3(12.5, 0, 0.5), roofColor: 0x8e5bd0, pool: true, animalHeight: 0.5 },
 ];
@@ -122,7 +131,9 @@ function createStandFrame({ roofColor, pool }) {
   return frame;
 }
 
-function createStand(stand) {
+const STAND_HIT_BOX = new THREE.BoxGeometry(2.8, 3.2, 2.2);
+
+function createStand(stand, now) {
   const { id, position } = stand;
   const object = new THREE.Group();
   object.userData.standId = id;
@@ -132,11 +143,18 @@ function createStand(stand) {
   object.rotation.y = Math.atan2(STAND_FOCUS.x - position.x, STAND_FOCUS.z - position.z);
 
   const frame = createStandFrame(stand);
-  const decor = decorateStand(id, frame);
+  const decor = decorateStand(id, frame, { now });
   const moving = new Set();
   for (const part of decor.moving) part.traverse((child) => moving.add(child));
   for (const mesh of mergeByMaterial(frame, { filter: (mesh) => !moving.has(mesh) })) object.add(mesh);
   for (const part of decor.moving) object.add(part);
+
+  // An invisible box over the whole stand, so a tap through the gap between
+  // counter and awning still counts (raycasts ignore `visible`).
+  const hitArea = new THREE.Mesh(STAND_HIT_BOX, material(0xffffff));
+  hitArea.position.set(0, 1.6, 0);
+  hitArea.visible = false;
+  object.add(hitArea);
 
   const animal = createGrownUpAnimal(id);
   animal.object.position.set(0, stand.animalHeight ?? 0.35, -0.3);
@@ -146,12 +164,13 @@ function createStand(stand) {
   const visitPoint = new THREE.Vector3(0, 0, 2.2).applyEuler(object.rotation).add(position);
   object.updateMatrixWorld(true);
   const toWorld = (point) => point.clone().applyMatrix4(object.matrixWorld);
+  const path = [PATH_HUB, ...(stand.via ?? []), visitPoint];
   const lights = {
     lanterns: decor.lanterns.map(toWorld),
     bulbs: decor.halos.map(({ position: p, color }) => ({ position: toWorld(p), color })),
     pool: toWorld(new THREE.Vector3(0, 0, 1.7)),
   };
-  return { id, object, animal, decor, lights, visitPoint, lookAt: position.clone() };
+  return { id, object, animal, decor, lights, visitPoint, path, lookAt: position.clone() };
 }
 
 // --- Decoration -------------------------------------------------------------
@@ -377,16 +396,18 @@ function createPaths(stands) {
   const root = new THREE.Group();
   const stone = new THREE.CylinderGeometry(0.32, 0.36, 0.08, 7);
   for (const stand of stands) {
-    const from = new THREE.Vector3(0, 0, 2);
-    const to = stand.visitPoint;
-    const steps = Math.floor(from.distanceTo(to) / 0.9);
-    for (let i = 1; i < steps; i++) {
-      const point = from.clone().lerp(to, i / steps);
-      const mesh = new THREE.Mesh(stone, material(0xe9dcc3));
-      mesh.position.set(point.x + Math.sin(i * 2.1) * 0.12, 0.02, point.z + Math.cos(i * 1.7) * 0.12);
-      mesh.rotation.y = i;
-      root.add(mesh);
-    }
+    stand.path.slice(1).forEach((to, leg) => {
+      const from = stand.path[leg];
+      const steps = Math.floor(from.distanceTo(to) / 0.9);
+      // A bend gets one stone of its own: the next leg starts on it.
+      for (let i = 1; i < (to === stand.visitPoint ? steps : steps + 1); i++) {
+        const point = from.clone().lerp(to, i / steps);
+        const mesh = new THREE.Mesh(stone, material(0xe9dcc3));
+        mesh.position.set(point.x + Math.sin(i * 2.1) * 0.12, 0.02, point.z + Math.cos(i * 1.7) * 0.12);
+        mesh.rotation.y = i;
+        root.add(mesh);
+      }
+    });
   }
   return mergeByMaterial(root, { castShadow: false });
 }
@@ -420,7 +441,8 @@ function createJetty(angle) {
 function planLampPosts(stands, jetty) {
   const posts = [];
   for (const stand of stands) {
-    const from = new THREE.Vector3(0, 0, 2);
+    // Halfway along the last leg of the path.
+    const from = stand.path.at(-2);
     const along = stand.visitPoint.clone().sub(from);
     // On the side of the path that faces the camera, so the post never hides a stand.
     const side = new THREE.Vector3(-along.z, 0, along.x);
@@ -434,7 +456,8 @@ function planLampPosts(stands, jetty) {
   return posts;
 }
 
-export function createIsland(scene) {
+// `now()` gives the current date and time (the rooster's clock shows it).
+export function createIsland(scene, { now = () => new Date() } = {}) {
   const beach = new THREE.Mesh(new THREE.CylinderGeometry(BEACH_RADIUS, BEACH_RADIUS + 1, 0.6, 48), material(0xf5dca6));
   beach.position.y = -0.35;
   beach.receiveShadow = true;
@@ -448,7 +471,7 @@ export function createIsland(scene) {
   const random = seededRandom(7);
   for (const mesh of createGrassPatches(random)) scene.add(mesh);
 
-  const stands = STANDS.map(createStand);
+  const stands = STANDS.map((stand) => createStand(stand, now));
   for (const stand of stands) scene.add(stand.object);
   for (const mesh of createPaths(stands)) scene.add(mesh);
 
@@ -487,6 +510,7 @@ export function createIsland(scene) {
     setLightsOn(amount, time) {
       lamps.set(amount, time);
       for (const awning of awningMaterials.values()) awning.emissiveIntensity = amount * 0.3;
+      setStandGlow(amount);
     },
     update(dt, time, { cameraPosition, avatarPosition }) {
       for (const stand of stands) {

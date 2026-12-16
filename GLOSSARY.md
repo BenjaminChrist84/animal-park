@@ -13,7 +13,10 @@ _Avoid: player, character._
 **Mini-game** (`miniGame`): A short learning game that belongs to an animal on the island and matches its trait (for example the clever fox with maths or riddles). At the end it reports only "completed: yes/no" and the number of mistakes. What "completed" means is up to the mini-game.
 _Avoid: learning game, level._
 
-**Round** (`round`): One play-through of a mini-game. In quiz mini-games the number of tasks depends on the age: 4–5 years: 5, 6–7 years: 10, 8–10 years: 15.
+**Round** (`round`): One play-through of a mini-game, about 3–5 minutes long. The number of tasks depends on the age (4–5 years: 5, 6–7 years: 10, 8–10 years: 15); variants whose tasks take many taps have a lower upper limit (for example 8 or 6 tasks).
+
+**Variant** (`variant`): One way a mini-game is played, for example the chameleon's hiding, finding and painting. The difficulty step decides which variants are open. The chameleon, the bee and the rooster pick one variant at random for each round; the fox and the owl mix their kinds of tasks within a round.
+_Avoid: mode, type._
 
 **Star** (`star`): The reward for a completed round (in a quiz: no mistakes). Stars are counted per profile, avatar and animal, so a new avatar starts at 0.
 
