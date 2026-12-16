@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUCKED, fadeConstant, musicTarget, resumeBar } from './level.js';
+import { DUCKED, MENU, fadeConstant, musicTarget, resumeBar } from './level.js';
 
 const playing = { unlocked: true, muted: false, active: true, visible: true, speaking: false };
 
@@ -13,6 +13,14 @@ describe('musicTarget', () => {
     expect(musicTarget({ ...playing, muted: true })).toBe(0);
     expect(musicTarget({ ...playing, active: false })).toBe(0);
     expect(musicTarget({ ...playing, visible: false })).toBe(0);
+  });
+
+  it('plays more softly on the start screens', () => {
+    expect(musicTarget({ ...playing, menu: true })).toBe(MENU);
+    expect(MENU).toBeLessThan(1);
+    expect(MENU).toBeGreaterThan(DUCKED);
+    expect(musicTarget({ ...playing, menu: true, speaking: true })).toBe(DUCKED);
+    expect(musicTarget({ ...playing, menu: true, muted: true })).toBe(0);
   });
 
   it('gets quieter while the voice speaks', () => {

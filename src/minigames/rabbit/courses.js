@@ -82,12 +82,12 @@ export const COURSES = [
     theme: 'peaks',
     material: 'rock',
     layout: `
-      r14 c3 r6 snowball@1 r6 a3^4 r1 h2@1 r1 r8 icicle@2 r6 | r8 u2 r8 +bird@3 r6 r6 d2 r8 |
-      r8 m:cloud a3/8^4 w6@1 r8 +bird@2 c3 r6 r6 | r8 a3/8^4 w6@3 r8 r6 a3/8^4 w6@5 r10 |
-      r8 m:rock snowball@2 r6 u3 r8 icicle@4 r6 | r8 a3^5 r1 h2@2 r1 r6 d3 r6 snowball@5 r8 c3 r8 |
+      r14 r6 snowball@1 r6 a3^4 r1 h2@1 r1 r8 icicle@2 r6 | r8 u2 r8 +bird@3 r6 r6 d2 r8 |
+      r8 m:cloud a3/8^4 w6@1 r8 +bird@2 r6 r6 | r8 a3/8^4 w6@3 r8 r6 a3/8^4 w6@5 r10 |
+      r8 m:rock snowball@2 r6 u3 r8 icicle@4 r6 | r8 a3^5 r1 h2@2 r1 r6 d3 r6 snowball@5 r8 r8 |
       r8 icicle@1 r6 +bird@4 r1 h2@6 r5 a3^4 r1 h3@3 r1 r8 | r8 p5^5 c3^6 r10 snowball@6 r8 r8 |
-      r8 m:cloud a3/8^4 w6@2 r8 c3 r6 a3/8^4 w6@4 r8 | r8 +bird@6 r6 r6 a3/8^4 w6@7 r10 |
-      r8 m:rock icicle@5 r6 snowball@3 r6 a3^4 r1 h3@8 r1 r8 | r8 icicle@7 r6 u2 r8 c3 r6 d2 r6 snowball@8 r8 |
+      r8 m:cloud a3/8^4 w6@2 r8 r6 a3/8^4 w6@4 r8 | r8 +bird@6 r6 r6 a3/8^4 w6@7 r10 |
+      r8 m:rock icicle@5 r6 snowball@3 r6 a3^4 r1 h3@8 r1 r8 | r8 icicle@7 r6 u2 r8 r6 d2 r6 snowball@8 r8 |
       r8 +bird@8 r6 r6 a3^5 r1 h3@4 r1 r8 icicle@8 r8 c3 r10 G
     `,
   },

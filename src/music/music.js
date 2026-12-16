@@ -1,7 +1,8 @@
-// Background music on the island. It shares the AudioContext and the mute
-// switch with the sound effects, starts only after a first tap or key press
-// (browser autoplay rules), fades out during mini-games and in hidden tabs,
-// and gets quieter while the read-aloud voice speaks.
+// Background music on the island and, more softly, on the start screens. It
+// shares the AudioContext and the mute switch with the sound effects, starts
+// only after a first tap or key press (browser autoplay rules), fades out
+// during mini-games and in hidden tabs, and gets quieter while the read-aloud
+// voice speaks.
 
 import { createMusicGraph } from './instruments.js';
 import { planBar } from './score.js';
@@ -12,7 +13,7 @@ import { fadeConstant, musicTarget, resumeBar } from './level.js';
 const TICK_MS = 40;
 
 export function createMusic({ sound, isSpeaking = () => false, isNight = () => false }) {
-  const state = { unlocked: false, active: false, visible: true, speaking: false };
+  const state = { unlocked: false, active: false, menu: false, visible: true, speaking: false };
   const transport = createTransport();
   let graph = null;
   let level = 0;
@@ -78,9 +79,11 @@ export function createMusic({ sound, isSpeaking = () => false, isNight = () => f
       state.unlocked = true;
       refresh();
     },
-    // True while the child is on the island (not in a mini-game or a menu).
-    setActive(active) {
+    // True while the child is on the island or on the start screens, not in a mini-game.
+    // `menu` marks the start screens, where the music plays more softly.
+    setActive(active, { menu = false } = {}) {
       state.active = active;
+      state.menu = menu;
       refresh();
     },
     setVisible(visible) {

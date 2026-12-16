@@ -2,11 +2,14 @@
 
 // Level while the read-aloud voice speaks, relative to the normal level.
 export const DUCKED = 0.35;
+// Level on the start screens (choosing or creating a profile): softer than on the island.
+export const MENU = 0.6;
 
 // Target level from 0 (silent) to 1 (normal background level).
-export function musicTarget({ unlocked, muted, active, visible, speaking }) {
+export function musicTarget({ unlocked, muted, active, visible, speaking, menu = false }) {
   if (!unlocked || muted || !active || !visible) return 0;
-  return speaking ? DUCKED : 1;
+  if (speaking) return DUCKED;
+  return menu ? MENU : 1;
 }
 
 // Time constant (s) of the fade from one level to another; a fade is nearly

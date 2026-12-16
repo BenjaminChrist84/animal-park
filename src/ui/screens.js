@@ -1,17 +1,125 @@
-// Full-screen overlays: choosing a profile, creating one, and the parent gate.
+// Full-screen overlays: the title, choosing and creating a profile, the medal collection and the parent gate.
 import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
+import { createSoundButton } from './soundButton.js';
+import './start.css';
 import { AVATARS, MIN_AGE, MAX_AGE, MEDAL_STARS } from '../storage/store.js';
 
-// `hasMedals(profile)` decides whether the card offers the medal collection.
-export function renderProfileList({ profiles, t, language, hasMedals, onLanguage, onChoose, onNew, onDelete, onMedals }) {
-  const cards = profiles.map((profile) =>
-    el('div', { className: 'profile-card' }, [
-      el(
-        'button',
-        { className: 'profile-choose', attrs: { type: 'button' }, onClick: () => onChoose(profile) },
-        [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
-      ),
+// --- Shared parts of the start screens --------------------------------------
+// The start screens lie over the island, which the camera circles slowly
+// behind them (src/world/showcase.js). Their look follows the park: wooden
+// signs, striped awnings, pennants and cream cards with wooden frames.
+
+// Animals peeking over the title sign: some of the park's grown-ups.
+const PEEKING_ANIMALS = ['🦊', '🐻', '🐰', '🦉', '🐝'];
+const PENNANT_COUNT = 13;
+
+// A string of pennants across the top of the screen, like over the stands.
+function pennants() {
+  return el(
+    'div',
+    { className: 'start-pennants', attrs: { 'aria-hidden': 'true' } },
+    Array.from({ length: PENNANT_COUNT }, (_, i) => {
+      const flag = el('span', { className: 'start-pennant' });
+      // The string sags in the middle, along the curve drawn in start.css.
+      const u = (i / (PENNANT_COUNT - 1)) * 2 - 1;
+      const sag = Math.sqrt(1 - u * u * 0.85);
+      flag.style.setProperty('--i', String(i));
+      flag.style.setProperty('--sag', sag.toFixed(3));
+      return flag;
+    }),
+  );
+}
+
+// The park's name on a hanging wooden sign, with animals peeking over it.
+function titleSign(text, { big = false } = {}) {
+  return el('div', { className: `title-sign${big ? ' is-big' : ''}` }, [
+    el(
+      'div',
+      { className: 'title-peekers', attrs: { 'aria-hidden': 'true' } },
+      PEEKING_ANIMALS.map((animal, i) => {
+        const peeker = el('span', { className: 'title-peeker', text: animal });
+        peeker.style.setProperty('--i', String(i));
+        return peeker;
+      }),
+    ),
+    el('h1', { className: 'title-plank', text }),
+  ]);
+}
+
+// A read-aloud button, like the 🔊 in the stand dialog and the mini-games.
+function speakButton(t, text, onSpeak) {
+  return el('button', {
+    className: 'start-speak',
+    text: '🔊',
+    attrs: { type: 'button', 'aria-label': t('start.readAloud') },
+    onClick: () => onSpeak(text),
+  });
+}
+
+// A question in a little speech bubble, with its read-aloud button.
+function promptBubble(t, text, onSpeak, tag = 'h2') {
+  return el('div', { className: 'start-prompt' }, [el(tag, { text }), speakButton(t, text, onSpeak)]);
+}
+
+// Sound and language on the right; on the left an optional wooden back button.
+// Without `onLanguage` the flags are left out.
+function topBar({ t, language, muted, onToggleSound, onLanguage, onBack, languageLabel = t('hud.language') }) {
+  return el('div', { className: 'start-top' }, [
+    onBack
+      ? el('button', { className: 'wood-button start-back', text: t('form.back'), attrs: { type: 'button' }, onClick: onBack })
+      : el('span'),
+    el('div', { className: 'hud-right' }, [
+      createSoundButton({ t, muted, onToggle: onToggleSound }),
+      onLanguage && createLanguagePicker({ current: language, onChange: onLanguage, label: languageLabel }),
+    ]),
+  ]);
+}
+
+function startScreen(className, children) {
+  return el('div', { className: `screen start-screen ${className}` }, [pennants(), ...children]);
+}
+
+// The avatar on a round badge in its own colour (.avatar-girl, …).
+function avatarBadge(avatar, className = 'avatar-badge') {
+  return el('span', { className: `${className} avatar-${avatar}`, attrs: { 'aria-hidden': 'true' } }, [
+    el('span', { text: AVATAR_ICONS[avatar] }),
+  ]);
+}
+
+// --- Title -------------------------------------------------------------------
+
+// The first screen after opening the app. Its big play button is the first
+// tap, which browsers need before they allow music and the read-aloud voice.
+export function renderTitle({ t, language, muted, onToggleSound, onLanguage, onStart }) {
+  const play = el('button', { className: 'title-play', attrs: { type: 'button', 'aria-label': t('title.start') }, onClick: onStart }, [
+    el('span', { className: 'title-play-icon', attrs: { 'aria-hidden': 'true' } }),
+  ]);
+  const screen = startScreen('title-screen', [
+    topBar({ t, language, muted, onToggleSound, onLanguage }),
+    titleSign(t('app.title'), { big: true }),
+    el('div', { className: 'title-middle' }, [play, el('p', { className: 'title-hint', text: t('title.start') })]),
+  ]);
+  return { node: screen, focus: () => play.focus({ focusVisible: false }) };
+}
+
+// --- Choosing a profile --------------------------------------------------------
+
+// `hasMedals(profile)` decides whether the card offers the medal collection;
+// `statsOf(profile)` gives the stars and the worn medal of the current avatar.
+export function renderProfileList({ profiles, t, language, muted, hasMedals, statsOf, onToggleSound, onSpeak, onLanguage, onChoose, onNew, onDelete, onMedals }) {
+  const cards = profiles.map((profile, i) => {
+    const { stars, medal } = statsOf(profile);
+    const card = el('div', { className: 'profile-card' }, [
+      el('button', { className: 'profile-choose', attrs: { type: 'button' }, onClick: () => onChoose(profile) }, [
+        el('span', { className: `ticket-awning avatar-${profile.avatar}`, attrs: { 'aria-hidden': 'true' } }),
+        avatarBadge(profile.avatar),
+        el('span', { className: 'ticket-name', text: profile.name }),
+        el('span', { className: 'ticket-stats' }, [
+          medal && el('span', { className: 'ticket-medal', text: ANIMAL_ICONS[medal], attrs: { 'aria-label': t(`medal.${medal}`) } }),
+          el('span', { className: 'ticket-stars', text: `⭐ ${stars}`, attrs: { 'aria-label': t('profiles.stars', { stars }) } }),
+        ]),
+      ]),
       hasMedals(profile) &&
         el('button', {
           className: 'profile-medals',
@@ -25,31 +133,33 @@ export function renderProfileList({ profiles, t, language, hasMedals, onLanguage
         attrs: { type: 'button', 'aria-label': `${t('profiles.delete')}: ${profile.name}` },
         onClick: () => onDelete(profile),
       }),
-    ]),
-  );
+    ]);
+    card.style.setProperty('--i', String(i));
+    return card;
+  });
 
-  return el('div', { className: 'screen' }, [
-    createLanguagePicker({ current: language, onChange: onLanguage, label: t('hud.language') }),
-    el('h1', { text: t('app.title') }),
-    el('h2', { text: t('profiles.whoIsPlaying') }),
-    el('div', { className: 'profile-list' }, [
-      ...cards,
-      el('button', { className: 'profile-card profile-new', attrs: { type: 'button' }, onClick: onNew }, [
-        el('span', { className: 'profile-icon', text: '➕' }),
-        el('span', { text: t('profiles.new') }),
-      ]),
-    ]),
+  const newCard = el('button', { className: 'profile-card profile-new', attrs: { type: 'button' }, onClick: onNew }, [
+    el('span', { className: 'avatar-badge is-new', attrs: { 'aria-hidden': 'true' } }, [el('span', { text: '➕' })]),
+    el('span', { className: 'ticket-name', text: t('profiles.new') }),
+  ]);
+  newCard.style.setProperty('--i', String(cards.length));
+
+  return startScreen('profiles-screen', [
+    topBar({ t, language, muted, onToggleSound, onLanguage }),
+    titleSign(t('app.title')),
+    promptBubble(t, t('profiles.whoIsPlaying'), onSpeak),
+    el('div', { className: 'profile-list' }, [...cards, newCard]),
   ]);
 }
 
 // The medal collection of a profile's current avatar (GLOSSARY.md: "Medal").
 // Earned medals can be tapped to wear; the others show the stars still missing.
-export function renderMedalCollection({ t, profile, animals, starsOf, worn, onWear, onBack }) {
-  const medals = animals.map((animal) => {
+export function renderMedalCollection({ t, profile, animals, starsOf, worn, muted, onToggleSound, onSpeak, onWear, onBack }) {
+  const medals = animals.map((animal, i) => {
     const stars = Math.min(starsOf(animal), MEDAL_STARS);
     const earned = stars >= MEDAL_STARS;
     const isWorn = earned && animal === worn;
-    return el(
+    const card = el(
       'button',
       {
         className: `medal-card${earned ? ' is-earned' : ''}${isWorn ? ' is-worn' : ''}`,
@@ -65,20 +175,22 @@ export function renderMedalCollection({ t, profile, animals, starsOf, worn, onWe
         }),
       ],
     );
+    card.style.setProperty('--i', String(i));
+    return card;
   });
 
-  return el('div', { className: 'screen' }, [
-    el('div', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }),
-    el('h1', { text: t('medals.title') }),
-    el('p', { className: 'medal-hint', text: t('medals.hint', { name: profile.name }) }),
+  return startScreen('medals-screen', [
+    topBar({ t, muted, onToggleSound, onBack }),
+    el('div', { className: 'medals-heading' }, [avatarBadge(profile.avatar), el('h1', { className: 'title-plank', text: t('medals.title') })]),
+    promptBubble(t, t('medals.hint', { name: profile.name }), onSpeak, 'p'),
     el('div', { className: 'medal-list' }, medals),
-    el('div', { className: 'actions' }, [el('button', { className: 'primary', text: t('form.back'), attrs: { type: 'button' }, onClick: onBack })]),
   ]);
 }
 
-function choiceRow(options, { selected, render, onSelect }) {
-  const buttons = options.map((value) => {
-    const button = el('button', { className: 'choice', attrs: { type: 'button', 'aria-pressed': 'false' } }, render(value));
+function choiceRow(options, { className, itemClass, selected, render, onSelect }) {
+  const buttons = options.map((value, i) => {
+    const button = el('button', { className: `choice ${itemClass}`, attrs: { type: 'button', 'aria-pressed': 'false' } }, render(value));
+    button.style.setProperty('--i', String(i));
     button.addEventListener('click', () => {
       for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
       onSelect(value);
@@ -86,13 +198,21 @@ function choiceRow(options, { selected, render, onSelect }) {
     if (value === selected) button.setAttribute('aria-pressed', 'true');
     return button;
   });
-  return el('div', { className: 'choice-row' }, buttons);
+  return el('div', { className: `choice-row ${className}` }, buttons);
+}
+
+// One question of the form on a cream card with a wooden frame.
+function formCard(className, heading, onSpeakHeading, t, content) {
+  return el('section', { className: `form-card ${className}` }, [
+    el('div', { className: 'form-card-head' }, [heading, speakButton(t, heading.textContent, onSpeakHeading)]),
+    ...content,
+  ]);
 }
 
 // `initial` keeps what was already entered when the form is re-rendered in another language.
-export function renderProfileForm({ t, language, initial = {}, canGoBack, onLanguage, onCreate, onBack }) {
+export function renderProfileForm({ t, language, initial = {}, canGoBack, muted, onToggleSound, onSpeak, onLanguage, onCreate, onBack }) {
   const draft = { name: initial.name ?? '', age: initial.age ?? null, avatar: initial.avatar ?? null, language };
-  const startButton = el('button', { className: 'primary', text: t('form.start'), attrs: { type: 'submit', disabled: '' } });
+  const startButton = el('button', { className: 'primary start-go', text: t('form.start'), attrs: { type: 'submit', disabled: '' } });
   const update = () => {
     startButton.disabled = !(draft.name.trim() && draft.age && draft.avatar);
   };
@@ -105,37 +225,48 @@ export function renderProfileForm({ t, language, initial = {}, canGoBack, onLang
   });
 
   const ages = Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, i) => MIN_AGE + i);
-  const form = el('form', { className: 'screen profile-form' }, [
-    createLanguagePicker({
-      current: language,
-      label: t('form.language'),
-      onChange: (next) => onLanguage(next, { ...draft }),
+  const form = el('form', { className: 'screen start-screen form-screen profile-form' }, [
+    pennants(),
+    topBar({
+      t,
+      language,
+      muted,
+      onToggleSound,
+      languageLabel: t('form.language'),
+      onLanguage: (next) => onLanguage(next, { ...draft }),
+      onBack: canGoBack ? onBack : null,
     }),
-    el('h1', { text: t('form.title') }),
-    el('label', { text: t('form.name'), attrs: { for: 'profile-name' } }),
-    nameInput,
-    el('p', { className: 'label', text: t('form.age') }),
-    choiceRow(ages, {
-      selected: draft.age,
-      render: (age) => [el('span', { className: 'choice-big', text: String(age) })],
-      onSelect: (age) => {
-        draft.age = age;
-        update();
-      },
-    }),
-    el('p', { className: 'label', text: t('form.avatar') }),
-    choiceRow(AVATARS, {
-      selected: draft.avatar,
-      render: (avatar) => [el('span', { className: 'choice-big', text: AVATAR_ICONS[avatar] }), el('span', { text: t(`avatar.${avatar}`) })],
-      onSelect: (avatar) => {
-        draft.avatar = avatar;
-        update();
-      },
-    }),
-    el('div', { className: 'actions' }, [
-      canGoBack && el('button', { text: t('form.back'), attrs: { type: 'button' }, onClick: onBack }),
-      startButton,
+    titleSign(t('form.title')),
+    el('div', { className: 'form-cards' }, [
+      formCard('form-name', el('label', { text: t('form.name'), attrs: { for: 'profile-name' } }), onSpeak, t, [nameInput]),
+      formCard('form-age', el('p', { className: 'label', text: t('form.age') }), onSpeak, t, [
+        choiceRow(ages, {
+          className: 'age-row',
+          itemClass: 'age-choice',
+          selected: draft.age,
+          render: (age) => [el('span', { text: String(age) })],
+          onSelect: (age) => {
+            draft.age = age;
+            onSpeak(String(age));
+            update();
+          },
+        }),
+      ]),
+      formCard('form-avatar', el('p', { className: 'label', text: t('form.avatar') }), onSpeak, t, [
+        choiceRow(AVATARS, {
+          className: 'avatar-stage',
+          itemClass: 'avatar-choice',
+          selected: draft.avatar,
+          render: (avatar) => [avatarBadge(avatar), el('span', { className: 'avatar-name', text: t(`avatar.${avatar}`) })],
+          onSelect: (avatar) => {
+            draft.avatar = avatar;
+            onSpeak(t(`avatar.${avatar}`));
+            update();
+          },
+        }),
+      ]),
     ]),
+    el('div', { className: 'actions' }, [startButton]),
   ]);
 
   update();

@@ -110,11 +110,12 @@ h2 {
 
 /* --- Full-screen overlays ------------------------------------------------ */
 
+/* The island shows through: behind the start screens the camera circles it
+   (src/ui/start.css has the screens themselves). */
 #overlay {
   position: fixed;
   inset: 0;
   overflow-y: auto;
-  background: linear-gradient(#bfe6ff, #e8f7e4);
 }
 
 .screen {
@@ -127,105 +128,6 @@ h2 {
   text-align: center;
 }
 
-.screen > .language-picker {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-}
-
-.profile-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  justify-content: center;
-  max-width: 900px;
-}
-
-.profile-card {
-  position: relative;
-  width: 160px;
-  min-height: 160px;
-  padding: 0;
-  border-radius: 28px;
-  background: var(--paper);
-  box-shadow: 0 6px 0 rgb(0 0 0 / 0.08);
-}
-
-.profile-choose,
-.profile-new {
-  width: 100%;
-  height: 160px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: var(--paper);
-  border-radius: 28px;
-  font-size: 1.3rem;
-}
-
-.profile-new {
-  border: 3px dashed var(--muted);
-}
-
-.profile-icon {
-  font-size: 3.5rem;
-  line-height: 1;
-}
-
-.profile-delete {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  min-height: 0;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  font-size: 1.1rem;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
-}
-
-.profile-form label,
-.profile-form .label {
-  display: block;
-  margin: 24px 0 10px;
-  font-size: 1.3rem;
-  font-weight: 700;
-}
-
-.choice-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-}
-
-.choice {
-  min-width: 72px;
-  min-height: 72px;
-  padding: 8px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  background: var(--paper);
-  border: 3px solid transparent;
-  font-size: 1rem;
-}
-
-.choice[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: #fff1e6;
-}
-
-.choice-big {
-  font-size: 2rem;
-  line-height: 1.1;
-}
 
 /* --- Language flags ------------------------------------------------------ */
 
@@ -316,6 +218,10 @@ h2 {
   box-shadow: 0 4px 0 rgb(0 0 0 / 0.08);
 }
 
+.profile-icon {
+  line-height: 1;
+}
+
 .hud-profile .profile-icon {
   font-size: 1.8rem;
 }
@@ -404,93 +310,3 @@ h2 {
 #game {
   z-index: 1;
 }
-
-/* --- Medal collection ------------------------------------------------------ */
-
-.profile-medals {
-  position: absolute;
-  top: -10px;
-  left: -10px;
-  min-height: 0;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  font-size: 1.4rem;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
-}
-
-.medal-hint {
-  margin-top: 0;
-  font-size: 1.2rem;
-}
-
-.medal-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  justify-content: center;
-  max-width: 900px;
-}
-
-.medal-card {
-  width: 180px;
-  padding: 20px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  border-radius: 28px;
-  background: var(--paper);
-  border: 4px solid transparent;
-  box-shadow: 0 6px 0 rgb(0 0 0 / 0.08);
-}
-
-.medal-card:disabled {
-  opacity: 1;
-}
-
-.medal-card.is-worn {
-  border-color: #f5c518;
-  background: #fff8d6;
-}
-
-.medal-disc {
-  width: 96px;
-  height: 96px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font-size: 3.2rem;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, #f5c518 55%, #c99a06);
-  box-shadow: inset 0 0 0 6px #e0ae0c;
-}
-
-.medal-card:not(.is-earned) .medal-disc {
-  background: #e9e4d8;
-  box-shadow: inset 0 0 0 6px #ddd6c6;
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-
-.medal-name {
-  display: block;
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-
-.medal-name::first-letter {
-  text-transform: uppercase;
-}
-
-.medal-status {
-  font-size: 1rem;
-  color: #6b6f80;
-}
-
-.medal-card.is-worn .medal-status {
-  color: var(--ink);
-  font-weight: 700;
-}
-

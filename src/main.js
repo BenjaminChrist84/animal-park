@@ -8,7 +8,7 @@ import { COMMANDS, createCommandBus } from './input/commands.js';
 import { attachPointerInput } from './input/pointerInput.js';
 import { attachKeyboardInput } from './input/keyboardInput.js';
 import { createWorld } from './world/world.js';
-import { renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
+import { renderTitle, renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
 import { MINI_GAMES } from './minigames/registry.js';
 
@@ -32,10 +32,14 @@ let activeGame = null;
 
 const t = (key, params) => translate(language, key, params);
 
-// The music plays on the island only, not in the menus or during a mini-game.
+// The music plays on the island and, more softly, on the start screens; not during a mini-game.
 function updateMusic() {
-  music.setActive(Boolean(activeProfile) && !activeGame);
+  music.setActive(!activeGame, { menu: !activeProfile });
 }
+
+// The start screens share the mute button with the island HUD.
+const toggleSound = () => sound.toggleMuted();
+const say = (text) => speech.speak(text, language);
 
 function setLanguage(next) {
   language = next;
@@ -48,13 +52,39 @@ function show(root, node) {
   root.hidden = !node;
 }
 
-// --- Profiles ---------------------------------------------------------------
+// --- Start screens ------------------------------------------------------------
+// Behind them the camera circles the island (world.setShowcase).
+
+// The first screen. Its play button is the first tap, which unlocks the music
+// and the voice (see unlockAudio below); then the park greets the child.
+function showTitle() {
+  world.setShowcase(true);
+  updateMusic();
+  const title = renderTitle({
+    t,
+    language,
+    muted: sound.muted,
+    onToggleSound: toggleSound,
+    onLanguage: (next) => {
+      setLanguage(next);
+      showTitle();
+    },
+    onStart: () => {
+      const hasProfiles = store.listProfiles().length > 0;
+      showProfileList();
+      say(hasProfiles ? `${t('title.welcome')} ${t('profiles.whoIsPlaying')}` : `${t('title.welcome')} ${t('form.name')}`);
+    },
+  });
+  show(overlayRoot, title.node);
+  title.focus();
+}
 
 function showProfileList() {
   activeProfile = null;
   updateMusic();
   closeStand();
   show(hudRoot, null);
+  world.setShowcase(true);
 
   const profiles = store.listProfiles();
   if (profiles.length === 0) return showProfileForm();
@@ -65,7 +95,14 @@ function showProfileList() {
       profiles,
       t,
       language,
+      muted: sound.muted,
       hasMedals: (profile) => MEDAL_ANIMALS.some((animal) => store.hasMedal(profile.id, animal)),
+      statsOf: (profile) => ({
+        stars: MEDAL_ANIMALS.reduce((sum, animal) => sum + store.getStars(profile.id, animal), 0),
+        medal: store.getWornMedal(profile.id),
+      }),
+      onToggleSound: toggleSound,
+      onSpeak: say,
       onLanguage: (next) => {
         setLanguage(next);
         showProfileList();
@@ -92,6 +129,9 @@ function showMedalCollection(profile) {
       animals: MEDAL_ANIMALS,
       starsOf: (animal) => store.getStars(profile.id, animal),
       worn: store.getWornMedal(profile.id),
+      muted: sound.muted,
+      onToggleSound: toggleSound,
+      onSpeak: say,
       onWear: (animal) => {
         store.setWornMedal(profile.id, animal);
         sound.star();
@@ -111,6 +151,9 @@ function showProfileForm(initial) {
       language,
       initial,
       canGoBack: store.listProfiles().length > 0,
+      muted: sound.muted,
+      onToggleSound: toggleSound,
+      onSpeak: say,
       onLanguage: (next, draft) => {
         setLanguage(next);
         showProfileForm(draft);
@@ -141,6 +184,7 @@ function enterIsland(profile) {
   activeProfile = profile;
   setLanguage(profile.language);
   show(overlayRoot, null);
+  world.setShowcase(false);
   world.player.setAvatar(profile.avatar);
   world.player.setMedal(store.getWornMedal(profile.id));
   world.resetPlayer();
@@ -257,4 +301,4 @@ window.addEventListener('keydown', unlockAudio, { once: true });
 document.addEventListener('visibilitychange', () => music.setVisible(!document.hidden));
 
 setLanguage(language);
-showProfileList();
+showTitle();

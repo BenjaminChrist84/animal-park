@@ -8,6 +8,7 @@ import { createDayNight } from './daynight.js';
 import { nextHeading, screenToGround } from './cameraRig.js';
 import { planRoute } from './pathfinding.js';
 import { START_HEADING, START_POSITION } from './parkLayout.js';
+import { nextOrbitAngle, orbitPose } from './showcase.js';
 
 // The camera stays behind and above the avatar, on the side of its heading.
 const CAMERA_DISTANCE = 10;
@@ -115,6 +116,18 @@ export function createWorld(canvas) {
   }
   followPlayer(0, true);
 
+  // Behind the start screens the camera circles the island instead (showcase.js).
+  // It stands still for children who prefer less motion.
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let showcase = false;
+  let orbitAngle = 2.4;
+  function orbit(dt) {
+    if (!reducedMotion?.matches) orbitAngle = nextOrbitAngle(orbitAngle, dt);
+    const { position, target } = orbitPose(orbitAngle, camera.aspect);
+    camera.position.set(position.x, position.y, position.z);
+    camera.lookAt(target.x, target.y, target.z);
+  }
+
   const timer = new THREE.Timer();
   timer.connect(document);
   function frame(timestamp) {
@@ -127,7 +140,8 @@ export function createWorld(canvas) {
     dayNight.update(dt);
     updateStandLight(player.root.position, dt);
     applyDaylight(time);
-    followPlayer(dt);
+    if (showcase) orbit(dt);
+    else followPlayer(dt);
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);
@@ -146,6 +160,14 @@ export function createWorld(canvas) {
       // After a long game the time of day may have moved on.
       if (!paused) dayNight.snap();
       renderer.setAnimationLoop(paused ? null : frame);
+    },
+
+    // The postcard view behind the start screens, without the avatar.
+    setShowcase(on) {
+      showcase = on;
+      player.root.visible = !on;
+      if (on) orbit(0);
+      else followPlayer(0, true);
     },
 
     // Evening and night, when the lamps are on (for the softer night music).

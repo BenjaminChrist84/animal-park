@@ -1,15 +1,11 @@
 // Overlays shown while walking on the island: the HUD and the stand dialog.
 import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
+import { createSoundButton } from './soundButton.js';
 
 // During a mini-game only the sound button is shown: the language may not change then.
 export function renderHud({ profile, t, inGame, muted, onSwitchProfile, onLanguage, onToggleSound }) {
-  const soundButton = el('button', {
-    className: 'hud-sound',
-    text: muted ? '🔇' : '🔊',
-    attrs: { type: 'button', 'aria-label': t('hud.sound'), 'aria-pressed': String(!muted) },
-    onClick: onToggleSound,
-  });
+  const soundButton = createSoundButton({ t, muted, onToggle: onToggleSound });
   if (inGame) return el('div', { className: 'hud hud-in-game' }, [soundButton]);
 
   return el('div', { className: 'hud' }, [
