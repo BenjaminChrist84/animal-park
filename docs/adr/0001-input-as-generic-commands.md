@@ -14,3 +14,7 @@ We turned down:
 
 ## Consequences
 A new kind of input needs only a new translator; the mini-games stay unchanged. In return, every mini-game has to manage with the four generic commands. Input that does not fit this scheme, such as free drawing, would need an extension of the layer.
+
+## Addendum: holding
+
+The rabbit's jump-and-run jumps higher the longer the child holds. For that the layer got a fifth command, **release**: the key or finger behind a `confirm` or `direction` was let go. Games that do not care about holding ignore it. Pressing anywhere on a one-button game's canvas gives `confirm` (`src/input/pressInput.js`), so the jump works by tap, click, Space, Arrow up or W alike.

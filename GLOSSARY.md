@@ -21,6 +21,12 @@ _Avoid: mode, type._
 **Course** (`course`): One of the five fixed runs in the rabbit's jump-and-run, called "Parcours" in German. Courses open one after the other; each gives a star at most once, and all five give the rabbit medal. The difficulty step changes the traps, holes, speed and timer of a course, not its layout.
 _Avoid: level (that means the difficulty step), track._
 
+**Checkpoint** (`checkpoint`): A flag along a course. When the rabbit falls into a hole or touches a trap, it starts again at the last flag it passed; that counts as one mistake. There are no lives and no game over.
+
+**Carrot** (`carrot`): Something to collect in the rabbit's courses, as a bonus: it is not needed for the star. The map shows each course's best carrot count of a finished run, per profile and avatar.
+
+**Golden carrot** (`golden`): Shown on the map for a course once all its carrots were collected in one finished run.
+
 **Star** (`star`): The reward for a completed round (in a quiz: no mistakes). Stars are counted per profile, avatar and animal, so a new avatar starts at 0.
 
 **Medal** (`medal`): Earned at 5 stars with one animal, for example the fox medal. The avatar wears one chosen medal around its neck; the others are in the collection.
@@ -29,7 +35,7 @@ _Avoid: level (that means the difficulty step), track._
 
 **Pearl** (`pearl`): Something to collect in the octopus maze. From the middle difficulty steps on, all pearls must be collected before the little octopus can reach its mother at the goal.
 
-**Difficulty step** (`step`): How hard the tasks are for one profile with one animal. The starting step comes from the age. It goes up one after a completed round and down one after a failed round. The age sets no upper limit.
+**Difficulty step** (`step`): How hard the tasks are for one profile with one animal. The starting step comes from the age. It goes up one after a completed round and down one after a failed round. The age sets no upper limit. The rabbit has its own rule: up after a finished course with at most one mistake, the same with more mistakes, down when the timer runs out or the child stops in the middle of a course.
 _Avoid: level, difficulty._
 
 **Language** (`language`): German or Swedish. It decides all texts, the read-aloud voice and the content of language-dependent mini-games (such as the owl's words). Each profile remembers its language. The child switches it with a flag, but only on the island, not during a running mini-game.

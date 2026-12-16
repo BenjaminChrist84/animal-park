@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { attachKeyboardInput } from './keyboardInput.js';
 
-// A stand-in for `window`: collects the listener and replays fake key events.
+// A stand-in for `window`: collects the listeners and replays fake key events.
 function setup() {
   const emitted = [];
-  let listener = null;
-  attachKeyboardInput({ addEventListener: (type, fn) => (listener = fn) }, { emit: (c) => emitted.push(c) });
-  const press = (code, { target = { tagName: 'BODY' }, ...extra } = {}) =>
-    listener({ code, target, repeat: false, preventDefault() {}, ...extra });
-  return { emitted, press };
+  const listeners = {};
+  attachKeyboardInput({ addEventListener: (type, fn) => (listeners[type] = fn) }, { emit: (c) => emitted.push(c) });
+  const event = (code, { target = { tagName: 'BODY' }, ...extra } = {}) => ({ code, target, repeat: false, preventDefault() {}, ...extra });
+  const press = (code, options) => listeners.keydown(event(code, options));
+  const lift = (code, options) => listeners.keyup(event(code, options));
+  return { emitted, press, lift };
 }
 
 describe('attachKeyboardInput', () => {
@@ -32,5 +33,28 @@ describe('attachKeyboardInput', () => {
     press('ArrowLeft', { repeat: true });
     press('Enter', { target: { tagName: 'BUTTON' } });
     expect(emitted).toEqual([]);
+  });
+
+  it('reports letting go of a key that gave a command, once', () => {
+    const { emitted, press, lift } = setup();
+    press('Space');
+    press('ArrowUp');
+    lift('Space');
+    lift('ArrowUp');
+    lift('ArrowUp');
+    lift('KeyQ');
+    expect(emitted.slice(2)).toEqual([
+      { type: 'release', of: 'confirm' },
+      { type: 'release', of: 'direction', x: 0, z: -1 },
+    ]);
+  });
+
+  it('reports no release for a key it ignored', () => {
+    const { emitted, press, lift } = setup();
+    press('Enter', { target: { tagName: 'BUTTON' } });
+    lift('Enter');
+    press('Escape');
+    lift('Escape');
+    expect(emitted).toEqual([{ type: 'back' }]);
   });
 });

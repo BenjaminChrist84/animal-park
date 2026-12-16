@@ -105,4 +105,32 @@ describe('progress', () => {
     store.addStar(id, 'owl');
     expect(store.hasMedal(id, 'owl')).toBe(true);
   });
+
+  it('keeps course records per avatar: done once, best carrots only grow', () => {
+    const storage = memoryStorage();
+    const store = createStore(storage);
+    const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+
+    expect(store.saveCourse(id, 'rabbit', 1, { done: true, carrots: 7 })).toEqual({ firstDone: true, newBest: true });
+    expect(store.saveCourse(id, 'rabbit', 1, { done: true, carrots: 5 })).toEqual({ firstDone: false, newBest: false });
+    expect(store.saveCourse(id, 'rabbit', 2, { done: false, carrots: 3 })).toEqual({ firstDone: false, newBest: true });
+    expect(createStore(storage).getCourses(id, 'rabbit')).toEqual({
+      1: { done: true, bestCarrots: 7 },
+      2: { done: false, bestCarrots: 3 },
+    });
+
+    store.updateProfile(id, { avatar: 'girl' });
+    expect(store.getCourses(id, 'rabbit')).toEqual({});
+    store.updateProfile(id, { avatar: 'cat' });
+    expect(store.getCourses(id, 'rabbit')[1].done).toBe(true);
+  });
+
+  it('reads course records of profiles saved before courses existed', () => {
+    const storage = memoryStorage();
+    storage.setItem('animal-park/v1', JSON.stringify({ profiles: [{ id: 'a', name: 'A', birthYear: 2019, avatar: 'boy', language: 'de', steps: {}, stars: {}, wornMedals: {} }] }));
+    const store = createStore(storage);
+    expect(store.getCourses('a', 'rabbit')).toEqual({});
+    store.saveCourse('a', 'rabbit', 1, { done: true, carrots: 2 });
+    expect(store.getCourses('a', 'rabbit')).toEqual({ 1: { done: true, bestCarrots: 2 } });
+  });
 });

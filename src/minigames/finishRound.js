@@ -3,7 +3,9 @@
 import { applyRoundResult, encouragementKey } from './progress.js';
 import { renderQuizResult } from '../ui/quiz.js';
 
-export function finishRound({ result, game, animal, profile, age, store, t, language, speech, sound, commands, show, onMedal }) {
+// A mini-game may add a `detail` node under the message (the rabbit's carrots) and
+// name the primary button with `result.againKey` (default "Play again").
+export function finishRound({ result, game, animal, profile, age, store, t, language, speech, sound, commands, show, onMedal, detail = null }) {
   const outcome = applyRoundResult(store, {
     profileId: profile.id,
     animal,
@@ -24,7 +26,10 @@ export function finishRound({ result, game, animal, profile, age, store, t, lang
 
   // A mini-game may bring its own closing words (`messageKey`), such as "You won!".
   const message = t(result.messageKey ?? encouragementKey(result), { name: profile.name });
-  show(renderQuizResult({ t, animal, message, stars: outcome.stars, starEarned: outcome.starEarned, medalText, emit: commands.emit }));
+  show(renderQuizResult({
+    t, animal, message, stars: outcome.stars, starEarned: outcome.starEarned, medalText, detail,
+    againText: result.againKey ? t(result.againKey) : undefined, emit: commands.emit,
+  }));
   speech.speak(medalText ? `${message} ${medalText}` : message, language);
   return outcome;
 }

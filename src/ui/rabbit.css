@@ -1,0 +1,456 @@
+/* --- The rabbit's jump-and-run --------------------------------------------
+   Views of src/ui/rabbit.js: the course map, the running course (one pixel-art
+   canvas scaled up without smoothing) and the carrots on the result card.
+   Chunky borders and hard shadows give the panels an old console look. */
+
+#game:has(.rabbit) {
+  overflow: hidden;
+  background: #1d1a2e;
+  backdrop-filter: none;
+}
+
+.rabbit {
+  --ink: #3a2430;
+  --paper: #fff8e8;
+  --orange: #ff8c42;
+  --gold: #f7c531;
+  position: absolute;
+  inset: 0;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Nunito', 'Varela Round', system-ui, sans-serif;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rabbit-icon {
+  height: 1.5em;
+  width: auto;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.rabbit-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 76px 0 max(14px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.rabbit-bar button {
+  pointer-events: auto;
+}
+
+.rabbit button {
+  font: inherit;
+  color: var(--ink);
+}
+
+.rabbit-quit,
+.rabbit-repeat {
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 var(--ink);
+  font-weight: 800;
+}
+
+.rabbit-quit:active,
+.rabbit-repeat:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* --- The running course ---------------------------------------------------- */
+
+.rabbit-run {
+  background: #000;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.rabbit-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.rabbit-course,
+.rabbit-carrots,
+.rabbit-timer {
+  padding: 6px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: rgb(255 248 232 / 0.92);
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 800;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+.rabbit-course {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.rabbit-carrots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rabbit-carrots.is-bump {
+  animation: rabbit-bump 0.25s ease-out;
+}
+
+.rabbit-timer {
+  font-variant-numeric: tabular-nums;
+}
+
+.rabbit-timer.is-low {
+  background: #ffd9d0;
+  animation: rabbit-timer-pulse 1s ease-in-out infinite;
+}
+
+.rabbit-banner {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  margin: 0;
+  max-width: min(560px, 86vw);
+  padding: 14px 24px;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 6px 0 var(--ink);
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.rabbit-banner.is-shown {
+  opacity: 1;
+  animation: rabbit-pulse 1.4s ease-in-out infinite;
+}
+
+.rabbit-banner.is-small {
+  font-size: 1.15rem;
+  top: 24%;
+}
+
+@keyframes rabbit-bump {
+  50% { transform: translateY(-5px) scale(1.08); }
+}
+
+@keyframes rabbit-pulse {
+  50% { transform: translate(-50%, -50%) scale(1.04); }
+}
+
+@keyframes rabbit-timer-pulse {
+  50% { transform: scale(1.08); }
+}
+
+/* --- The course map -------------------------------------------------------- */
+
+.rabbit-map {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(180deg, #7cc6f2 0 18%, #93d1f4 18% 34%, #acdcf6 34% 50%, #c6e8f7 50% 64%, #dff2f6 64% 76%, #86c873 76% 100%);
+}
+
+.rabbit-sky {
+  position: absolute;
+  inset: auto 0 0;
+  height: 24%;
+  background:
+    radial-gradient(circle at 30% 40%, #7a5030 0 2px, transparent 3px) 0 14px / 46px 30px,
+    linear-gradient(180deg, #8ee06a 0 3px, #63c04a 3px 12px, #3a2430 12px 14px, #9a6a3e 14px);
+  pointer-events: none;
+}
+
+.rabbit-map .rabbit-bar {
+  position: relative;
+  width: 100%;
+  flex: none;
+}
+
+.rabbit-badge {
+  font-size: 2rem;
+}
+
+.rabbit-title {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #fff;
+  text-shadow: 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink);
+}
+
+.rabbit-repeat {
+  pointer-events: auto;
+  padding: 6px 10px;
+}
+
+.rabbit-spacer {
+  flex: 1;
+}
+
+.rabbit-path {
+  position: relative;
+  margin: auto 0;
+  padding: 28px 16px 48px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.rabbit-card {
+  position: relative;
+  width: 172px;
+  padding: 8px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+  animation: rabbit-card-in 0.35s ease-out both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+/* A winding path: every second course a little lower. */
+.rabbit-card:nth-child(even) {
+  margin-top: 46px;
+}
+
+.rabbit-card:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.rabbit-card.is-locked {
+  cursor: default;
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.rabbit-card.is-suggested {
+  border-color: var(--orange);
+  box-shadow: 0 6px 0 #c85418, 0 0 0 4px rgb(255 255 255 / 0.7);
+}
+
+.rabbit-card.is-focused,
+.rabbit-card:focus-visible {
+  outline: 4px solid #4aa3df;
+  outline-offset: 4px;
+}
+
+.rabbit-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.rabbit-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  image-rendering: pixelated;
+}
+
+.rabbit-here {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  height: 42px;
+  transform: translateX(-50%);
+  animation: rabbit-hop 0.9s ease-in-out infinite;
+}
+
+@keyframes rabbit-hop {
+  50% { transform: translate(-50%, -8px); }
+}
+
+.rabbit-number {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+  font-weight: 900;
+  font-size: 1.1rem;
+  text-shadow: 1px 1px 0 var(--ink);
+}
+
+.rabbit-lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.4rem;
+}
+
+.rabbit-name {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.rabbit-record {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rabbit-star {
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #c9c2b4;
+}
+
+.rabbit-star.is-filled {
+  color: var(--gold);
+  text-shadow: 0 2px 0 #c98d12;
+}
+
+.rabbit-icon.is-golden {
+  filter: drop-shadow(0 0 4px #fff3a0);
+}
+
+@keyframes rabbit-card-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+/* Tall screens: the path winds down instead of across. */
+@media (orientation: portrait), (max-width: 900px) {
+  .rabbit-path {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .rabbit-card {
+    width: min(360px, 78vw);
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .rabbit-frame {
+    width: 52%;
+  }
+
+  .rabbit-card:nth-child(even) {
+    margin-top: 0;
+    transform: translateX(36px);
+  }
+
+  .rabbit-card:nth-child(odd) {
+    transform: translateX(-36px);
+  }
+
+  .rabbit-name,
+  .rabbit-record {
+    width: 40%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* --- The result card ------------------------------------------------------- */
+
+.quiz.is-rabbit {
+  --sky-top: #7cc6f2;
+  --sky-bottom: #dff2f6;
+  --label: #3a2430;
+  --card-edge: #e6d3a6;
+}
+
+.quiz.is-rabbit .quiz-prop {
+  --ground: 30px;
+}
+
+.quiz.is-rabbit::after {
+  height: 90px;
+  background: radial-gradient(ellipse 80% 100% at 50% 100%, #63c04a 98%, transparent 100%);
+}
+
+.quiz.is-rabbit .quiz-perch {
+  width: 90px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.12);
+}
+
+.rabbit-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.rabbit-detail p {
+  margin: 0;
+}
+
+.rabbit-detail-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+
+.rabbit-detail-count .rabbit-icon {
+  height: 34px;
+}
+
+.rabbit-detail-badge {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #fff1dc;
+  color: #c85418;
+  font-weight: 800;
+}
+
+.rabbit-detail-badge.is-golden {
+  background: #fff3b0;
+  color: #8a5a00;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rabbit *,
+  .rabbit-detail * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

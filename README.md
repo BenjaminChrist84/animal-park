@@ -12,6 +12,7 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - A low-poly island laid out like a small theme park: eight stands around a round path, a plaza with a fountain, signposts and a welcome arch by the jetty. Tap a stand and the avatar walks there along the paths; tap the ground or use the arrow keys to walk freely. The camera turns slowly so each stand is seen from the front
 - Fox mini-game: maths in 10 difficulty steps, from counting to division. Rounds have 5, 10 or 15 tasks depending on age; a round without mistakes earns a star, and 5 stars earn the fox medal, which the avatar wears
 - The difficulty step goes up after a perfect round and down after a round with mistakes
+- Rabbit mini-game: a jump-and-run in a 16-bit pixel look over five courses (meadow, forest, cave, beach, cloud peaks). Tap to jump, hold to jump higher; carrots are a bonus, each course gives one star, and older children race a timer
 - Short sound effects and calm island music (softer at night), both generated in code, with one mute button
 - The owl's mini-game is not built yet
 

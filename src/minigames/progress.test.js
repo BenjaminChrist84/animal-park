@@ -36,6 +36,15 @@ describe('applyRoundResult', () => {
     expect(outcome.starEarned).toBe(false);
   });
 
+  it('lets the round decide on the star and the step change', () => {
+    const { store, id, play } = setup();
+    const replay = play(true, { result: { completed: true, mistakes: 3, total: 1, star: false, stepChange: 0 } });
+    expect(replay).toMatchObject({ starEarned: false, stars: 0, previousStep: 3, step: 3 });
+    const quit = play(false, { result: { completed: false, mistakes: 0, total: 1, stepChange: -1 } });
+    expect(quit).toMatchObject({ starEarned: false, step: 2 });
+    expect(store.getStars(id, 'fox')).toBe(0);
+  });
+
   it('starts from the start step and goes up with a star after a completed round', () => {
     const { store, id, play } = setup();
     expect(play(true)).toEqual({ starEarned: true, stars: 1, medalEarned: false, previousStep: 3, step: 4 });

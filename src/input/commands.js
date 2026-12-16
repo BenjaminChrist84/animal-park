@@ -5,12 +5,16 @@
 //   select     { target } pick something: { kind: 'ground', point } or { kind: 'stand', id }
 //   confirm               accept the current choice
 //   back                  leave or cancel
+//   release   { of }      the key or finger behind a `confirm` or `direction` was let go
+//                         (`of` names that command). Only games that care about holding,
+//                         such as the rabbit's higher jump, listen to it.
 
 export const COMMANDS = Object.freeze({
   DIRECTION: 'direction',
   SELECT: 'select',
   CONFIRM: 'confirm',
   BACK: 'back',
+  RELEASE: 'release',
 });
 
 export function createCommandBus() {

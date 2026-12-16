@@ -16,6 +16,7 @@ const THEMES = {
   owl: { trail: '⭐', scenery: ['✨', '⭐', '✨', '🌟', '✨', '⭐'], ground: ['📚', '🕯️', '🪴', '🌍', '📚'], burst: ['⭐', '✨', '🌟'] },
   octopus: { trail: '🫧', scenery: ['🫧', '🐚', '🫧', '🐠', '🫧', '🐚'], ground: ['🪸', '🐚', '🌿', '⭐', '🪸'], burst: ['🫧', '⭐', '🐚'] },
   bear: { trail: '🍯', scenery: ['🌼', '🐝', '🌸', '🌼', '🐝', '🌸'], ground: ['🌻', '🍯', '🌷', '🪵', '🌻'], burst: ['🌼', '⭐', '🍯'] },
+  rabbit: { trail: '🥕', scenery: ['☁️', '🦋', '🌼', '☁️', '🦋', '🌸'], ground: ['🥕', '🌷', '🍀', '🥕', '🌼'], burst: ['🥕', '⭐', '🌼'] },
 };
 const CONFETTI_COLOURS = ['#ff8c42', '#f5c518', '#3fa34d', '#4aa3df', '#e8577e', '#9b6ad6'];
 
@@ -248,7 +249,7 @@ export function showAnswer(node, { value, answer, correct, message }) {
   if (correct) burst(node, slotNodes.length > 0 ? node.querySelector('.quiz-slots') : rightButton, animal);
 }
 
-export function renderQuizResult({ t, animal, message, stars, starEarned = false, medalText, emit }) {
+export function renderQuizResult({ t, animal, message, stars, starEarned = false, medalText, detail = null, againText, emit }) {
   const shown = Math.min(stars, MEDAL_STARS);
   const newStar = starEarned && stars <= MEDAL_STARS ? stars - 1 : -1;
   const starNodes = Array.from({ length: MEDAL_STARS }, (_, i) =>
@@ -266,6 +267,7 @@ export function renderQuizResult({ t, animal, message, stars, starEarned = false
     el('div', { className: 'quiz-card quiz-result' }, [
       el('div', { className: 'quiz-result-host' }, [mascot(animal)]),
       el('p', { className: 'quiz-message', text: message }),
+      detail,
       el('div', {
         className: 'quiz-stars',
         attrs: { role: 'img', 'aria-label': t('result.stars', { stars: shown, total: MEDAL_STARS }) },
@@ -279,7 +281,7 @@ export function renderQuizResult({ t, animal, message, stars, starEarned = false
       ]),
       el('div', { className: 'actions' }, [
         el('button', { className: 'quiz-action', text: t('game.done'), attrs: { type: 'button' }, onClick: action('done') }),
-        el('button', { className: 'quiz-action primary', text: t('game.playAgain'), attrs: { type: 'button' }, onClick: action('again') }),
+        el('button', { className: 'quiz-action primary', text: againText ?? t('game.playAgain'), attrs: { type: 'button' }, onClick: action('again') }),
       ]),
     ]),
   ]);

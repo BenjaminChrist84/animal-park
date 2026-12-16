@@ -1,6 +1,7 @@
 // Persists profiles and their progress in the browser (see GLOSSARY.md).
 // Stars belong to profile + avatar + animal, the difficulty step to profile + animal
-// (docs/adr/0002-progress-per-avatar-step-per-profile.md).
+// (docs/adr/0002-progress-per-avatar-step-per-profile.md). Course records of a
+// mini-game with courses (the rabbit) belong to profile + avatar + animal, like stars.
 
 const STORAGE_KEY = 'animal-park/v1';
 
@@ -67,6 +68,7 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
         steps: {}, // animal -> difficulty step
         stars: {}, // avatar -> animal -> stars
         wornMedals: {}, // avatar -> animal whose medal the avatar wears
+        courses: {}, // avatar -> animal -> course number -> { done, bestCarrots }
       };
       state.profiles.push(profile);
       save();
@@ -118,6 +120,24 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
       const profile = find(id);
       (profile.wornMedals ??= {})[profile.avatar] = animal;
       save();
+    },
+
+    // The records of an animal's courses for the current avatar: course number ->
+    // { done, bestCarrots }. Courses never played are missing.
+    getCourses(id, animal) {
+      const profile = find(id);
+      return profile.courses?.[profile.avatar]?.[animal] ?? {};
+    },
+
+    // Remembers a finished course run: `done` stays true once reached, and the best
+    // carrot count only grows. Tells what is new.
+    saveCourse(id, animal, course, { done, carrots }) {
+      const profile = find(id);
+      const byAnimal = (((profile.courses ??= {})[profile.avatar] ??= {})[animal] ??= {});
+      const before = byAnimal[course] ?? { done: false, bestCarrots: 0 };
+      byAnimal[course] = { done: before.done || done, bestCarrots: Math.max(before.bestCarrots, carrots) };
+      save();
+      return { firstDone: done && !before.done, newBest: carrots > before.bestCarrots };
     },
 
     getStep(id, animal) {
