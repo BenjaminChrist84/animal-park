@@ -22,7 +22,7 @@ function createCloud(random) {
 
 // The sea: a low-poly plane whose vertices rise and fall in gentle waves.
 // Wave crests are lighter, and the water is turquoise near the island.
-function createWater() {
+function createWater(shoreRadius) {
   const geometry = new THREE.PlaneGeometry(200, 200, 90, 90);
   geometry.rotateX(-Math.PI / 2);
   const material = new THREE.MeshStandardMaterial({ color: 0x2f9fe0, flatShading: true, roughness: 0.3, metalness: 0 });
@@ -51,7 +51,7 @@ function createWater() {
         '#include <color_fragment>',
         `#include <color_fragment>
         vec3 shallow = vec3(0.32, 0.85, 0.85);
-        diffuseColor.rgb = mix(shallow, diffuseColor.rgb, smoothstep(19.0, 32.0, vDistance));
+        diffuseColor.rgb = mix(shallow, diffuseColor.rgb, smoothstep(${(shoreRadius + 1).toFixed(1)}, ${(shoreRadius + 14).toFixed(1)}, vDistance));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.98, 1.0), smoothstep(0.09, 0.15, vWave) * 0.6);`,
       );
   };
@@ -73,8 +73,9 @@ function createFoam(radius) {
 }
 
 // The sky light, one directional light for the sun (or the moon at night),
-// and two warm point lights for the evening. Four lights in all, for tablets;
-// only the directional light casts shadows.
+// and two warm point lights for the evening: one over the fountain on the
+// plaza, one that moves to the stand the avatar is near (see world.js). Four
+// lights in all, for tablets; only the directional light casts shadows.
 export function createLights(scene) {
   const hemisphere = new THREE.HemisphereLight(0xe4f4ff, 0x8fae6a, 1.5);
   const sun = new THREE.DirectionalLight(0xfff0d6, 2.3);
@@ -84,14 +85,16 @@ export function createLights(scene) {
   sun.shadow.radius = 3;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 });
+  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 70 });
   scene.add(hemisphere, sun);
 
   // The point lights stay in the scene by day with intensity 0, so the
   // shaders never have to be rebuilt when they switch on.
-  const lamps = [new THREE.Vector3(0, 3.2, -4.6), new THREE.Vector3(10.2, 2.6, 2.4)].map((position) => {
+  const lamps = [new THREE.Vector3(0, 3.6, 0), new THREE.Vector3(0, 2.6, 0)].map((position) => {
     const lamp = new THREE.PointLight(0xffb36b, 0, 13, 1.4);
     lamp.position.copy(position);
+    // 0..1: how much of the evening light this lamp gives.
+    lamp.userData.weight = 1;
     scene.add(lamp);
     return lamp;
   });
@@ -121,7 +124,7 @@ export function applyDaylightToLights({ hemisphere, sun, lamps }, state) {
   sun.color.copy(bySun ? state.sunColor : state.moonColor);
   sun.intensity = bySun ? state.sunIntensity : state.moonIntensity;
 
-  for (const lamp of lamps) lamp.intensity = state.lightsOn * 9;
+  for (const lamp of lamps) lamp.intensity = state.lightsOn * 9 * lamp.userData.weight;
 }
 
 const DAY_FOAM = new THREE.Color(0xffffff);
@@ -132,7 +135,7 @@ export function createEnvironment(scene, { shoreRadius, random }) {
   scene.fog = new THREE.Fog(0xffffff, 35, 90);
   const sky = createSky(scene);
 
-  const { water, uniforms } = createWater();
+  const { water, uniforms } = createWater(shoreRadius);
   const foam = createFoam(shoreRadius);
   scene.add(water, foam);
 

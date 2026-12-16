@@ -1,8 +1,8 @@
-// The avatar on the island: walks to a target point and reports its arrival.
+// The avatar on the island: walks through a list of points and reports its arrival.
 import * as THREE from 'three';
 import { createAvatarModel, createMedal } from './models.js';
 
-const WALK_SPEED = 4; // units per second
+const WALK_SPEED = 5; // units per second
 const TURN_SPEED = 10;
 
 function shortestAngle(from, to) {
@@ -16,7 +16,8 @@ export function createPlayer(scene) {
   let model = null;
   let avatarKind = null;
   let medal = null;
-  let target = null;
+  // The points still to walk through; the first one is the current target.
+  let route = [];
   let onArrive = null;
   let walkTime = 0;
 
@@ -39,12 +40,17 @@ export function createPlayer(scene) {
     },
 
     walkTo(point, arrival = null) {
-      target = new THREE.Vector3(point.x, 0, point.z);
+      this.walkRoute([point], arrival);
+    },
+
+    // Walks through `points` ({ x, z }) one after the other, without stopping in between.
+    walkRoute(points, arrival = null) {
+      route = points.map((point) => new THREE.Vector3(point.x, 0, point.z));
       onArrive = arrival;
     },
 
     stop() {
-      target = null;
+      route = [];
       onArrive = null;
     },
 
@@ -55,18 +61,21 @@ export function createPlayer(scene) {
     update(dt) {
       if (!model) return;
       model.update(dt);
-      if (!target) {
+      if (route.length === 0) {
         model.play('idle');
         model.object.position.y = 0;
         return;
       }
       model.play('walk');
 
+      // Close to a point on the way, go on towards the next one.
+      while (route.length > 1 && route[0].distanceTo(root.position) < 0.25) route.shift();
+      const target = route[0];
       const toTarget = target.clone().sub(root.position);
       const distance = toTarget.length();
       if (distance < 0.05) {
         root.position.copy(target);
-        target = null;
+        route = [];
         model.object.position.y = 0;
         model.play('idle');
         const arrived = onArrive;

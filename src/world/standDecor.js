@@ -1,7 +1,7 @@
 // Decoration that shows at a glance what a child does at each stand:
 // numbers at the fox, letters at the owl, a maze at the octopus, Connect Four
-// at the bear, colours at the chameleon, shapes at the bee and a clock at the
-// rooster. Plus some love: fairy lights, bunting, lanterns, pots.
+// at the bear, colours at the chameleon, shapes at the bee, a clock at the
+// rooster and carrots and hurdles at the rabbit. Plus some love: fairy lights, bunting, lanterns, pots.
 //
 // Signs, number and letter tiles are drawn once onto one canvas (the atlas), so
 // all of them share one material. "1 2 3" and "A B C" are symbols, not
@@ -376,6 +376,187 @@ function drawMoonTile(context, x, y) {
   star(context, x + 30, y + 30, 7, '#fff1b0');
 }
 
+// --- Rabbit: jump and run ---------------------------------------------------------
+
+function ellipse(context, x, y, rx, ry, rotation, fill) {
+  context.beginPath();
+  context.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  context.fillStyle = fill;
+  context.fill();
+}
+
+// A rabbit in mid-jump, facing right; `size` is about its body length.
+function drawJumpingRabbit(context, x, y, size) {
+  const fur = '#c98b5e';
+  const light = '#f3e2cc';
+  const s = size;
+  ellipse(context, x - s * 0.42, y + s * 0.18, s * 0.3, s * 0.09, 0.5, fur); // back leg, stretched out
+  ellipse(context, x - s * 0.2, y - s * 0.52, s * 0.08, s * 0.3, -0.75, fur); // ears, laid back
+  ellipse(context, x - s * 0.08, y - s * 0.5, s * 0.08, s * 0.3, -0.6, fur);
+  ellipse(context, x - s * 0.08, y - s * 0.5, s * 0.035, s * 0.2, -0.6, '#f2a7a7');
+  ellipse(context, x, y, s * 0.42, s * 0.24, -0.15, fur); // body
+  ellipse(context, x + s * 0.06, y + s * 0.08, s * 0.25, s * 0.12, -0.15, light);
+  ellipse(context, x + s * 0.36, y + s * 0.18, s * 0.22, s * 0.07, 0.6, fur); // front leg, reaching forward
+  ellipse(context, x + s * 0.34, y - s * 0.22, s * 0.2, s * 0.17, -0.2, fur); // head
+  ellipse(context, x + s * 0.48, y - s * 0.17, s * 0.08, s * 0.07, 0, light);
+  ellipse(context, x + s * 0.4, y - s * 0.27, s * 0.035, s * 0.04, 0, '#2a1d14');
+  ellipse(context, x + s * 0.55, y - s * 0.19, s * 0.028, s * 0.022, 0, '#e86a8a');
+  ellipse(context, x - s * 0.44, y - s * 0.08, s * 0.1, s * 0.1, 0, '#ffffff'); // tail
+}
+
+// A carrot pointing down, with leaves on top.
+function drawCarrot(context, x, y, size, rotation = 0) {
+  context.save();
+  context.translate(x, y);
+  context.rotate(rotation);
+  const s = size;
+  for (const [dx, tilt] of [[-0.1, -0.5], [0, 0], [0.1, 0.5]]) ellipse(context, dx * s, -s * 0.52, s * 0.07, s * 0.2, tilt, '#3fa34d');
+  context.beginPath();
+  context.moveTo(-s * 0.17, -s * 0.36);
+  context.quadraticCurveTo(0, -s * 0.44, s * 0.17, -s * 0.36);
+  context.lineTo(s * 0.02, s * 0.5);
+  context.quadraticCurveTo(0, s * 0.54, -s * 0.02, s * 0.5);
+  context.closePath();
+  context.fillStyle = '#f28c28';
+  context.fill();
+  context.strokeStyle = '#d4691a';
+  context.lineWidth = Math.max(2, s * 0.03);
+  context.lineCap = 'round';
+  for (const [y0, width] of [[-0.15, 0.09], [0.08, 0.07], [0.28, 0.04]]) {
+    context.beginPath();
+    context.moveTo(-width * s, y0 * s);
+    context.lineTo(0, y0 * s + s * 0.02);
+    context.stroke();
+  }
+  context.restore();
+}
+
+// A chequered finish flag on a pole, the pole's foot at (x, y).
+function drawFinishFlag(context, x, y, size) {
+  context.fillStyle = '#6b4a2e';
+  context.fillRect(x - size * 0.03, y - size, size * 0.06, size);
+  const cell = size * 0.14;
+  for (let row = 0; row < 3; row++) {
+    for (let column = 0; column < 4; column++) {
+      context.fillStyle = (row + column) % 2 ? '#2a2a2a' : '#ffffff';
+      context.fillRect(x + size * 0.03 + column * cell, y - size + row * cell, cell, cell);
+    }
+  }
+}
+
+// A little hurdle: two posts and a red and white bar.
+function drawHurdle(context, x, y, width, height) {
+  context.fillStyle = '#8a5a33';
+  context.fillRect(x - width / 2, y - height, width * 0.1, height);
+  context.fillRect(x + width / 2 - width * 0.1, y - height, width * 0.1, height);
+  const stripes = 5;
+  for (let i = 0; i < stripes; i++) {
+    context.fillStyle = i % 2 ? '#ffffff' : '#e2362b';
+    context.fillRect(x - width / 2 + (i * width) / stripes, y - height * 0.85, width / stripes, height * 0.22);
+  }
+}
+
+// The rabbit's sign: it jumps over a hurdle on a green hill towards the carrots and the finish.
+function drawRabbitSign(context, x, y) {
+  signBoard(context, x, y, '#cdeeff');
+  context.save();
+  roundRect(context, x + 20, y + 20, 472, 216, 24);
+  context.clip();
+  context.fillStyle = '#6cc24f';
+  context.beginPath();
+  context.moveTo(x, y + 256);
+  context.lineTo(x, y + 196);
+  context.quadraticCurveTo(x + 150, y + 170, x + 300, y + 200);
+  context.quadraticCurveTo(x + 420, y + 222, x + 512, y + 186);
+  context.lineTo(x + 512, y + 256);
+  context.fill();
+  // The jump, as a dotted arc.
+  context.setLineDash([10, 12]);
+  context.lineWidth = 6;
+  context.strokeStyle = 'rgba(255,255,255,0.9)';
+  context.beginPath();
+  context.moveTo(x + 60, y + 190);
+  context.quadraticCurveTo(x + 190, y + 20, x + 320, y + 196);
+  context.stroke();
+  context.setLineDash([]);
+  drawHurdle(context, x + 190, y + 194, 64, 46);
+  drawJumpingRabbit(context, x + 196, y + 92, 120);
+  drawCarrot(context, x + 360, y + 160, 62, 0.25);
+  drawCarrot(context, x + 404, y + 168, 54, -0.2);
+  drawFinishFlag(context, x + 450, y + 200, 120);
+  context.restore();
+  star(context, x + 52, y + 56, 16, '#ffc93c');
+}
+
+function tileBackground(context, x, y, fill) {
+  roundRect(context, x + 3, y + 3, TILE - 6, TILE - 6, 18);
+  context.fillStyle = fill;
+  context.fill();
+}
+
+function drawCarrotTile(context, x, y) {
+  tileBackground(context, x, y, '#a8dc8a');
+  drawCarrot(context, x + TILE / 2, y + TILE / 2 + 6, 96, 0.3);
+}
+
+function drawHurdleTile(context, x, y) {
+  tileBackground(context, x, y, '#9fd8ff');
+  context.fillStyle = '#6cc24f';
+  context.fillRect(x + 3, y + 96, TILE - 6, 26);
+  context.setLineDash([7, 8]);
+  context.lineWidth = 5;
+  context.strokeStyle = '#ffffff';
+  context.beginPath();
+  context.moveTo(x + 20, y + 96);
+  context.quadraticCurveTo(x + 64, y + 4, x + 108, y + 96);
+  context.stroke();
+  context.setLineDash([]);
+  drawHurdle(context, x + 64, y + 100, 46, 38);
+}
+
+function drawFinishTile(context, x, y) {
+  tileBackground(context, x, y, '#ffe9a6');
+  drawFinishFlag(context, x + 44, y + 112, 92);
+}
+
+// --- Park signs -------------------------------------------------------------------
+
+// The animals of the park as picture symbols, for signposts and the welcome arch.
+const PARK_ICONS = { fox: '🦊', owl: '🦉', octopus: '🐙', bear: '🐻', rabbit: '🐰', rooster: '🐓', chameleon: '🦎', bee: '🐝' };
+const EMOJI_FONT = (size) => `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+
+function drawIconTile(context, x, y, icon) {
+  context.beginPath();
+  context.arc(x + TILE / 2, y + TILE / 2, TILE / 2 - 4, 0, Math.PI * 2);
+  context.fillStyle = '#fff3d6';
+  context.fill();
+  context.lineWidth = 6;
+  context.strokeStyle = '#b97a45';
+  context.stroke();
+  context.font = EMOJI_FONT(74);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#000000';
+  context.fillText(icon, x + TILE / 2, y + TILE / 2 + 5);
+}
+
+// The welcome board over the arch: all animals in a row between two stars.
+function drawWelcomeSign(context, x, y) {
+  roundRect(context, x + 4, y + 4, 760, 120, 40);
+  context.fillStyle = '#b97a45';
+  context.fill();
+  roundRect(context, x + 16, y + 16, 736, 96, 30);
+  context.fillStyle = '#fff3d6';
+  context.fill();
+  context.font = EMOJI_FONT(62);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#000000';
+  Object.values(PARK_ICONS).forEach((icon, i) => context.fillText(icon, x + 128 + i * 73, y + 68));
+  star(context, x + 56, y + 64, 26, '#ffc93c');
+  star(context, x + 712, y + 64, 26, '#ffc93c');
+}
+
 let atlas = null;
 
 function getAtlas() {
@@ -428,6 +609,21 @@ function getAtlas() {
   drawMoonTile(context, 640, 1408);
   region('moon', 640, 1408, TILE, TILE);
 
+  Object.entries(PARK_ICONS).forEach(([animal, icon], i) => {
+    drawIconTile(context, i * TILE, 1536, icon);
+    region(`icon-${animal}`, i * TILE, 1536, TILE, TILE);
+  });
+  drawRabbitSign(context, 0, 1664);
+  region('sign-rabbit', 0, 1664, 512, 256);
+  drawCarrotTile(context, 512, 1664);
+  region('tile-carrot', 512, 1664, TILE, TILE);
+  drawHurdleTile(context, 640, 1664);
+  region('tile-hurdle', 640, 1664, TILE, TILE);
+  drawFinishTile(context, 768, 1664);
+  region('tile-finish', 768, 1664, TILE, TILE);
+  drawWelcomeSign(context, 0, 1920);
+  region('sign-welcome', 0, 1920, 768, 128);
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -448,7 +644,7 @@ function toRegion(geometry, name) {
 }
 
 // A flat picture from the atlas, facing +z.
-function picture(name, width, height, [x, y, z], rotationY = 0) {
+export function picture(name, width, height, [x, y, z], rotationY = 0) {
   const mesh = toRegion(new THREE.PlaneGeometry(width, height), name);
   mesh.position.set(x, y, z);
   mesh.rotation.y = rotationY;
@@ -559,7 +755,7 @@ function fairyLights(group, colors, { from = -1.32, to = 1.32, y = 2.52, z = 1.2
 
 // A string of pennants from `start` to `end` that sways in the wind.
 // It is its own mesh (one draw call), with the colours in the vertices.
-function bunting(start, end, colors, phase) {
+export function bunting(start, end, colors, phase) {
   const direction = end.clone().sub(start);
   const length = direction.length();
   const xAxis = direction.normalize();
@@ -1182,6 +1378,107 @@ function decorateRooster(group, { now }) {
   return { strings, movers, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
 }
 
+// --- Rabbit: jump and run -----------------------------------------------------------
+
+// A carrot in the ground: only the top and the leaves show.
+function carrotInGround(group, [x, y, z]) {
+  group.add(mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.06, 6), 0xf28c28, [x, y + 0.02, z], false));
+  for (const angle of [0, 2.1, 4.2]) {
+    const leaf = mesh(new THREE.IcosahedronGeometry(0.06, 0), 0x3fa34d, [x + Math.cos(angle) * 0.04, y + 0.13, z + Math.sin(angle) * 0.04], false);
+    leaf.scale.set(0.5, 1.6, 0.5);
+    leaf.rotation.set(Math.sin(angle) * 0.4, 0, -Math.cos(angle) * 0.4);
+    group.add(leaf);
+  }
+}
+
+// A whole carrot, lying or standing; it points along -y before rotating.
+function carrot(length) {
+  const result = new THREE.Group();
+  const root = mesh(new THREE.ConeGeometry(0.05, length, 7), 0xf28c28, [0, 0, 0]);
+  root.rotation.x = Math.PI;
+  result.add(root);
+  for (const angle of [0, 2.1, 4.2]) {
+    const leaf = mesh(new THREE.IcosahedronGeometry(0.045, 0), 0x3fa34d, [Math.cos(angle) * 0.025, length / 2 + 0.07, Math.sin(angle) * 0.025], false);
+    leaf.scale.set(0.5, 1.8, 0.5);
+    result.add(leaf);
+  }
+  return result;
+}
+
+function hurdle(group, [x, z], width, height) {
+  for (const side of [-1, 1]) {
+    group.add(rod(0.03, height, WOOD_DARK, [x + (side * width) / 2, height / 2, z]));
+    group.add(box(0.1, 0.04, 0.16, WOOD_DARK, [x + (side * width) / 2, 0.02, z]));
+  }
+  const stripes = 4;
+  for (let i = 0; i < stripes; i++) {
+    group.add(box(width / stripes, 0.07, 0.07, i % 2 ? 0xffffff : 0xe2362b, [x - width / 2 + (i + 0.5) * (width / stripes), height * 0.85, z]));
+  }
+}
+
+function decorateRabbit(group) {
+  signOnRoof(group, 'sign-rabbit');
+  counterTiles(group, ['carrot', 'hurdle', 'finish'], 0.46, 0.66);
+
+  // A basket of carrots on the left of the counter.
+  group.add(mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.18, 10), 0xc99a5a, [-0.92, COUNTER_TOP + 0.09, 0.6]));
+  group.add(mesh(new THREE.TorusGeometry(0.2, 0.025, 4, 12), 0xa87a3e, [-0.92, COUNTER_TOP + 0.18, 0.6], false).rotateX(Math.PI / 2));
+  [[-0.06, -0.04, 0.3], [0.06, 0.03, -0.25], [0, 0.07, 0.05], [-0.1, 0.06, -0.5]].forEach(([dx, dz, tilt]) => {
+    const one = carrot(0.3);
+    one.position.set(-0.92 + dx, COUNTER_TOP + 0.24, 0.6 + dz);
+    one.rotation.z = tilt;
+    group.add(one);
+  });
+  // A stopwatch for the timed runs.
+  const watch = new THREE.Group();
+  const body = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 18), 0xdfe5ea, [0, 0, 0]);
+  body.rotation.x = Math.PI / 2;
+  watch.add(body);
+  const face = toRegion(new THREE.CircleGeometry(0.125, 24), 'clock-face');
+  face.position.z = 0.037;
+  watch.add(face);
+  watch.add(rod(0.03, 0.06, 0xb8c0c8, [0, 0.18, 0]));
+  watch.add(box(0.08, 0.035, 0.05, 0xe2362b, [0, 0.225, 0], false));
+  watch.position.set(0.85, COUNTER_TOP + 0.16, 0.62);
+  watch.rotation.set(-0.35, -0.25, 0);
+  group.add(watch);
+  group.add(box(0.2, 0.06, 0.06, WOOD_DARK, [0.85, COUNTER_TOP + 0.03, 0.55]));
+
+  // The rabbit sits on a carrot crate, so it looks over the counter.
+  group.add(box(0.95, 0.3, 0.75, WOOD, [0, 0.5, -0.3]));
+  for (const y of [0.42, 0.58]) group.add(box(0.97, 0.05, 0.77, WOOD_DARK, [0, y, -0.3], false));
+
+  // A carrot patch on the left.
+  group.add(box(1.05, 0.12, 1.6, 0x7a4f2c, [-2.35, 0.06, 0.1]));
+  for (const x of [-2.64, -2.06]) group.add(box(0.07, 0.16, 1.62, WOOD, [x, 0.08, 0.1]));
+  for (let row = 0; row < 4; row++) {
+    for (const x of [-2.5, -2.2]) carrotInGround(group, [x + (row % 2) * 0.05, 0.12, -0.5 + row * 0.38]);
+  }
+  // One pulled carrot lies next to the patch.
+  const pulled = carrot(0.32);
+  pulled.position.set(-1.7, 0.06, 1.15);
+  pulled.rotation.set(0, 0.6, Math.PI / 2);
+  group.add(pulled);
+
+  // A little course on the right: a grass hill, two hurdles and the finish flag.
+  const hill = mesh(new THREE.SphereGeometry(0.55, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x5cbf4a, [2.35, 0, -0.75]);
+  hill.scale.y = 0.55;
+  group.add(hill);
+  hurdle(group, [2.35, 0.1], 0.62, 0.42);
+  hurdle(group, [2.35, 0.75], 0.62, 0.34);
+  group.add(rod(0.03, 1.3, 0xe8e2d4, [2.75, 0.65, 1.35]));
+  group.add(ball(0.05, 0xffd23f, [2.75, 1.33, 1.35], true));
+  for (let row = 0; row < 3; row++) {
+    for (let column = 0; column < 4; column++) {
+      group.add(box(0.12, 0.12, 0.015, (row + column) % 2 ? 0x2a2a2a : 0xffffff, [2.83 + column * 0.12, 1.2 - row * 0.12, 1.35], false));
+    }
+  }
+
+  const strings = buntingPair(group, [0xf28c28, 0x5cb85c, 0xffd23f, 0xffffff], 0x5cb85c);
+  const halos = fairyLights(group, [0xf28c28, 0x7ed957, 0xffd23f, 0xffffff]);
+  return { strings, halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+}
+
 const hourglassGlass = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
 
 const DECORATORS = {
@@ -1192,6 +1489,7 @@ const DECORATORS = {
   chameleon: decorateChameleon,
   bee: decorateBee,
   rooster: decorateRooster,
+  rabbit: decorateRabbit,
 };
 
 // Adds the decoration of stand `id` to `group`. Returns the moving parts

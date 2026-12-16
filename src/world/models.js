@@ -97,6 +97,10 @@ function placeholderBear() {
   return quadruped({ body: 0x8a5a3b, belly: 0xd9b48a, tailTip: 0x8a5a3b, snout: 0.15, earHeight: 0.12, tailUp: 0.2 });
 }
 
+function placeholderRabbit() {
+  return quadruped({ body: 0xe3a27f, belly: 0xf7efe3, tailTip: 0xffffff, snout: 0.1, earHeight: 0.5, tailUp: 0.2 });
+}
+
 function placeholderChild({ shirt, hair, longHair }) {
   const group = new THREE.Group();
   const skin = 0xf3c9a5;
@@ -581,6 +585,7 @@ const PET_MODELS = {
   fox: { path: 'pets/animal-fox.glb', placeholder: placeholderFox },
   cat: { path: 'pets/animal-cat.glb', placeholder: placeholderCat },
   bear: { path: 'pets/animal-polar.glb', placeholder: placeholderBear, prepare: paintBearBrown },
+  rabbit: { path: 'pets/animal-bunny.glb', placeholder: placeholderRabbit },
 };
 
 // Animal children are smaller than the grown-ups at the stands.
@@ -625,6 +630,7 @@ export const MEDAL_COLORS = {
   chameleon: 0x2fbf71,
   bee: 0xf6b81c,
   rooster: 0xe2362b,
+  rabbit: 0xf48fb1,
 };
 
 export function createMedal(animal, avatarKind) {
@@ -655,6 +661,20 @@ export function createAvatarModel(kind) {
 const GROWN_UP_BUILDERS = {
   fox: () => pet('fox', GROWN_UP_SCALE),
   bear: () => pet('bear', GROWN_UP_SCALE * 1.15),
+  rabbit: () => {
+    // Now and then the rabbit does two little hops behind its counter.
+    const rabbit = pet('rabbit', GROWN_UP_SCALE * 0.8);
+    const holder = new THREE.Group();
+    holder.add(rabbit.object);
+    return {
+      object: holder,
+      update(dt, time) {
+        rabbit.update(dt);
+        const since = time % 5;
+        rabbit.object.position.y = since < 1 ? Math.abs(Math.sin(since * Math.PI * 2)) * 0.22 : 0;
+      },
+    };
+  },
   owl: () => {
     const owl = createOwl();
     owl.object.scale.setScalar(1.1);

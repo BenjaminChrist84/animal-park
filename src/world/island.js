@@ -1,31 +1,23 @@
-// The island: beach, grass, trees, flowers, a jetty and the animals' stands.
+// The island: beach, grass, trees, flowers, a jetty, the park's paths and the
+// animals' stands. Where everything goes is planned in parkLayout.js.
 import * as THREE from 'three';
 import { createGrownUpAnimal } from './models.js';
 import { loadModel } from './assets.js';
 import { mergeByMaterial } from './merge.js';
 import { decorateStand, setStandGlow } from './standDecor.js';
 import { createLamps } from './lamps.js';
-
-export const ISLAND_RADIUS = 16;
-const BEACH_RADIUS = ISLAND_RADIUS + 2;
-const STAND_FOCUS = new THREE.Vector3(0, 0, 12);
-
-// Where the stepping-stone paths start: in front of the avatar's start point.
-const PATH_HUB = new THREE.Vector3(0, 0, 2);
-
-// Seven stands in a wide horseshoe that opens towards the camera. The back row
-// stands between the front ones, so the start view shows (almost) all of them.
-// `via` bends a stand's path around another stand.
-export const STANDS = [
-  { id: 'bee', position: new THREE.Vector3(-12, 0, -4.5), roofColor: 0xf4b400, animalHeight: 0.85, via: [new THREE.Vector3(-6.3, 0, 1.4)] },
-  { id: 'fox', position: new THREE.Vector3(-7.5, 0, -2.5), roofColor: 0xe8742a, animalHeight: 0.5 },
-  { id: 'chameleon', position: new THREE.Vector3(-5.5, 0, -9), roofColor: 0xe85d9a, animalHeight: 1.06 },
-  { id: 'bear', position: new THREE.Vector3(0, 0, -10.8), roofColor: 0xc0392b },
-  { id: 'rooster', position: new THREE.Vector3(5.5, 0, -9), roofColor: 0x3b82c4, animalHeight: 0.5 },
-  { id: 'owl', position: new THREE.Vector3(8, 0, -2.5), roofColor: 0x6b8e4e, animalHeight: 0.5 },
-  // The octopus lives by the water, next to the jetty.
-  { id: 'octopus', position: new THREE.Vector3(12.5, 0, 0.5), roofColor: 0x8e5bd0, pool: true, animalHeight: 0.5 },
-];
+import { createPark } from './park.js';
+import {
+  BEACH_RADIUS,
+  ISLAND_RADIUS,
+  JETTY_ANGLE,
+  LOOP_RADIUS,
+  PATH_WIDTH,
+  PLAZA_RADIUS,
+  compass,
+  createPathGraph,
+  placeStands,
+} from './parkLayout.js';
 
 const materials = new Map();
 function material(color) {
@@ -73,7 +65,7 @@ const WOOD = 0xc08850;
 const WOOD_LIGHT = 0xe2b27a;
 const WOOD_DARK = 0x8a5a33;
 
-function createStandFrame({ roofColor, pool }) {
+function createStandFrame({ roofColor, stripeColor = 0xfff8ec, pool }) {
   const frame = new THREE.Group();
 
   // Counter with a coloured stripe on the front.
@@ -94,7 +86,7 @@ function createStandFrame({ roofColor, pool }) {
   const width = 3;
   const slope = Math.atan2(0.5, 2.3);
   for (let i = 0; i < stripes; i++) {
-    const color = i % 2 === 0 ? roofColor : 0xfff8ec;
+    const color = i % 2 === 0 ? roofColor : stripeColor;
     const stripe = box(width / stripes, 0.06, 2.45, color, [-width / 2 + (i + 0.5) * (width / stripes), 2.82, -0.02]);
     stripe.material = awningMaterial(color);
     stripe.rotation.x = slope;
@@ -134,13 +126,13 @@ function createStandFrame({ roofColor, pool }) {
 const STAND_HIT_BOX = new THREE.BoxGeometry(2.8, 3.2, 2.2);
 
 function createStand(stand, now) {
-  const { id, position } = stand;
+  const { id } = stand;
+  const position = new THREE.Vector3(stand.position.x, 0, stand.position.z);
   const object = new THREE.Group();
   object.userData.standId = id;
   object.position.copy(position);
-  // Face a point between the island centre and the camera, so the children
-  // see the animals from the front when they walk around.
-  object.rotation.y = Math.atan2(STAND_FOCUS.x - position.x, STAND_FOCUS.z - position.z);
+  // Every stand faces the plaza, so the camera sees it from the front (cameraRig.js).
+  object.rotation.y = stand.rotationY;
 
   const frame = createStandFrame(stand);
   const decor = decorateStand(id, frame, { now });
@@ -160,17 +152,26 @@ function createStand(stand, now) {
   animal.object.position.set(0, stand.animalHeight ?? 0.35, -0.3);
   object.add(animal.object);
 
-  // Where the avatar stops: in front of the counter.
-  const visitPoint = new THREE.Vector3(0, 0, 2.2).applyEuler(object.rotation).add(position);
   object.updateMatrixWorld(true);
   const toWorld = (point) => point.clone().applyMatrix4(object.matrixWorld);
-  const path = [PATH_HUB, ...(stand.via ?? []), visitPoint];
   const lights = {
     lanterns: decor.lanterns.map(toWorld),
     bulbs: decor.halos.map(({ position: p, color }) => ({ position: toWorld(p), color })),
     pool: toWorld(new THREE.Vector3(0, 0, 1.7)),
+    // Where a warm evening light hangs when the avatar is near (see world.js).
+    lamp: toWorld(new THREE.Vector3(0, 2.6, 1.8)),
   };
-  return { id, object, animal, decor, lights, visitPoint, path, lookAt: position.clone() };
+  return {
+    id,
+    angle: stand.angle,
+    object,
+    animal,
+    decor,
+    lights,
+    // Where the avatar stops: in front of the counter.
+    visitPoint: new THREE.Vector3(stand.visitPoint.x, 0, stand.visitPoint.z),
+    lookAt: position.clone(),
+  };
 }
 
 // --- Decoration -------------------------------------------------------------
@@ -221,19 +222,26 @@ function polar(angle, distance, y = 0) {
   return new THREE.Vector3(Math.cos(angle) * distance, y, Math.sin(angle) * distance);
 }
 
+function distanceToSegment(point, a, b) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(point.x - (a.x + dx * t), point.z - (a.z + dz * t));
+}
+
 // Plans where trees, bushes, flowers and stones go. Each item names a Nature Kit model.
-function planDecoration(random, jetty, lampPosts) {
+function planDecoration(random, { stands, graph, keepClear, jetty, lampPosts }) {
   const items = [];
   const taken = [];
-  // Keep the stands and the open space in front of them clear.
-  // The camera looks from the south (+z), so keep that side clear as well.
-  const inFront = STANDS.flatMap((s) => [
-    s.position.clone().add(STAND_FOCUS.clone().sub(s.position).setLength(3.5)),
-    s.position.clone().add(new THREE.Vector3(0, 0, 4)),
-  ]);
-  const free = (point, gap) =>
-    !STANDS.some((s) => s.position.distanceTo(point) < 3.8) &&
-    !inFront.some((p) => p.distanceTo(point) < 3) &&
+  // Keep the stands, the space in front of them and the paths clear.
+  const segments = graph.edges.map(({ a, b }) => [graph.nodes[a], graph.nodes[b]]);
+  const nearPath = (point, gap) => segments.some(([a, b]) => distanceToSegment(point, a, b) < PATH_WIDTH / 2 + gap);
+  const nearLoop = (point, gap) => Math.abs(Math.hypot(point.x, point.z) - LOOP_RADIUS) < PATH_WIDTH / 2 + gap;
+  const free = (point, gap, pathGap = 0.6) =>
+    !stands.some((s) => s.lookAt.distanceTo(point) < 3.8 || s.visitPoint.distanceTo(point) < 2.2) &&
+    !nearPath(point, pathGap) &&
+    !nearLoop(point, pathGap) &&
+    !keepClear.some((spot) => Math.hypot(point.x - spot.x, point.z - spot.z) < spot.radius) &&
     jetty.distanceTo(point) > 3 &&
     !lampPosts.some((p) => p.distanceTo(point) < 1.2) &&
     !taken.some((p) => p.distanceTo(point) < gap);
@@ -242,37 +250,39 @@ function planDecoration(random, jetty, lampPosts) {
     items.push({ path: nature(name), position: point, rotation: random() * Math.PI * 2, scale, shadow });
   };
 
-  // Trees grow in a ring near the shore, so the middle stays open for walking
-  // and they do not hide the stands from the camera.
+  // Trees grow outside the round path: in a ring near the shore and between
+  // the stands. Inside the round path the meadow stays open, so the camera
+  // always sees across it.
   let tries = 0;
-  while (items.length < 18 && tries++ < 500) {
-    const point = polar(random() * Math.PI * 2, ISLAND_RADIUS - 4 + random() * 2.8);
-    const inFrontOfCamera = point.z > 3 && Math.abs(point.x) < 8;
-    if (inFrontOfCamera || !free(point, 3)) continue;
+  while (items.length < 24 && tries++ < 800) {
+    const point = polar(random() * Math.PI * 2, LOOP_RADIUS + 2.4 + random() * (ISLAND_RADIUS - LOOP_RADIUS - 3.2));
+    if (!free(point, 3, 1.4)) continue;
     add(TREES[Math.floor(random() * TREES.length)], point, 2.3 + random() * 0.7);
+    // These trees may stand between the camera and the avatar, so they can fade.
+    items.at(-1).fades = true;
   }
   const trees = items.length;
 
-  // Palms on the beach.
-  for (const angle of [2.3, 3.4, 4.4, 5.5]) {
-    const point = polar(angle + random() * 0.3, ISLAND_RADIUS + 0.6);
+  // Palms on the beach. They stand beyond where the avatar can walk, so they
+  // never hide it and are merged with the rest.
+  for (let i = 0; i < 7; i++) {
+    const point = polar((i / 7) * Math.PI * 2 + 0.4 + random() * 0.3, ISLAND_RADIUS + 0.6);
     if (free(point, 2)) add(random() < 0.5 ? 'tree_palmDetailedTall' : 'tree_palmShort', point, 2.6 + random() * 0.4);
   }
 
-  // Bushes, stumps and mushrooms between the trees.
+  // Bushes, stumps and mushrooms between the trees, a few on the meadow too.
   const extras = ['plant_bushDetailed', 'plant_bushDetailed', 'plant_bushLarge', 'mushroom_redGroup', 'stump_round', 'log'];
   tries = 0;
-  while (items.length < trees + 18 && tries++ < 500) {
-    const point = polar(random() * Math.PI * 2, 6 + random() * 8.5);
-    if (point.z > 3 && Math.abs(point.x) < 3) continue;
+  while (items.length < trees + 26 && tries++ < 800) {
+    const point = polar(random() * Math.PI * 2, PLAZA_RADIUS + 2 + random() * (ISLAND_RADIUS - PLAZA_RADIUS - 2.5));
     if (!free(point, 1.6)) continue;
     add(extras[Math.floor(random() * extras.length)], point, 1.5 + random() * 0.6);
   }
 
-  // Flower patches, also in the open middle: small and walkable.
-  for (let patch = 0; patch < 24; patch++) {
-    const centre = polar(random() * Math.PI * 2, 3 + random() * 11);
-    if (!free(centre, 1)) continue;
+  // Flower patches, also on the open meadow: small and walkable.
+  for (let patch = 0; patch < 34; patch++) {
+    const centre = polar(random() * Math.PI * 2, PLAZA_RADIUS + 1 + random() * (ISLAND_RADIUS - PLAZA_RADIUS - 2));
+    if (!free(centre, 1, 0.9)) continue;
     const kind = FLOWERS[patch % FLOWERS.length];
     for (let i = 0; i < 3 + Math.floor(random() * 3); i++) {
       const point = centre.clone().add(new THREE.Vector3((random() - 0.5) * 1.4, 0, (random() - 0.5) * 1.4));
@@ -281,12 +291,12 @@ function planDecoration(random, jetty, lampPosts) {
   }
 
   // Stones on the beach and lily pads on the water.
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 12; i++) {
     const point = polar(random() * Math.PI * 2, ISLAND_RADIUS + 0.5 + random() * 1.2);
     if (!free(point, 1)) continue;
     add(random() < 0.4 ? 'stone_largeA' : random() < 0.5 ? 'stone_smallA' : 'stone_smallC', point, 1.2 + random() * 0.8);
   }
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const point = polar(random() * Math.PI * 2, BEACH_RADIUS + 2.5 + random() * 4, -0.2);
     items.push({ path: nature('lily_large'), position: point, rotation: random() * Math.PI * 2, scale: 3, shadow: false });
   }
@@ -380,34 +390,13 @@ function fadeTrees(trees, camera, avatar, dt) {
 // Lighter and darker patches on the grass, so the meadow does not look flat.
 function createGrassPatches(random) {
   const root = new THREE.Group();
-  for (let i = 0; i < 26; i++) {
-    const point = polar(random() * Math.PI * 2, random() * (ISLAND_RADIUS - 1.5), 0.005 + i * 0.0004);
+  for (let i = 0; i < 40; i++) {
+    const point = polar(random() * Math.PI * 2, random() * (ISLAND_RADIUS - 1.5), 0.005 + i * 0.0003);
     const patch = new THREE.Mesh(new THREE.CircleGeometry(0.8 + random() * 1.6, 7), material(random() < 0.6 ? 0x8fd472 : 0x86cf6a));
     patch.rotation.set(-Math.PI / 2, 0, random() * Math.PI);
     patch.scale.set(1, 0.6 + random() * 0.4, 1);
     patch.position.copy(point);
     root.add(patch);
-  }
-  return mergeByMaterial(root, { castShadow: false });
-}
-
-// Stepping stones from the middle of the island to each stand.
-function createPaths(stands) {
-  const root = new THREE.Group();
-  const stone = new THREE.CylinderGeometry(0.32, 0.36, 0.08, 7);
-  for (const stand of stands) {
-    stand.path.slice(1).forEach((to, leg) => {
-      const from = stand.path[leg];
-      const steps = Math.floor(from.distanceTo(to) / 0.9);
-      // A bend gets one stone of its own: the next leg starts on it.
-      for (let i = 1; i < (to === stand.visitPoint ? steps : steps + 1); i++) {
-        const point = from.clone().lerp(to, i / steps);
-        const mesh = new THREE.Mesh(stone, material(0xe9dcc3));
-        mesh.position.set(point.x + Math.sin(i * 2.1) * 0.12, 0.02, point.z + Math.cos(i * 1.7) * 0.12);
-        mesh.rotation.y = i;
-        root.add(mesh);
-      }
-    });
   }
   return mergeByMaterial(root, { castShadow: false });
 }
@@ -430,25 +419,27 @@ function createJetty(angle) {
   }
   const jetty = new THREE.Group();
   for (const mesh of mergeByMaterial(root)) jetty.add(mesh);
-  const start = polar(angle, BEACH_RADIUS - 1.2, -0.05);
+  const { x, z } = compass(angle, BEACH_RADIUS - 1.2);
+  const start = new THREE.Vector3(x, -0.05, z);
   jetty.position.copy(start);
   // Point the jetty away from the island centre.
   jetty.rotation.y = Math.atan2(-start.x, -start.z);
   return { jetty, start };
 }
 
-// Lamp posts beside the stepping-stone paths, near the stands, and two on the jetty.
+function onGround(angle, distance, sideways = 0) {
+  const point = compass(angle, distance);
+  const side = compass(angle + 90, sideways);
+  return new THREE.Vector3(point.x + side.x, 0, point.z + side.z);
+}
+
+// Lamp posts beside each stand's path, around the plaza, along the way to the
+// jetty and on the jetty itself.
 function planLampPosts(stands, jetty) {
-  const posts = [];
-  for (const stand of stands) {
-    // Halfway along the last leg of the path.
-    const from = stand.path.at(-2);
-    const along = stand.visitPoint.clone().sub(from);
-    // On the side of the path that faces the camera, so the post never hides a stand.
-    const side = new THREE.Vector3(-along.z, 0, along.x);
-    if (side.z < 0 || (Math.abs(side.z) < 0.01 && side.x < 0)) side.negate();
-    posts.push(from.clone().addScaledVector(along, 0.5).add(side.setLength(1.05)));
-  }
+  const posts = stands.map((stand) => onGround(stand.angle, LOOP_RADIUS + 1.15, 1.05));
+  // One beside each bench on the plaza.
+  for (const angle of [45, 135, 225, 315]) posts.push(onGround(angle + 17, PLAZA_RADIUS + 0.7));
+  for (const side of [-1, 1]) posts.push(onGround(JETTY_ANGLE, 13.2, side * 1.1));
   jetty.updateMatrixWorld(true);
   for (const local of [new THREE.Vector3(0.6, 0.09, -0.3), new THREE.Vector3(-0.6, 0.09, -5.3)]) {
     posts.push(local.applyMatrix4(jetty.matrixWorld));
@@ -458,11 +449,11 @@ function planLampPosts(stands, jetty) {
 
 // `now()` gives the current date and time (the rooster's clock shows it).
 export function createIsland(scene, { now = () => new Date() } = {}) {
-  const beach = new THREE.Mesh(new THREE.CylinderGeometry(BEACH_RADIUS, BEACH_RADIUS + 1, 0.6, 48), material(0xf5dca6));
+  const beach = new THREE.Mesh(new THREE.CylinderGeometry(BEACH_RADIUS, BEACH_RADIUS + 1, 0.6, 64), material(0xf5dca6));
   beach.position.y = -0.35;
   beach.receiveShadow = true;
 
-  const ground = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 0.5, 0.6, 48), material(0x7ccb62));
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 0.5, 0.6, 64), material(0x7ccb62));
   ground.position.y = -0.3;
   ground.receiveShadow = true;
 
@@ -471,12 +462,15 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
   const random = seededRandom(7);
   for (const mesh of createGrassPatches(random)) scene.add(mesh);
 
-  const stands = STANDS.map((stand) => createStand(stand, now));
+  const layout = placeStands();
+  const graph = createPathGraph(layout);
+  const stands = layout.map((stand) => createStand(stand, now));
   for (const stand of stands) scene.add(stand.object);
-  for (const mesh of createPaths(stands)) scene.add(mesh);
 
-  const octopus = STANDS.find((s) => s.id === 'octopus').position;
-  const { jetty, start: jettyStart } = createJetty(Math.atan2(octopus.z, octopus.x) + 0.32);
+  const park = createPark({ graph, stands: layout, random });
+  for (const object of park.objects) scene.add(object);
+
+  const { jetty, start: jettyStart } = createJetty(JETTY_ANGLE);
   scene.add(jetty);
 
   const lampPosts = planLampPosts(stands, jetty);
@@ -489,10 +483,10 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
   }
   lamps.build(scene);
 
-  const items = planDecoration(random, jettyStart, lampPosts);
+  const items = planDecoration(random, { stands, graph, keepClear: park.keepClear, jetty: jettyStart, lampPosts });
   const trees = [];
   for (const item of items) {
-    if (!item.path.includes('tree_')) continue;
+    if (!item.fades) continue;
     const tree = createFadingTree(item.position);
     tree.setModel(createPlaceholderTree(random));
     scene.add(tree.holder);
@@ -504,6 +498,8 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
   return {
     ground,
     stands,
+    // The paths the avatar walks along (see pathfinding.js).
+    graph,
     walkRadius: ISLAND_RADIUS - 1,
     shoreRadius: BEACH_RADIUS,
     // `amount` 0..1: lamps, lanterns and fairy lights switch on in the evening.
@@ -517,6 +513,7 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
         stand.animal.update(dt, time);
         stand.decor.update(time);
       }
+      park.update(time);
       fadeTrees(trees, cameraPosition, avatarPosition, dt);
     },
   };

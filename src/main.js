@@ -231,14 +231,14 @@ commands.subscribe((command) => {
     closeStand();
     const { target } = command;
     if (target.kind === 'stand') {
-      const stand = world.getStand(target.id);
-      world.player.walkTo(stand.visitPoint, () => {
-        world.player.faceTowards(stand.lookAt);
-        openStand(stand.id);
-      });
+      // The avatar walks along the park's paths to the stand.
+      world.walkToStand(target.id, () => openStand(target.id));
     } else {
-      world.player.walkTo(target.point);
+      world.walkToPoint(target.point);
     }
+  } else if (command.type === COMMANDS.DIRECTION) {
+    closeStand();
+    world.walkInDirection(command);
   } else if (command.type === COMMANDS.BACK) {
     closeStand();
   }

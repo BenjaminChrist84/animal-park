@@ -1,13 +1,14 @@
 # Assets
 
 Third-party files in `public/models/`. All of them are CC0 (public domain); crediting is voluntary, and we do it here.
-Everything else in the 3D world (owl, octopus, chameleon, rooster, stands with their signs and decoration, lamp posts, jetty, water, sky, sun, moon, stars, clouds, stepping stones) is built in code in `src/world/`. Signs, tiles and clock faces are drawn at runtime onto a canvas (`src/world/standDecor.js`), without font files.
+Everything else in the 3D world (owl, octopus, chameleon, rooster, stands with their signs and decoration, lamp posts, jetty, water, sky, sun, moon, stars, clouds, paths, plaza, fountain, benches, flower beds, signposts, welcome arch) is built in code in `src/world/`. Signs, tiles and clock faces are drawn at runtime onto a canvas (`src/world/standDecor.js`), without font files; the animal pictures on the signposts and the welcome arch are the system's emoji.
 
 | File(s) | Used for | Source | Licence |
 | --- | --- | --- | --- |
 | `pets/animal-fox.glb` | Fox avatar and grown-up fox | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `pets/animal-cat.glb` | Cat avatar | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `pets/animal-bee.glb` | Grown-up bee at the shapes stand (wings flap in code) | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
+| `pets/animal-bunny.glb` | Grown-up rabbit at the jump-and-run stand (hops in code) | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `pets/animal-polar.glb` | Grown-up bear (recoloured brown in code by moving its texture coordinates) | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `pets/Textures/colormap.png` | Colour atlas of the Cube Pets models | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `characters/character-female-b.glb` | Girl avatar | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
