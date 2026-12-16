@@ -1,5 +1,6 @@
-// Runs the octopus maze: one maze per round. The child taps a neighbouring cell
-// or an arrow; swimming against a wall is a mistake. Pearls must all be collected
+// Runs the octopus maze: one maze per round. The child taps a cell in the octopus's
+// row or column (it swims straight there) or uses the arrow keys; swimming against
+// a wall is a mistake. Pearls must all be collected
 // before the octopus can reach its mother at the goal.
 // It only listens to commands, never to devices (docs/adr/0001-input-as-generic-commands.md).
 import { COMMANDS } from '../../input/commands.js';
@@ -48,21 +49,26 @@ export function startMazeGame(context) {
     speech.speak(prompt(), language);
   }
 
-  async function swim(direction) {
+  // Swims up to `steps` cells straight in `direction`, stopping at a wall or the goal.
+  async function swim(direction, steps = 1) {
     if (busy || !direction || run.finished) return;
     busy = true;
-    const from = run.position;
-    const outcome = run.move(direction);
+    for (let i = 0; i < steps; i++) {
+      const from = run.position;
+      const outcome = run.move(direction);
 
-    if (outcome.kind === 'wall') {
-      sound.wrong();
-      if (!warnedAboutWalls) {
-        warnedAboutWalls = true;
-        view.say(t('octopus.wall'));
-        speech.speak(t('octopus.wall'), language);
+      if (outcome.kind === 'wall') {
+        sound.wrong();
+        if (!warnedAboutWalls) {
+          warnedAboutWalls = true;
+          view.say(t('octopus.wall'));
+          speech.speak(t('octopus.wall'), language);
+        }
+        await scene.bump(from, direction);
+        break;
       }
-      await scene.bump(from, direction);
-    } else if (outcome.kind === 'moved') {
+      if (outcome.kind !== 'moved') break;
+
       view.say('');
       await scene.swimTo(run.position);
       if (outcome.pearl) {
@@ -70,11 +76,12 @@ export function startMazeGame(context) {
         view.setPearls(level.pearls.length - run.pearlsLeft);
         await scene.collectPearl(outcome.pearl);
       }
-      if (outcome.atGoal && !outcome.finished) {
+      if (outcome.finished) return celebrate();
+      if (outcome.atGoal) {
         view.say(t('octopus.needPearls'));
         speech.speak(t('octopus.needPearls'), language);
+        break;
       }
-      if (outcome.finished) return celebrate();
     }
     busy = false;
   }
@@ -112,8 +119,11 @@ export function startMazeGame(context) {
     const { target } = command;
     if (target.kind === 'cell' && scene) {
       const { x, z } = run.position;
-      // Only a neighbouring cell is a move; other taps are ignored.
-      if (Math.abs(target.x - x) + Math.abs(target.z - z) === 1) swim(directionName({ x: target.x - x, z: target.z - z }));
+      // Only a cell in the same row or column is a move; the octopus does not find
+      // the way around corners by itself, that is the child's puzzle.
+      const dx = target.x - x;
+      const dz = target.z - z;
+      if ((dx === 0) !== (dz === 0)) swim(directionName({ x: Math.sign(dx), z: Math.sign(dz) }), Math.abs(dx + dz));
     }
     if (target.kind === 'action' && target.value === 'again') startRound();
     if (target.kind === 'action' && target.value === 'done') stop();

@@ -830,32 +830,8 @@ h2 {
   text-shadow: 0 2px 4px rgb(0 0 0 / 0.35);
 }
 
-.maze-pad {
-  position: absolute;
-  right: 16px;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-areas: '. north .' 'west . east' '. south .';
-  grid-template-columns: repeat(3, 64px);
-  grid-template-rows: repeat(3, 64px);
-  gap: 4px;
-}
 
-.maze-arrow {
-  min-height: 0;
-  padding: 0;
-  font-size: 1.8rem;
-  background: rgb(255 253 247 / 0.85);
-}
 
-.maze-arrow.is-north { grid-area: north; }
-.maze-arrow.is-south { grid-area: south; }
-.maze-arrow.is-west { grid-area: west; }
-.maze-arrow.is-east { grid-area: east; }
-
-@media (orientation: portrait) {
-  .maze-pad {
-    right: 50%;
-    transform: translateX(50%);
-  }
+#game:has(.maze.is-bear) {
+  background: #bfe6ff;
 }

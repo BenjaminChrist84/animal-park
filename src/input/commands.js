@@ -1,7 +1,7 @@
 // Every input device is translated into these generic commands; the avatar and the
 // mini-games only ever see commands (docs/adr/0001-input-as-generic-commands.md).
 //
-//   direction  { x, z }  move in a direction (keyboard, gamepad; not used yet)
+//   direction  { x, z }  move in a direction (keyboard; later gamepad)
 //   select     { target } pick something: { kind: 'ground', point } or { kind: 'stand', id }
 //   confirm               accept the current choice
 //   back                  leave or cancel

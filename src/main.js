@@ -5,6 +5,7 @@ import { createSpeech } from './speech.js';
 import { createSound } from './sound.js';
 import { COMMANDS, createCommandBus } from './input/commands.js';
 import { attachPointerInput } from './input/pointerInput.js';
+import { attachKeyboardInput } from './input/keyboardInput.js';
 import { createWorld } from './world/world.js';
 import { renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
@@ -233,6 +234,7 @@ commands.subscribe((command) => {
 });
 
 attachPointerInput(canvas, { pick: world.pick, emit: commands.emit });
+attachKeyboardInput(window, { emit: commands.emit });
 window.addEventListener(
   'pointerdown',
   () => {

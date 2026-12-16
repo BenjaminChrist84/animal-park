@@ -49,6 +49,8 @@ export function createSound(storage = globalThis.localStorage) {
     },
     correct: () => play([[660, 0, 0.12], [880, 0.1, 0.2]]),
     wrong: () => play([[330, 0, 0.18], [262, 0.15, 0.25]], 'triangle', 0.15),
+    // A soft, short knock: "that does not go", not a mistake.
+    blocked: () => play([[196, 0, 0.08], [196, 0.1, 0.08]], 'sine', 0.12),
     star: () => play([[523, 0, 0.15], [659, 0.12, 0.15], [784, 0.24, 0.15], [1047, 0.36, 0.35]]),
     medal: () => play([[523, 0, 0.2], [659, 0.15, 0.2], [784, 0.3, 0.2], [1047, 0.45, 0.2], [784, 0.6, 0.15], [1047, 0.75, 0.5]]),
   };

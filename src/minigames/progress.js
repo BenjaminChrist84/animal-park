@@ -5,7 +5,8 @@ export function applyRoundResult(store, { profileId, animal, result, startStep, 
   const previousStep = store.getStep(profileId, animal) ?? startStep;
   const starsBefore = store.getStars(profileId, animal);
   const stars = result.completed ? store.addStar(profileId, animal) : starsBefore;
-  const wanted = previousStep + (result.completed ? 1 : -1);
+  // `keepStep` leaves the step alone, e.g. after a draw in Connect Four.
+  const wanted = result.keepStep ? previousStep : previousStep + (result.completed ? 1 : -1);
   const step = Math.min(maxStep, Math.max(minStep, wanted));
   store.setStep(profileId, animal, step);
   return {

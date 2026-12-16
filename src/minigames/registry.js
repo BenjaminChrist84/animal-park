@@ -7,6 +7,8 @@ import { createOwlTask } from './owl/tasks.js';
 import { MAX_STEP as OWL_MAX_STEP, startStepForAge as owlStartStep } from './owl/steps.js';
 import { startMazeGame } from './octopus/mazeGame.js';
 import { MAX_STEP as OCTOPUS_MAX_STEP, startStepForAge as octopusStartStep } from './octopus/steps.js';
+import { startBearGame } from './bear/bearGame.js';
+import { MAX_STEP as BEAR_MAX_STEP, startStepForAge as bearStartStep } from './bear/steps.js';
 
 export const MINI_GAMES = {
   fox: {
@@ -25,5 +27,10 @@ export const MINI_GAMES = {
     start: startMazeGame,
     startStepForAge: octopusStartStep,
     maxStep: OCTOPUS_MAX_STEP,
+  },
+  bear: {
+    start: startBearGame,
+    startStepForAge: bearStartStep,
+    maxStep: BEAR_MAX_STEP,
   },
 };

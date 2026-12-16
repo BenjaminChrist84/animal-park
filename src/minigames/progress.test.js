@@ -26,6 +26,16 @@ function setup() {
 }
 
 describe('applyRoundResult', () => {
+  it('keeps the step when the round asks for it (a draw)', () => {
+    const { store, id, play } = setup();
+    play(true);
+    const outcome = applyRoundResult(store, {
+      profileId: id, animal: 'fox', result: { completed: false, mistakes: 1, total: 1, keepStep: true }, startStep: 3, maxStep: 10,
+    });
+    expect(outcome.step).toBe(4);
+    expect(outcome.starEarned).toBe(false);
+  });
+
   it('starts from the start step and goes up with a star after a completed round', () => {
     const { store, id, play } = setup();
     expect(play(true)).toEqual({ starEarned: true, stars: 1, medalEarned: false, previousStep: 3, step: 4 });

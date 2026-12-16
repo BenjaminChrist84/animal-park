@@ -12,7 +12,7 @@ const BUMP_SECONDS = 0.3;
 const CORAL_COLORS = [0xff7f7f, 0xff9e6d, 0xf26ca7, 0xb57edc, 0xffb347];
 const BUBBLE_COUNT = 30;
 const TOP_RESERVE_PX = 150;
-const BOTTOM_RESERVE_PORTRAIT_PX = 230;
+const BOTTOM_RESERVE_PORTRAIT_PX = 40;
 
 function material(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, flatShading: true, ...extra });
@@ -215,7 +215,7 @@ export function createMazeScene(canvas, { maze, start, goal, pearls }, random = 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
 
   // Fits the whole maze into the screen area left free by the header and prompt
-  // on top and, on portrait screens, the arrow pad below; looking down at a slant.
+  // on top, with a small margin below; looking down at a slant.
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
@@ -255,11 +255,13 @@ export function createMazeScene(canvas, { maze, start, goal, pearls }, random = 
   placeRings(start);
 
   let celebrating = false;
-  const clock = new THREE.Clock();
+  const timer = new THREE.Timer();
+  timer.connect(document);
   const dummy = new THREE.Object3D();
-  renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.1);
-    const time = clock.elapsedTime;
+  renderer.setAnimationLoop((timestamp) => {
+    timer.update(timestamp);
+    const dt = Math.min(timer.getDelta(), 0.1);
+    const time = timer.getElapsed();
 
     for (const t of [...tweens]) {
       t.elapsed += dt;
@@ -364,6 +366,7 @@ export function createMazeScene(canvas, { maze, start, goal, pearls }, random = 
 
     dispose() {
       renderer.setAnimationLoop(null);
+      timer.dispose();
       observer.disconnect();
       for (const t of tweens) t.resolve();
       tweens.clear();
