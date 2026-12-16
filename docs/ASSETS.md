@@ -1,7 +1,7 @@
 # Assets
 
 Third-party files in `public/models/`. All of them are CC0 (public domain); crediting is voluntary, and we do it here.
-Everything else in the 3D world (owl, octopus, stands, jetty, water, sky, clouds, stepping stones) is built in code in `src/world/`.
+Everything else in the 3D world (owl, octopus, stands with their signs and decoration, lamp posts, jetty, water, sky, sun, moon, stars, clouds, stepping stones) is built in code in `src/world/`. Signs, number and letter tiles are drawn at runtime onto a canvas (`src/world/standDecor.js`), without font files.
 
 | File(s) | Used for | Source | Licence |
 | --- | --- | --- | --- |

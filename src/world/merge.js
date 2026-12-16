@@ -1,9 +1,40 @@
 // Merges static meshes into one mesh per material to keep draw calls low on tablets.
+// Meshes with a plain colour share one vertex-coloured material.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+// Plain coloured materials are all drawn with this one material: their colour
+// moves into the vertices. That turns dozens of draw calls into one.
+const coloredMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.88 });
+
+function isPlainColor(material) {
+  return (
+    material.isMeshStandardMaterial &&
+    !material.map &&
+    !material.vertexColors &&
+    !material.transparent &&
+    material.side === THREE.FrontSide &&
+    material.emissive.getHex() === 0
+  );
+}
+
+// A copy of the geometry with the material colour in its vertices, in one common layout.
+function coloredGeometry(geometry, color) {
+  const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+  for (const name of Object.keys(flat.attributes)) {
+    if (name !== 'position' && name !== 'normal') flat.deleteAttribute(name);
+  }
+  if (!flat.attributes.normal) flat.computeVertexNormals();
+  const colors = new Float32Array(flat.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) colors.set([color.r, color.g, color.b], i);
+  flat.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  flat.morphAttributes = {};
+  return flat;
+}
+
 function layoutKey(mesh) {
   const { geometry, material } = mesh;
+  if (isPlainColor(material)) return `colored|${mesh.castShadow}`;
   const attributes = Object.keys(geometry.attributes).sort().join(',');
   return `${material.name || material.uuid}|${attributes}|${geometry.index ? 'indexed' : 'flat'}|${mesh.castShadow}`;
 }
@@ -18,8 +49,9 @@ export function mergeByMaterial(root, { castShadow, receiveShadow = true, filter
   root.traverse((object) => {
     if (!object.isMesh || object.isSkinnedMesh || !filter(object)) return;
     const key = layoutKey(object);
-    if (!buckets.has(key)) buckets.set(key, { material: object.material, shadow: object.castShadow, geometries: [] });
-    const geometry = object.geometry.clone();
+    const colored = isPlainColor(object.material);
+    if (!buckets.has(key)) buckets.set(key, { material: colored ? coloredMaterial : object.material, shadow: object.castShadow, geometries: [] });
+    const geometry = colored ? coloredGeometry(object.geometry, object.material.color) : object.geometry.clone();
     geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, object.matrixWorld));
     buckets.get(key).geometries.push(geometry);
   });

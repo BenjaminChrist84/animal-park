@@ -45,6 +45,8 @@ export function startBearGame(context) {
     show(view.node);
     scene = createBearScene(view.canvas, settings);
     scene.showHover(hover);
+    view.setTurn('child');
+    view.say(t('bear.yourTurn'));
     attachPointerInput(view.canvas, {
       pick: (ndc) => {
         const column = scene?.pick(ndc);
@@ -81,6 +83,7 @@ export function startBearGame(context) {
     if (childEnd) return end(childEnd === 'win' ? 'win' : 'draw');
 
     view.say(t('bear.turn'));
+    view.setTurn('bear');
     scene.setBearThinking(true);
     await later(BEAR_THINKS_MS);
     if (!scene) return;
@@ -89,6 +92,7 @@ export function startBearGame(context) {
     if (bearEnd) return end(bearEnd === 'win' ? 'lose' : 'draw');
 
     turn = 'child';
+    view.setTurn('child');
     scene.showHover(board.canDrop(hover) ? hover : board.validColumns()[0]);
     // On the easy steps the bear warns when it could win with its next disc.
     const warning = settings.hints && bearThreats(board).length > 0;
@@ -100,6 +104,8 @@ export function startBearGame(context) {
     turn = 'over';
     if (outcome === 'win') sound.correct();
     else if (outcome === 'lose') sound.wrong();
+    scene?.celebrate(outcome);
+    view.setTurn(outcome === 'win' ? 'child' : outcome === 'lose' ? 'bear' : null);
     view.say(t(`bear.end.${outcome}`));
     speech.speak(t(`bear.end.${outcome}`), language);
     await later(PAUSE_BEFORE_RESULT_MS);

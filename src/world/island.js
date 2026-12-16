@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { createGrownUpAnimal } from './models.js';
 import { loadModel } from './assets.js';
 import { mergeByMaterial } from './merge.js';
+import { decorateStand } from './standDecor.js';
+import { createLamps } from './lamps.js';
 
 export const ISLAND_RADIUS = 16;
 const BEACH_RADIUS = ISLAND_RADIUS + 2;
@@ -22,10 +24,16 @@ function material(color) {
   return materials.get(color);
 }
 
-const flapMaterials = new Map();
-function flapMaterial(color) {
-  if (!flapMaterials.has(color)) flapMaterials.set(color, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9, side: THREE.DoubleSide }));
-  return flapMaterials.get(color);
+// The awnings glow warmly in the evening, as if lit by the lanterns.
+const AWNING_GLOW = new THREE.Color(0xffb060);
+const awningMaterials = new Map();
+function awningMaterial(color) {
+  if (!awningMaterials.has(color)) {
+    // The glow keeps the awning's own colour, warmed a little.
+    const emissive = new THREE.Color(color).lerp(AWNING_GLOW, 0.35);
+    awningMaterials.set(color, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9, side: THREE.DoubleSide, emissive, emissiveIntensity: 0 }));
+  }
+  return awningMaterials.get(color);
 }
 
 function shaded(mesh) {
@@ -79,22 +87,18 @@ function createStandFrame({ roofColor, pool }) {
   for (let i = 0; i < stripes; i++) {
     const color = i % 2 === 0 ? roofColor : 0xfff8ec;
     const stripe = box(width / stripes, 0.06, 2.45, color, [-width / 2 + (i + 0.5) * (width / stripes), 2.82, -0.02]);
+    stripe.material = awningMaterial(color);
     stripe.rotation.x = slope;
     // The awning casts no shadow, so the animal underneath stays bright.
     stripe.castShadow = false;
     frame.add(stripe);
     // Half discs that hang down from the front edge.
-    const flap = new THREE.Mesh(new THREE.CircleGeometry(width / stripes / 2, 8, Math.PI, Math.PI), flapMaterial(color));
+    const flap = new THREE.Mesh(new THREE.CircleGeometry(width / stripes / 2, 8, Math.PI, Math.PI), awningMaterial(color));
     flap.position.set(-width / 2 + (i + 0.5) * (width / stripes), 2.56, 1.19);
     frame.add(flap);
   }
 
-  // Sign on the roof in the animal's colour.
-  frame.add(box(1.1, 0.5, 0.08, WOOD_LIGHT, [0, 3.35, -0.6]));
-  const badge = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 12), material(roofColor)));
-  badge.rotation.x = Math.PI / 2;
-  badge.position.set(0, 3.35, -0.55);
-  frame.add(badge);
+  // The sign on the roof comes with the decoration (standDecor.js).
 
   if (pool) {
     // A wooden tub of sea water for the octopus.
@@ -127,7 +131,12 @@ function createStand(stand) {
   // see the animals from the front when they walk around.
   object.rotation.y = Math.atan2(STAND_FOCUS.x - position.x, STAND_FOCUS.z - position.z);
 
-  for (const mesh of mergeByMaterial(createStandFrame(stand))) object.add(mesh);
+  const frame = createStandFrame(stand);
+  const decor = decorateStand(id, frame);
+  const moving = new Set();
+  for (const part of decor.moving) part.traverse((child) => moving.add(child));
+  for (const mesh of mergeByMaterial(frame, { filter: (mesh) => !moving.has(mesh) })) object.add(mesh);
+  for (const part of decor.moving) object.add(part);
 
   const animal = createGrownUpAnimal(id);
   animal.object.position.set(0, stand.animalHeight ?? 0.35, -0.3);
@@ -135,7 +144,14 @@ function createStand(stand) {
 
   // Where the avatar stops: in front of the counter.
   const visitPoint = new THREE.Vector3(0, 0, 2.2).applyEuler(object.rotation).add(position);
-  return { id, object, animal, visitPoint, lookAt: position.clone() };
+  object.updateMatrixWorld(true);
+  const toWorld = (point) => point.clone().applyMatrix4(object.matrixWorld);
+  const lights = {
+    lanterns: decor.lanterns.map(toWorld),
+    bulbs: decor.halos.map(({ position: p, color }) => ({ position: toWorld(p), color })),
+    pool: toWorld(new THREE.Vector3(0, 0, 1.7)),
+  };
+  return { id, object, animal, decor, lights, visitPoint, lookAt: position.clone() };
 }
 
 // --- Decoration -------------------------------------------------------------
@@ -187,7 +203,7 @@ function polar(angle, distance, y = 0) {
 }
 
 // Plans where trees, bushes, flowers and stones go. Each item names a Nature Kit model.
-function planDecoration(random, jetty) {
+function planDecoration(random, jetty, lampPosts) {
   const items = [];
   const taken = [];
   // Keep the stands and the open space in front of them clear.
@@ -200,6 +216,7 @@ function planDecoration(random, jetty) {
     !STANDS.some((s) => s.position.distanceTo(point) < 3.8) &&
     !inFront.some((p) => p.distanceTo(point) < 3) &&
     jetty.distanceTo(point) > 3 &&
+    !lampPosts.some((p) => p.distanceTo(point) < 1.2) &&
     !taken.some((p) => p.distanceTo(point) < gap);
   const add = (name, point, scale, shadow = true) => {
     taken.push(point);
@@ -399,6 +416,24 @@ function createJetty(angle) {
   return { jetty, start };
 }
 
+// Lamp posts beside the stepping-stone paths, near the stands, and two on the jetty.
+function planLampPosts(stands, jetty) {
+  const posts = [];
+  for (const stand of stands) {
+    const from = new THREE.Vector3(0, 0, 2);
+    const along = stand.visitPoint.clone().sub(from);
+    // On the side of the path that faces the camera, so the post never hides a stand.
+    const side = new THREE.Vector3(-along.z, 0, along.x);
+    if (side.z < 0 || (Math.abs(side.z) < 0.01 && side.x < 0)) side.negate();
+    posts.push(from.clone().addScaledVector(along, 0.5).add(side.setLength(1.05)));
+  }
+  jetty.updateMatrixWorld(true);
+  for (const local of [new THREE.Vector3(0.6, 0.09, -0.3), new THREE.Vector3(-0.6, 0.09, -5.3)]) {
+    posts.push(local.applyMatrix4(jetty.matrixWorld));
+  }
+  return posts;
+}
+
 export function createIsland(scene) {
   const beach = new THREE.Mesh(new THREE.CylinderGeometry(BEACH_RADIUS, BEACH_RADIUS + 1, 0.6, 48), material(0xf5dca6));
   beach.position.y = -0.35;
@@ -421,7 +456,17 @@ export function createIsland(scene) {
   const { jetty, start: jettyStart } = createJetty(Math.atan2(octopus.z, octopus.x) + 0.32);
   scene.add(jetty);
 
-  const items = planDecoration(random, jettyStart);
+  const lampPosts = planLampPosts(stands, jetty);
+  const lamps = createLamps();
+  for (const position of lampPosts) lamps.addPost(position);
+  for (const stand of stands) {
+    for (const lantern of stand.lights.lanterns) lamps.addLantern(lantern);
+    for (const bulb of stand.lights.bulbs) lamps.addBulb(bulb.position, bulb.color);
+    lamps.addPool(stand.lights.pool, 2.2);
+  }
+  lamps.build(scene);
+
+  const items = planDecoration(random, jettyStart, lampPosts);
   const trees = [];
   for (const item of items) {
     if (!item.path.includes('tree_')) continue;
@@ -438,8 +483,16 @@ export function createIsland(scene) {
     stands,
     walkRadius: ISLAND_RADIUS - 1,
     shoreRadius: BEACH_RADIUS,
+    // `amount` 0..1: lamps, lanterns and fairy lights switch on in the evening.
+    setLightsOn(amount, time) {
+      lamps.set(amount, time);
+      for (const awning of awningMaterials.values()) awning.emissiveIntensity = amount * 0.3;
+    },
     update(dt, time, { cameraPosition, avatarPosition }) {
-      for (const stand of stands) stand.animal.update(dt, time);
+      for (const stand of stands) {
+        stand.animal.update(dt, time);
+        stand.decor.update(time);
+      }
       fadeTrees(trees, cameraPosition, avatarPosition, dt);
     },
   };

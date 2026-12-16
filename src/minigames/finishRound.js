@@ -24,7 +24,7 @@ export function finishRound({ result, game, animal, profile, age, store, t, lang
 
   // A mini-game may bring its own closing words (`messageKey`), such as "You won!".
   const message = t(result.messageKey ?? encouragementKey(result), { name: profile.name });
-  show(renderQuizResult({ t, animal, message, stars: outcome.stars, medalText, emit: commands.emit }));
+  show(renderQuizResult({ t, animal, message, stars: outcome.stars, starEarned: outcome.starEarned, medalText, emit: commands.emit }));
   speech.speak(medalText ? `${message} ${medalText}` : message, language);
   return outcome;
 }

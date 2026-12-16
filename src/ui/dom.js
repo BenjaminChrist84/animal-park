@@ -11,4 +11,4 @@ export function el(tag, { className, text, attrs = {}, onClick } = {}, children 
 }
 
 export const AVATAR_ICONS = { girl: '👧', boy: '👦', cat: '🐱', fox: '🦊' };
-export const ANIMAL_ICONS = { fox: '🦊', owl: '🦉', octopus: '🐙', bear: '🐻' };
+export const ANIMAL_ICONS = { fox: '🦊', owl: '🦉', octopus: '🐙', bear: '🐻', rooster: '🐓' };

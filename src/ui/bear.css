@@ -1,0 +1,214 @@
+/* --- The bear's Connect Four: a picnic on a forest meadow ----------------- */
+
+#game:has(.bear) {
+  overflow: hidden;
+  background: #cfeefb;
+  backdrop-filter: none;
+}
+
+.bear {
+  --bear-wood: #c98d52;
+  --bear-wood-dark: #8a5a2f;
+  --bear-paper: #fff8e8;
+  --bear-red: #f0455a;
+  --bear-yellow: #ffc22e;
+
+  position: absolute;
+  inset: 0;
+}
+
+.bear-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.bear-top {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.bear-top button {
+  pointer-events: auto;
+}
+
+.bear-header {
+  width: min(720px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 64px; /* room for the sound button */
+}
+
+.bear-spacer {
+  flex: 1;
+}
+
+/* The bear's face on a round wooden badge. */
+.bear-badge {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 2.1rem;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #f5dfb5);
+  box-shadow:
+    0 0 0 5px var(--bear-wood),
+    0 5px 0 5px var(--bear-wood-dark);
+}
+
+/* Wood with a soft grain, for the button and the sign's frame. */
+.bear-quit,
+.bear-repeat {
+  color: #fffaf0;
+  background:
+    repeating-linear-gradient(175deg, rgb(255 255 255 / 0.06) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, #d8a067, var(--bear-wood));
+  box-shadow: 0 5px 0 var(--bear-wood-dark);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
+}
+
+.bear-quit:active,
+.bear-repeat:active {
+  box-shadow: 0 2px 0 var(--bear-wood-dark);
+}
+
+/* The prompt hangs on a little wooden sign. */
+.bear-sign {
+  position: relative;
+  padding: 10px 10px 10px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(720px, 100%);
+  border: 5px solid var(--bear-wood);
+  border-radius: 22px;
+  background: var(--bear-paper);
+  box-shadow: 0 5px 0 var(--bear-wood-dark), 0 10px 18px rgb(90 60 20 / 0.18);
+}
+
+.bear-sign::before,
+.bear-sign::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bear-wood-dark);
+}
+
+.bear-sign::before {
+  left: 7px;
+}
+
+.bear-sign::after {
+  right: 7px;
+}
+
+.bear-sign p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.bear-repeat {
+  flex: none;
+  min-height: 0;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Whose turn: a big token next to the feedback line. */
+.bear-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 22px 6px 6px;
+  border-radius: 999px;
+  background: rgb(255 250 236 / 0.94);
+  box-shadow: 0 4px 0 rgb(138 90 47 / 0.35);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.bear-status.is-empty {
+  visibility: hidden;
+}
+
+.bear-token {
+  display: none;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.bear-token.is-child,
+.bear-token.is-bear {
+  display: block;
+}
+
+.bear-token.is-child {
+  background: radial-gradient(circle at 35% 30%, #ff9fab, var(--bear-red) 55%, #c22a3e);
+  box-shadow:
+    inset 0 0 0 4px rgb(160 20 40 / 0.35),
+    inset 0 0 0 10px rgb(255 255 255 / 0.18),
+    0 3px 0 #a3233a;
+}
+
+.bear-token.is-bear {
+  background: radial-gradient(circle at 35% 30%, #fff1b0, var(--bear-yellow) 55%, #d99a0a);
+  box-shadow:
+    inset 0 0 0 4px rgb(160 100 0 / 0.3),
+    inset 0 0 0 10px rgb(255 255 255 / 0.22),
+    0 3px 0 #b07c06;
+}
+
+.bear-token.is-new {
+  animation: bear-token-pop 0.35s ease-out;
+}
+
+@keyframes bear-token-pop {
+  0% {
+    transform: scale(0.4) rotate(-40deg);
+  }
+
+  70% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bear-token.is-new {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .bear-sign p {
+    font-size: 1.05rem;
+  }
+
+  .bear-status {
+    font-size: 1.2rem;
+  }
+}

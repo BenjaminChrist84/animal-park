@@ -2,9 +2,14 @@
 import * as THREE from 'three';
 import { createIsland } from './island.js';
 import { createPlayer } from './player.js';
-import { createEnvironment, createLights } from './environment.js';
+import { applyDaylightToLights, createEnvironment, createLights } from './environment.js';
+import { createClock } from './daylight.js';
+import { createDayNight } from './daynight.js';
 
-const CAMERA_OFFSET = new THREE.Vector3(0, 6.5, 10);
+const CAMERA_OFFSET = new THREE.Vector3(0, 5.5, 10);
+// The camera looks a little ahead of the avatar, so a strip of sky with the
+// sun or the moon shows above the sea.
+const LOOK_AHEAD = new THREE.Vector3(0, 0.5, -5);
 const START_POSITION = new THREE.Vector3(0, 0, 4);
 
 // Finds the stand an object belongs to, also for meshes deep inside a loaded model.
@@ -25,9 +30,20 @@ export function createWorld(canvas) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 320);
 
-  createLights(scene);
+  const lights = createLights(scene);
   const island = createIsland(scene);
   const environment = createEnvironment(scene, { shoreRadius: island.shoreRadius, random: Math.random });
+
+  // The island follows the device's local time: sun, moon, sky and lamps.
+  // For testing, the URL can set the time once at start (see createClock):
+  //   ?time=21:30   ?date=2026-06-21   ?speed=600 (time lapse)
+  const dayNight = createDayNight(createClock(window.location.search));
+  function applyDaylight(time) {
+    applyDaylightToLights(lights, dayNight.state);
+    environment.applyDaylight(dayNight.state, time, camera.position);
+    island.setLightsOn(dayNight.state.lightsOn, time);
+  }
+  applyDaylight(0);
   const player = createPlayer(scene);
   player.root.position.copy(START_POSITION);
 
@@ -47,7 +63,7 @@ export function createWorld(canvas) {
   function followPlayer(smoothing) {
     cameraTarget.copy(player.root.position);
     camera.position.lerp(cameraTarget.clone().add(CAMERA_OFFSET), smoothing);
-    camera.lookAt(cameraTarget.x, cameraTarget.y + 0.5, cameraTarget.z);
+    camera.lookAt(cameraTarget.add(LOOK_AHEAD));
   }
   followPlayer(1);
 
@@ -60,6 +76,8 @@ export function createWorld(canvas) {
     player.update(dt);
     island.update(dt, time, { cameraPosition: camera.position, avatarPosition: player.root.position });
     environment.update(dt, time);
+    dayNight.update(dt);
+    applyDaylight(time);
     followPlayer(Math.min(1, dt * 4));
     renderer.render(scene, camera);
   }
@@ -71,6 +89,8 @@ export function createWorld(canvas) {
     // Stops drawing the island while a mini-game covers it, to spare tablet batteries.
     // The time step is capped, so nothing jumps when it resumes.
     setPaused(paused) {
+      // After a long game the time of day may have moved on.
+      if (!paused) dayNight.snap();
       renderer.setAnimationLoop(paused ? null : frame);
     },
 

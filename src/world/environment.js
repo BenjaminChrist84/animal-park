@@ -1,26 +1,10 @@
-// Sky, sun, clouds and the sea around the island.
+// Lights, clouds and the sea around the island. The sky itself is in sky.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createSky } from './sky.js';
 
-const HORIZON = 0xd4efff;
-const ZENITH = 0x5bb8f5;
-
-function createSky() {
-  const geometry = new THREE.SphereGeometry(150, 24, 12);
-  const colors = [];
-  const horizon = new THREE.Color(HORIZON);
-  const zenith = new THREE.Color(ZENITH);
-  const position = geometry.attributes.position;
-  for (let i = 0; i < position.count; i++) {
-    const height = Math.max(0, position.getY(i) / 150);
-    const color = horizon.clone().lerp(zenith, Math.pow(height, 0.6));
-    colors.push(color.r, color.g, color.b);
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const sky = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
-  sky.renderOrder = -1;
-  return sky;
-}
+// One material for all clouds, so their glow follows the time of day together.
+const cloudMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 1, emissive: 0xdde8f0, emissiveIntensity: 0.5 });
 
 function createCloud(random) {
   const puffs = [];
@@ -33,7 +17,7 @@ function createCloud(random) {
   }
   const geometry = mergeGeometries(puffs);
   geometry.scale(1, 0.6, 1);
-  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 1, emissive: 0xdde8f0, emissiveIntensity: 0.5 }));
+  return new THREE.Mesh(geometry, cloudMaterial);
 }
 
 // The sea: a low-poly plane whose vertices rise and fall in gentle waves.
@@ -88,8 +72,11 @@ function createFoam(radius) {
   return foam;
 }
 
+// The sky light, one directional light for the sun (or the moon at night),
+// and two warm point lights for the evening. Four lights in all, for tablets;
+// only the directional light casts shadows.
 export function createLights(scene) {
-  scene.add(new THREE.HemisphereLight(0xe4f4ff, 0x8fae6a, 1.5));
+  const hemisphere = new THREE.HemisphereLight(0xe4f4ff, 0x8fae6a, 1.5);
   const sun = new THREE.DirectionalLight(0xfff0d6, 2.3);
   sun.position.set(12, 22, 10);
   sun.castShadow = true;
@@ -98,13 +85,52 @@ export function createLights(scene) {
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 });
-  scene.add(sun);
+  scene.add(hemisphere, sun);
+
+  // The point lights stay in the scene by day with intensity 0, so the
+  // shaders never have to be rebuilt when they switch on.
+  const lamps = [new THREE.Vector3(0, 3.2, -4.6), new THREE.Vector3(10.2, 2.6, 2.4)].map((position) => {
+    const lamp = new THREE.PointLight(0xffb36b, 0, 13, 1.4);
+    lamp.position.copy(position);
+    scene.add(lamp);
+    return lamp;
+  });
+
+  return { hemisphere, sun, lamps };
 }
 
+// Lowest angle of the light that casts shadows; a lower sun would stretch the
+// shadows across the whole island.
+const MIN_SHADOW_ELEVATION = Math.sin(THREE.MathUtils.degToRad(16));
+const lightDirection = new THREE.Vector3();
+
+export function applyDaylightToLights({ hemisphere, sun, lamps }, state) {
+  hemisphere.color.copy(state.hemisphereSky);
+  hemisphere.groundColor.copy(state.hemisphereGround);
+  hemisphere.intensity = state.hemisphereIntensity;
+
+  // By day the sun lights the island, at night the moon does.
+  const bySun = state.sunIntensity >= state.moonIntensity;
+  lightDirection.copy(bySun ? state.sunDirection : state.moonDirection);
+  if (lightDirection.y < MIN_SHADOW_ELEVATION) {
+    const flat = Math.hypot(lightDirection.x, lightDirection.z) || 1;
+    const scale = Math.sqrt(1 - MIN_SHADOW_ELEVATION ** 2) / flat;
+    lightDirection.set(lightDirection.x * scale, MIN_SHADOW_ELEVATION, lightDirection.z * scale);
+  }
+  sun.position.copy(lightDirection).multiplyScalar(30);
+  sun.color.copy(bySun ? state.sunColor : state.moonColor);
+  sun.intensity = bySun ? state.sunIntensity : state.moonIntensity;
+
+  for (const lamp of lamps) lamp.intensity = state.lightsOn * 9;
+}
+
+const DAY_FOAM = new THREE.Color(0xffffff);
+const NIGHT_FOAM = new THREE.Color(0x7586b8);
+
 export function createEnvironment(scene, { shoreRadius, random }) {
-  scene.background = new THREE.Color(HORIZON);
-  scene.fog = new THREE.Fog(HORIZON, 35, 90);
-  scene.add(createSky());
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.Fog(0xffffff, 35, 90);
+  const sky = createSky(scene);
 
   const { water, uniforms } = createWater();
   const foam = createFoam(shoreRadius);
@@ -120,17 +146,30 @@ export function createEnvironment(scene, { shoreRadius, random }) {
     clouds.push({ cloud, angle, distance, speed: 0.008 + random() * 0.01 });
   }
 
+  let foamOpacity = 0.5;
   return {
     update(dt, time) {
       uniforms.uTime.value = time;
       const swell = Math.sin(time * 0.9);
       foam.scale.setScalar(1 + swell * 0.012);
-      foam.material.opacity = 0.35 + swell * 0.2;
+      foam.material.opacity = (0.35 + swell * 0.2) * foamOpacity;
       for (const entry of clouds) {
         entry.angle += entry.speed * dt;
         entry.cloud.position.x = Math.cos(entry.angle) * entry.distance;
         entry.cloud.position.z = Math.sin(entry.angle) * entry.distance;
       }
+    },
+
+    // `state` is the blended daylight state (see daynight.js).
+    applyDaylight(state, time, cameraPosition) {
+      sky.apply(state, time, cameraPosition);
+      scene.background.copy(state.skyHorizon);
+      scene.fog.color.copy(state.skyHorizon);
+      cloudMaterial.emissive.copy(state.cloudGlow);
+      const night = state.stars;
+      cloudMaterial.color.setRGB(1 - night * 0.6, 1 - night * 0.55, 1 - night * 0.4);
+      foam.material.color.copy(DAY_FOAM).lerp(NIGHT_FOAM, night);
+      foamOpacity = 1 - night * 0.4;
     },
   };
 }

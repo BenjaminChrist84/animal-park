@@ -1,0 +1,910 @@
+/* The rooster's telling-the-time mini-game: a farm in the morning sun. */
+
+#game:has(.rooster) {
+  overflow: hidden;
+  background: linear-gradient(#8fd3ff 0%, #c8ecff 40%, #ffe3b8 72%, #ffd59a 100%);
+  backdrop-filter: none;
+}
+
+.rooster {
+  --hour: #e63946;
+  --minute: #1e6fd9;
+  --rim: #ffc233;
+  --rim-dark: #e09a00;
+  --card: #fff8ea;
+  --card-edge: #f1dfbb;
+  --good: #3fa34d;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+}
+
+.rooster-scenery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rooster-scenery svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rooster-rays {
+  animation: rooster-spin 40s linear infinite;
+}
+
+.rooster-cloud {
+  animation: rooster-drift 26s ease-in-out infinite alternate;
+}
+
+.rooster-cloud.is-slow {
+  animation-duration: 38s;
+}
+
+/* --- Header ----------------------------------------------------------------- */
+
+.rooster-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 64px; /* room for the sound button */
+}
+
+.rooster-eggs {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rooster-egg {
+  width: 18px;
+  height: 23px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 42% 42%;
+  background: rgb(255 255 255 / 0.55);
+  border: 2px solid #fff;
+  transition: background 0.3s, transform 0.3s;
+}
+
+.rooster-egg.is-done {
+  background: #ffd166;
+  border-color: #f4a300;
+}
+
+.rooster-egg.is-current {
+  background: #fff;
+  border-color: #e9893f;
+  transform: scale(1.25);
+}
+
+.rooster-quit {
+  background: var(--paper);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.08);
+}
+
+/* --- Stage: the rooster on one side, the board on the other ----------------- */
+
+.rooster-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(210px, 28%) 1fr;
+  gap: 16px;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.rooster-host {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 0;
+}
+
+.rooster-bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 14px 18px;
+  border-radius: 26px;
+  background: var(--paper);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.08);
+  transition: background 0.3s;
+}
+
+.rooster-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
+  border: 10px solid transparent;
+  border-top: 14px solid var(--paper);
+  transition: border-color 0.3s;
+}
+
+.rooster-host[data-mood='happy'] .rooster-bubble {
+  background: #e3f9dc;
+}
+
+.rooster-host[data-mood='happy'] .rooster-bubble::after {
+  border-top-color: #e3f9dc;
+}
+
+.rooster-host[data-mood='sorry'] .rooster-bubble {
+  background: #fff1d6;
+}
+
+.rooster-host[data-mood='sorry'] .rooster-bubble::after {
+  border-top-color: #fff1d6;
+}
+
+.rooster-bubble-text {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.rooster-repeat {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  background: #ffefd6;
+}
+
+.rooster-character {
+  width: min(100%, 260px);
+  flex: none;
+}
+
+.rooster-character svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.rooster-head {
+  transform-box: fill-box;
+  transform-origin: 30% 95%;
+  animation: rooster-look 5s ease-in-out infinite;
+}
+
+.rooster-beak-lower {
+  transform-box: fill-box;
+  transform-origin: 0% 20%;
+}
+
+.rooster-tail {
+  transform-box: fill-box;
+  transform-origin: 90% 90%;
+}
+
+.rooster-notes {
+  opacity: 0;
+}
+
+.rooster-character.is-crowing .rooster-svg {
+  animation: rooster-hop 0.6s ease-out;
+}
+
+.rooster-character.is-crowing .rooster-head {
+  animation: rooster-crow 1.4s ease-in-out;
+}
+
+.rooster-character.is-crowing .rooster-beak-lower {
+  animation: rooster-beak 1.4s ease-in-out;
+}
+
+.rooster-character.is-crowing .rooster-tail {
+  animation: rooster-wag 0.7s ease-in-out 2;
+}
+
+.rooster-character.is-crowing .rooster-notes {
+  animation: rooster-notes 1.4s ease-out;
+}
+
+.rooster-character.is-sorry .rooster-head {
+  animation: rooster-tilt 1.2s ease-in-out;
+}
+
+.rooster-board {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rooster-board > * {
+  width: 100%;
+  max-width: 760px;
+  max-height: 100%;
+  padding: 22px;
+  border-radius: 32px;
+  background: rgb(255 253 247 / 0.94);
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.08);
+  animation: rooster-in 0.35s ease-out;
+}
+
+/* --- Answers ------------------------------------------------------------------ */
+
+.rooster-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.rooster-display {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.rooster-options {
+  width: 100%;
+  display: grid;
+  gap: 14px;
+}
+
+.rooster-options.is-clocks,
+.rooster-options.is-pictures {
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+}
+
+.rooster-options.is-texts {
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+}
+
+.rooster-options.is-texts.is-four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rooster-option {
+  min-height: 72px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 4px solid var(--card-edge);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--card-edge);
+  transition: transform 0.15s, border-color 0.15s, opacity 0.3s;
+}
+
+.rooster-option:disabled {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .rooster-option:not(:disabled):hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+  }
+}
+
+.rooster-option.is-focused {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 5px 0 var(--accent-dark);
+}
+
+.rooster-option.is-correct {
+  background: #dcf7d4;
+  border-color: var(--good);
+  box-shadow: 0 5px 0 #2f8a3c;
+  animation: rooster-pop 0.5s ease-out;
+}
+
+.rooster-option.is-wrong {
+  background: #ffe0e0;
+  border-color: var(--danger);
+  box-shadow: 0 5px 0 #b33636;
+  animation: rooster-shake 0.5s;
+}
+
+.rooster-option.is-other {
+  opacity: 0.45;
+}
+
+.rooster-emoji {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.rooster-option-text {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.rooster-option.is-text {
+  min-height: 84px;
+}
+
+.rooster-option.is-text .rooster-option-text {
+  font-size: 1.6rem;
+}
+
+.rooster-option.is-digital .rooster-option-text {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 2.2rem;
+  letter-spacing: 0.04em;
+}
+
+.rooster-option.is-clock {
+  padding: 8px;
+}
+
+.rooster-option.is-clock .clock {
+  width: 100%;
+  max-width: 200px;
+  max-height: 30vh;
+}
+
+/* Times of day: each button is a little sky. */
+.rooster-option.is-part {
+  min-height: 112px;
+}
+
+.rooster-option.is-morning {
+  background: linear-gradient(#ffc78f, #fff0dc);
+}
+
+.rooster-option.is-noon {
+  background: linear-gradient(#8fd3ff, #e6f6ff);
+}
+
+.rooster-option.is-evening {
+  background: linear-gradient(#f08a5d, #f9c8a0);
+}
+
+.rooster-option.is-night {
+  background: linear-gradient(#1d3557, #3d5a80);
+  color: #fff;
+}
+
+.rooster-option.is-part.is-correct,
+.rooster-option.is-part.is-wrong {
+  border-width: 6px;
+}
+
+/* A picture of the day, shown large above the answers. */
+.rooster-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 800;
+}
+
+.rooster-picture.is-big {
+  width: 150px;
+  height: 150px;
+  border: 4px solid var(--card-edge);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 5px 0 var(--card-edge);
+  font-size: 1.2rem;
+}
+
+.rooster-picture.is-big .rooster-emoji {
+  font-size: 4.2rem;
+}
+
+.rooster-picture.is-unknown {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: #c9b48a;
+}
+
+.rooster-picture.is-unknown .rooster-emoji {
+  font-weight: 900;
+  animation: rooster-wonder 1.6s ease-in-out infinite;
+}
+
+.rooster-sequence {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.rooster-arrow {
+  font-size: 2.6rem;
+  color: var(--accent);
+}
+
+/* Earlier or later: a little line from sunrise to moon. */
+.rooster-daybar {
+  width: min(420px, 80%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 2.2rem;
+}
+
+.rooster-daybar-line {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffc78f, #8fd3ff 40%, #f08a5d 75%, #1d3557);
+}
+
+/* --- The day in order ------------------------------------------------------------ */
+
+.rooster-order {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rooster-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rooster-strip-end {
+  font-size: 2rem;
+}
+
+.rooster-slots {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: 24px;
+  background: linear-gradient(90deg, #ffc78f, #8fd3ff 35%, #8fd3ff 55%, #f08a5d 78%, #1d3557);
+}
+
+.rooster-slot {
+  position: relative;
+  aspect-ratio: 1;
+  max-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed rgb(255 255 255 / 0.95);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.rooster-slot .rooster-emoji {
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  animation: rooster-pop 0.4s ease-out;
+}
+
+.rooster-slot.is-filled {
+  border-style: solid;
+  background: #fff;
+}
+
+.rooster-slot-number {
+  position: absolute;
+  top: 3px;
+  left: 7px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: rgb(43 45 66 / 0.55);
+}
+
+.rooster-order.is-done .rooster-slots {
+  box-shadow: 0 0 0 5px #ffd166, 0 0 24px #ffd166;
+}
+
+.rooster-options.is-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.rooster-option.is-card {
+  width: 136px;
+  min-height: 128px;
+}
+
+.rooster-option.is-card .rooster-option-text {
+  font-size: 1.05rem;
+}
+
+.rooster-option.is-used {
+  opacity: 0.2;
+  transform: scale(0.9);
+}
+
+.rooster-option.is-shaking {
+  animation: rooster-shake 0.5s;
+  border-color: var(--danger);
+}
+
+/* --- Clocks ----------------------------------------------------------------------- */
+
+.clock {
+  display: block;
+  overflow: visible;
+}
+
+.clock-bells path,
+.clock-bells rect {
+  fill: var(--rim);
+  stroke: var(--rim-dark);
+  stroke-width: 4;
+}
+
+.clock-feet path {
+  stroke: #9a6a12;
+  stroke-linecap: round;
+}
+
+.clock-rim {
+  fill: var(--rim);
+  stroke: var(--rim-dark);
+  stroke-width: 5;
+}
+
+.clock-face {
+  fill: #fffdf7;
+  stroke: #f3d28a;
+  stroke-width: 3;
+}
+
+.clock-tick {
+  stroke: #cbbfa5;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.clock-tick.is-hour {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.clock-number {
+  fill: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.clock-minute {
+  fill: #7a4f00;
+  font-size: 9.5px;
+  font-weight: 900;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.clock-hand {
+  transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+  stroke-linejoin: round;
+}
+
+.clock-hand.is-hour {
+  fill: var(--hour);
+  stroke: #a3202c;
+  stroke-width: 1.5;
+}
+
+.clock-hand.is-minute {
+  fill: var(--minute);
+  stroke: #134a94;
+  stroke-width: 1.5;
+}
+
+.clock-cap {
+  fill: var(--ink);
+}
+
+.clock-cap-dot {
+  fill: var(--rim);
+}
+
+.clock-ghost {
+  opacity: 0;
+}
+
+.clock-ghost .clock-hand {
+  transition: none;
+  stroke-dasharray: 4 3;
+  stroke-width: 2;
+}
+
+.clock-ghost.is-shown {
+  opacity: 0.45;
+  animation: rooster-blink 1s ease-in-out 3;
+}
+
+.rooster-choice .rooster-display .clock {
+  width: min(290px, 38vh);
+}
+
+.rooster-digital {
+  display: flex;
+  align-items: center;
+  padding: 10px 30px;
+  border: 8px solid var(--rim);
+  border-radius: 26px;
+  background: #22263a;
+  color: #8dffb0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: clamp(3rem, 9vh, 4.6rem);
+  font-weight: 800;
+  text-shadow: 0 0 12px rgb(141 255 176 / 0.6);
+  box-shadow: 0 6px 0 var(--rim-dark);
+}
+
+.rooster-digital-colon {
+  animation: rooster-blink 1s steps(2) infinite;
+}
+
+/* --- Setting the clock --------------------------------------------------------------- */
+
+.rooster-set {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.rooster-clock-holder .clock {
+  width: min(380px, 58vh);
+  touch-action: none;
+  cursor: grab;
+}
+
+.clock.is-dragging-hour,
+.clock.is-dragging-minute {
+  cursor: grabbing;
+}
+
+.clock.is-dragging-hour .clock-hand.is-hour,
+.clock.is-dragging-minute .clock-hand.is-minute {
+  filter: drop-shadow(0 0 6px rgb(255 194 51 / 0.95));
+}
+
+.clock.is-locked {
+  cursor: default;
+}
+
+.rooster-set.is-right .clock-face {
+  fill: #e3f9dc;
+}
+
+.rooster-set.is-wrong .clock-face {
+  fill: #fff1d6;
+}
+
+.rooster-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 230px;
+}
+
+.rooster-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 40px;
+  background: var(--card);
+  border: 3px solid var(--card-edge);
+}
+
+.rooster-step {
+  width: 68px;
+  min-height: 68px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 2.2rem;
+  color: #fff;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
+}
+
+.rooster-control.is-hour .rooster-step {
+  background: var(--hour);
+}
+
+.rooster-control.is-minute .rooster-step {
+  background: var(--minute);
+}
+
+.rooster-control-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.rooster-hand-swatch {
+  width: 46px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.rooster-control.is-hour .rooster-hand-swatch {
+  width: 30px;
+  background: var(--hour);
+}
+
+.rooster-control.is-minute .rooster-hand-swatch {
+  background: var(--minute);
+}
+
+.rooster .rooster-confirm {
+  min-height: 76px;
+  font-size: 1.5rem;
+  background: var(--good);
+  box-shadow: 0 5px 0 #2f8a3c;
+}
+
+/* --- Portrait (iPad upright): the rooster above the board ------------------------- */
+
+@media (orientation: portrait) {
+  .rooster-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 8px;
+  }
+
+  .rooster-board {
+    height: auto;
+  }
+
+  .rooster-host {
+    height: auto;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .rooster-character {
+    width: 220px;
+  }
+
+  .rooster-bubble {
+    max-width: 520px;
+    margin-bottom: 40px;
+  }
+
+  .rooster-bubble::after {
+    bottom: 18px;
+    left: -24px;
+    border: 10px solid transparent;
+    border-right: 16px solid var(--paper);
+  }
+
+  .rooster-host[data-mood='happy'] .rooster-bubble::after {
+    border-top-color: transparent;
+    border-right-color: #e3f9dc;
+  }
+
+  .rooster-host[data-mood='sorry'] .rooster-bubble::after {
+    border-top-color: transparent;
+    border-right-color: #fff1d6;
+  }
+
+  .rooster-set {
+    flex-direction: column;
+  }
+
+  .rooster-clock-holder .clock {
+    width: min(480px, 44vh);
+  }
+
+  .rooster-controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .rooster-choice .rooster-display .clock {
+    width: min(400px, 34vh);
+  }
+
+  .rooster-options.is-clocks.is-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rooster-option.is-clock .clock {
+    max-width: 260px;
+    max-height: 22vh;
+  }
+}
+
+/* --- Animations --------------------------------------------------------------------- */
+
+@keyframes rooster-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes rooster-pop {
+  40% { transform: scale(1.12); }
+}
+
+@keyframes rooster-shake {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+@keyframes rooster-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rooster-drift {
+  to { transform: translateX(60px); }
+}
+
+@keyframes rooster-blink {
+  50% { opacity: 0.1; }
+}
+
+@keyframes rooster-wonder {
+  50% { transform: scale(1.15) rotate(-6deg); }
+}
+
+@keyframes rooster-look {
+  0%, 70%, 100% { transform: rotate(0); }
+  78% { transform: rotate(6deg); }
+  86% { transform: rotate(-3deg); }
+}
+
+@keyframes rooster-hop {
+  40% { transform: translateY(-14px); }
+}
+
+@keyframes rooster-crow {
+  15%, 80% { transform: rotate(-22deg); }
+}
+
+@keyframes rooster-beak {
+  20%, 75% { transform: rotate(28deg); }
+}
+
+@keyframes rooster-wag {
+  50% { transform: rotate(-8deg); }
+}
+
+@keyframes rooster-notes {
+  10% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(10px, -24px); }
+}
+
+@keyframes rooster-tilt {
+  30%, 70% { transform: rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rooster *,
+  .rooster *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .rooster-character.is-crowing .rooster-notes {
+    opacity: 1;
+  }
+}

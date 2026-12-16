@@ -1,44 +1,143 @@
 // Views for quiz mini-games. Buttons do not act on their own: they emit commands,
 // and the mini-game reacts to the commands (docs/adr/0001-input-as-generic-commands.md).
+// Each animal has its own look (`.quiz.is-fox`, `.quiz.is-owl`, see quiz.css): the fox a
+// warm autumn forest with wooden number blocks, the owl a cosy night classroom with a
+// chalkboard and letter blocks.
+import './quiz.css';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { COMMANDS } from '../input/commands.js';
 import { MEDAL_STARS } from '../storage/store.js';
 
 const SYMBOLS = { 'fox.task.plus': '+', 'fox.task.minus': '−', 'fox.task.times': '·' };
 
-function equation(task, t) {
-  const symbol = task.promptKey === 'fox.task.divide' ? t('fox.symbol.divide') : SYMBOLS[task.promptKey];
-  return el('p', { className: 'quiz-equation', text: `${task.params.a} ${symbol} ${task.params.b} = ?` });
+// Per animal: the mark of a solved task in the progress trail, the scenery and the burst.
+const THEMES = {
+  fox: { trail: '🐾', scenery: ['🍂', '🍁', '🍄', '🍂', '🌰', '🍁'], ground: ['🌲', '🍄', '🌳', '🦔', '🌲'], burst: ['🍁', '🍂', '⭐'] },
+  owl: { trail: '⭐', scenery: ['✨', '⭐', '✨', '🌟', '✨', '⭐'], ground: ['📚', '🕯️', '🪴', '🌍', '📚'], burst: ['⭐', '✨', '🌟'] },
+  octopus: { trail: '🫧', scenery: ['🫧', '🐚', '🫧', '🐠', '🫧', '🐚'], ground: ['🪸', '🐚', '🌿', '⭐', '🪸'], burst: ['🫧', '⭐', '🐚'] },
+  bear: { trail: '🍯', scenery: ['🌼', '🐝', '🌸', '🌼', '🐝', '🌸'], ground: ['🌻', '🍯', '🌷', '🪵', '🌻'], burst: ['🌼', '⭐', '🍯'] },
+};
+const CONFETTI_COLOURS = ['#ff8c42', '#f5c518', '#3fa34d', '#4aa3df', '#e8577e', '#9b6ad6'];
+
+const theme = (animal) => THEMES[animal] ?? THEMES.fox;
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+// Floating leaves, stars or bubbles and things on the ground or shelf; only decoration.
+function scenery(animal) {
+  const { scenery: floating, ground } = theme(animal);
+  return el('div', { className: 'quiz-scenery', attrs: { 'aria-hidden': 'true' } }, [
+    ...floating.map((emoji, i) => el('span', { className: 'quiz-float', text: emoji, attrs: { style: `--i:${i}` } })),
+    ...ground.map((emoji) => el('span', { className: 'quiz-prop', text: emoji })),
+  ]);
 }
 
+// The animal on the card: it sits on a stump or a branch and reacts to answers.
+function mascot(animal) {
+  return el('div', { className: 'quiz-mascot', attrs: { 'aria-hidden': 'true' } }, [
+    el('span', { className: 'quiz-mascot-face', text: ANIMAL_ICONS[animal] }),
+    el('span', { className: 'quiz-mascot-mood' }),
+    el('span', { className: 'quiz-perch' }),
+  ]);
+}
+
+// Lets the animal hop for joy (`happy`) or tilt its head kindly (`comfort`).
+function react(node, mood) {
+  const figure = node.querySelector('.quiz-mascot');
+  if (!figure) return;
+  figure.querySelector('.quiz-mascot-mood').textContent = mood === 'happy' ? '✨' : '💛';
+  figure.classList.remove('is-happy', 'is-comfort');
+  void figure.offsetWidth; // restart the animation
+  figure.classList.add(mood === 'happy' ? 'is-happy' : 'is-comfort');
+}
+
+// A little burst of confetti and the animal's emoji from the middle of `target`.
+function burst(node, target, animal, count = 18) {
+  if (calm() || !target || !node.isConnected) return;
+  const box = node.getBoundingClientRect();
+  const from = target.getBoundingClientRect();
+  const x = from.left + from.width / 2 - box.left;
+  const y = from.top + from.height / 2 - box.top;
+  const emojis = theme(animal).burst;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+    const distance = 70 + Math.random() * 90;
+    const isEmoji = i % 3 === 0;
+    const piece = el('span', {
+      className: `quiz-confetti${isEmoji ? ' is-emoji' : ''}`,
+      text: isEmoji ? emojis[i % emojis.length] : '',
+      attrs: {
+        'aria-hidden': 'true',
+        style: [
+          `left:${x}px`, `top:${y}px`,
+          `--dx:${Math.cos(angle) * distance}px`, `--dy:${Math.sin(angle) * distance - 40}px`,
+          `--spin:${Math.round(Math.random() * 720 - 360)}deg`,
+          `--colour:${CONFETTI_COLOURS[i % CONFETTI_COLOURS.length]}`,
+        ].join(';'),
+      },
+    });
+    piece.addEventListener('animationend', () => piece.remove(), { once: true });
+    node.append(piece);
+  }
+}
+
+function equation(task, t) {
+  const symbol = task.promptKey === 'fox.task.divide' ? t('fox.symbol.divide') : SYMBOLS[task.promptKey];
+  const { a, b } = task.params;
+  const parts = [
+    el('span', { className: 'quiz-block', text: String(a) }),
+    el('span', { className: 'quiz-sign', text: symbol }),
+    el('span', { className: 'quiz-block', text: String(b) }),
+    el('span', { className: 'quiz-sign', text: '=' }),
+    el('span', { className: 'quiz-block is-unknown', text: '?' }),
+  ];
+  return el('p', { className: 'quiz-equation', attrs: { 'aria-label': `${a} ${symbol} ${b} = ?` } }, parts);
+}
+
+// Counting pictures are laid out like a ten frame (rows of five), so they are easy to count.
 function picture({ emoji, groups }) {
-  const parts = [];
-  groups.forEach((count, i) => {
-    if (i > 0) parts.push(el('span', { className: 'quiz-plus', text: '+' }));
-    parts.push(el('span', { className: 'quiz-group', text: emoji.repeat(count) }));
-  });
   // One single object (the owl's word pictures) is drawn large.
   const single = groups.length === 1 && groups[0] === 1;
-  return el('div', { className: `quiz-picture${single ? ' is-single' : ''}`, attrs: { 'aria-hidden': 'true' } }, parts);
+  if (single) return el('div', { className: 'quiz-picture is-single', attrs: { 'aria-hidden': 'true' } }, [el('span', { text: emoji })]);
+
+  const parts = [];
+  let n = 0;
+  groups.forEach((count, i) => {
+    if (i > 0) parts.push(el('span', { className: 'quiz-plus', text: '+' }));
+    const items = Array.from({ length: count }, () => el('span', { className: 'quiz-item', text: emoji, attrs: { style: `--i:${n++}` } }));
+    parts.push(el('span', { className: 'quiz-group', attrs: { style: `--cols:${Math.min(count, 5)}` } }, items));
+  });
+  return el('div', { className: 'quiz-picture', attrs: { 'aria-hidden': 'true' } }, parts);
 }
 
 // A big word, letter or gap word such as "H_nd". Gaps are drawn as empty boxes.
 function word(text) {
-  return el('p', { className: 'quiz-word' }, Array.from(text).map((letter) =>
-    letter === '_' ? el('span', { className: 'quiz-gap', text: '\u00a0' }) : el('span', { text: letter }),
+  const letters = Array.from(text);
+  return el('p', { className: `quiz-word${letters.length === 1 ? ' is-letter' : ''}` }, letters.map((letter) =>
+    letter === '_' ? el('span', { className: 'quiz-gap', text: ' ' }) : el('span', { text: letter }),
   ));
 }
 
-// The empty boxes a spelling task fills letter by letter.
+// The empty boxes a spelling task fills letter by letter, on a little track.
 function slots(count) {
   return el('div', { className: 'quiz-slots' }, Array.from({ length: count }, () => el('span', { className: 'quiz-slot' })));
 }
 
-function header({ t, animal, text, emit }) {
-  return el('div', { className: 'quiz-header' }, [
-    el('span', { className: 'quiz-animal', text: ANIMAL_ICONS[animal] }),
+// The progress trail: one paw print, star or bubble per task. The text stays for screen readers.
+function trail({ animal, index, total, text }) {
+  const marks = Array.from({ length: total }, (_, i) => {
+    const state = i < index ? ' is-done' : i === index ? ' is-current' : '';
+    return el('span', { className: `quiz-step${state}`, text: theme(animal).trail });
+  });
+  return el('div', { className: 'quiz-trail' }, [
     el('span', { className: 'quiz-progress', text }),
-    el('button', { text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+    el('span', { className: 'quiz-steps', attrs: { 'aria-hidden': 'true' } }, marks),
+  ]);
+}
+
+function header({ t, animal, index, total, emit }) {
+  return el('div', { className: 'quiz-header' }, [
+    trail({ animal, index, total, text: t('game.progress', { current: index + 1, total }) }),
+    el('button', { className: 'quiz-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
   ]);
 }
 
@@ -47,82 +146,150 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit }
     el('button', {
       className: `quiz-option${task.optionStyle ? ` is-${task.optionStyle}` : ''}`,
       text: String(task.optionLabels?.[i] ?? value),
-      attrs: { type: 'button', 'data-value': String(value) },
+      attrs: { type: 'button', 'data-value': String(value), style: `--i:${i}` },
       onClick: () => emit({ type: COMMANDS.SELECT, target: { kind: 'choice', value } }),
     }),
   );
 
-  return el('div', { className: 'quiz' }, [
-    header({ t, animal, text: t('game.progress', { current: index + 1, total }), emit }),
+  return el('div', { className: `quiz is-${animal}`, attrs: { 'data-animal': animal } }, [
+    scenery(animal),
+    header({ t, animal, index, total, emit }),
     el('div', { className: 'quiz-card' }, [
-      el('div', { className: 'quiz-prompt' }, [
-        el('p', { text: t(task.promptKey, task.params) }),
-        el('button', { className: 'quiz-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
+      el('div', { className: 'quiz-host' }, [
+        mascot(animal),
+        el('div', { className: 'quiz-prompt' }, [
+          el('p', { text: t(task.promptKey, task.params) }),
+          el('button', { className: 'quiz-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
+        ]),
       ]),
-      task.picture && picture(task.picture),
-      task.text && word(task.text),
-      // Tasks with neither picture nor text are the fox's sums without pictures.
-      !task.picture && !task.text && equation(task, t),
-      task.spell && slots(Array.from(task.answer).length),
+      el('div', { className: 'quiz-stage' }, [
+        task.picture && picture(task.picture),
+        task.text && word(task.text),
+        // Tasks with neither picture nor text are the fox's sums without pictures.
+        !task.picture && !task.text && equation(task, t),
+        task.spell && slots(Array.from(task.answer).length),
+      ]),
       el('div', { className: `quiz-options${task.spell ? ' is-tiles' : ''}` }, options),
       el('p', { className: 'quiz-feedback', attrs: { 'aria-live': 'polite' } }),
     ]),
   ]);
 }
 
-// A right letter of a spelling task: it moves from its tile into the next slot.
+// A right letter of a spelling task: it flies from its tile into the next slot.
 export function showSpelledLetter(node, { tile, index, letter }) {
   const button = node.querySelector(`.quiz-option[data-value="${tile}"]`);
+  const slot = node.querySelectorAll('.quiz-slot')[index];
+  if (!calm() && node.isConnected && button.animate) {
+    const box = node.getBoundingClientRect();
+    const from = button.getBoundingClientRect();
+    const to = slot.getBoundingClientRect();
+    const ghost = el('span', {
+      className: 'quiz-ghost',
+      text: letter,
+      attrs: { 'aria-hidden': 'true', style: `left:${from.left - box.left}px;top:${from.top - box.top}px;width:${from.width}px;height:${from.height}px` },
+    });
+    node.append(ghost);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const scale = to.height / from.height;
+    ghost.animate(
+      [
+        { transform: 'translate(0, 0) scale(1) rotate(0deg)' },
+        { transform: `translate(${dx / 2}px, ${dy / 2 - 40}px) scale(${(1 + scale) / 2 + 0.1}) rotate(-8deg)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(0deg)` },
+      ],
+      { duration: 320, easing: 'ease-in-out' },
+    ).finished.then(() => ghost.remove(), () => ghost.remove());
+  }
   button.disabled = true;
   button.classList.add('is-used');
-  node.querySelectorAll('.quiz-slot')[index].textContent = letter;
+  slot.textContent = letter;
+  slot.classList.add('is-filled');
 }
 
-// A wrong letter of a spelling task flashes red; the tile stays usable.
+// A wrong letter of a spelling task shakes; the tile stays usable.
 export function showWrongTile(node, tile) {
   const button = node.querySelector(`.quiz-option[data-value="${tile}"]`);
-  button.classList.remove('is-wrong');
+  button.classList.remove('is-wrong', 'is-flash');
   void button.offsetWidth; // restart the animation on repeated taps
   button.classList.add('is-wrong', 'is-flash');
   button.addEventListener('animationend', () => button.classList.remove('is-wrong', 'is-flash'), { once: true });
+  react(node, 'comfort');
 }
 
 // Colours the chosen and the correct answer and locks the buttons until the next task.
 // In a spelling task `value` is the last tile tapped and the word is always complete.
 export function showAnswer(node, { value, answer, correct, message }) {
   const slotNodes = node.querySelectorAll('.quiz-slot');
+  let rightButton = null;
   for (const button of node.querySelectorAll('.quiz-option')) {
     button.disabled = true;
     const buttonValue = button.dataset.value;
     if (slotNodes.length > 0) {
       if (buttonValue === String(value)) button.classList.add(correct ? 'is-correct' : 'is-wrong');
-    } else if (buttonValue === String(answer)) button.classList.add('is-correct');
-    else if (buttonValue === String(value)) button.classList.add('is-wrong');
+    } else if (buttonValue === String(answer)) {
+      button.classList.add('is-correct');
+      rightButton = button;
+    } else if (buttonValue === String(value)) button.classList.add('is-wrong', 'is-flash');
   }
   Array.from(answer).forEach((letter, i) => {
     if (!slotNodes[i]) return;
     slotNodes[i].textContent = letter;
     slotNodes[i].classList.add(correct ? 'is-correct' : 'is-shown');
   });
-  node.querySelector('.quiz-feedback').textContent = message;
+  const feedback = node.querySelector('.quiz-feedback');
+  feedback.textContent = message;
+  feedback.classList.add(correct ? 'is-correct' : 'is-wrong');
+  node.querySelector('.quiz-step.is-current')?.classList.add('is-done');
+  node.querySelector('.quiz-card')?.classList.add(correct ? 'is-correct' : 'is-wrong');
+
+  const { animal } = node.dataset;
+  react(node, correct ? 'happy' : 'comfort');
+  if (correct) burst(node, slotNodes.length > 0 ? node.querySelector('.quiz-slots') : rightButton, animal);
 }
 
-export function renderQuizResult({ t, animal, message, stars, medalText, emit }) {
-  const slots = Array.from({ length: MEDAL_STARS }, (_, i) =>
-    el('span', { className: `quiz-star${i < stars ? ' is-filled' : ''}`, text: '★' }),
+export function renderQuizResult({ t, animal, message, stars, starEarned = false, medalText, emit }) {
+  const shown = Math.min(stars, MEDAL_STARS);
+  const newStar = starEarned && stars <= MEDAL_STARS ? stars - 1 : -1;
+  const starNodes = Array.from({ length: MEDAL_STARS }, (_, i) =>
+    el('span', {
+      className: `quiz-star${i < stars ? ' is-filled' : ''}${i === newStar ? ' is-new' : ''}`,
+      text: '★',
+      attrs: { style: `--i:${i}` },
+    }),
   );
   const action = (value) => () => emit({ type: COMMANDS.SELECT, target: { kind: 'action', value } });
+  const celebrate = Boolean(starEarned || medalText);
 
-  return el('div', { className: 'quiz' }, [
+  const node = el('div', { className: `quiz is-${animal} is-result${celebrate ? ' is-celebrating' : ''}` }, [
+    scenery(animal),
     el('div', { className: 'quiz-card quiz-result' }, [
-      el('div', { className: 'quiz-animal-big', text: ANIMAL_ICONS[animal] }),
+      el('div', { className: 'quiz-result-host' }, [mascot(animal)]),
       el('p', { className: 'quiz-message', text: message }),
-      el('div', { className: 'quiz-stars', attrs: { 'aria-label': `${Math.min(stars, MEDAL_STARS)} / ${MEDAL_STARS}` } }, slots),
-      medalText && el('p', { className: 'quiz-medal' }, [el('span', { text: '🏅' }), el('span', { text: medalText })]),
+      el('div', {
+        className: 'quiz-stars',
+        attrs: { role: 'img', 'aria-label': t('result.stars', { stars: shown, total: MEDAL_STARS }) },
+      }, starNodes),
+      medalText && el('div', { className: 'quiz-medal' }, [
+        el('span', { className: 'quiz-medal-disc', attrs: { 'aria-hidden': 'true' } }, [
+          el('span', { className: 'quiz-medal-rays' }),
+          el('span', { className: 'quiz-medal-icon', text: '🏅' }),
+        ]),
+        el('span', { className: 'quiz-medal-text', text: medalText }),
+      ]),
       el('div', { className: 'actions' }, [
-        el('button', { text: t('game.done'), attrs: { type: 'button' }, onClick: action('done') }),
-        el('button', { className: 'primary', text: t('game.playAgain'), attrs: { type: 'button' }, onClick: action('again') }),
+        el('button', { className: 'quiz-action', text: t('game.done'), attrs: { type: 'button' }, onClick: action('done') }),
+        el('button', { className: 'quiz-action primary', text: t('game.playAgain'), attrs: { type: 'button' }, onClick: action('again') }),
       ]),
     ]),
   ]);
+
+  // Celebrate once the view is on screen and the stars have filled in.
+  if (celebrate) {
+    setTimeout(() => {
+      burst(node, node.querySelector(medalText ? '.quiz-medal-disc' : '.quiz-star.is-new') ?? node.querySelector('.quiz-stars'), animal, 26);
+      node.querySelector('.quiz-mascot')?.classList.add('is-happy');
+    }, 300 + MEDAL_STARS * 220);
+  }
+  return node;
 }
