@@ -1,23 +1,25 @@
-# Glossar
+# Glossary
 
-**Profil**: Ein Kind, das die App benutzt, mit Name und Alter. Ein Profil wird nur im Browser gespeichert, und auf einem Gerät kann es mehrere Profile geben. Es gibt kein Login und kein Passwort.
-_Vermeiden: User, Konto, Account._
+The code name of each term is in brackets.
 
-**Avatar**: Die Spielfigur, die ein Profil auf der Insel steuert. Ein Avatar kann ein Mensch oder ein Tier sein. Zum Start stehen Mädchen, Junge, Katze und Fuchs zur Auswahl.
-_Vermeiden: Spieler, Charakter._
+**Profile** (`profile`): A child who uses the app, with a name and an age. Profiles are stored only in the browser, and one device can hold several. There is no login and no password. The age is entered as "How old are you?" and stored as a birth year, so it grows on its own.
+_Avoid: user, account._
 
-**Stand**: Der Ort eines erwachsenen Tiers auf der Insel, an dem das Kind dessen Mini-Spiel spielt. Tier-Avatare sind dagegen immer Tierkinder.
+**Avatar** (`avatar`): The figure a profile controls on the island. An avatar can be a human or an animal. Animal avatars are always animal children. The first choices are girl, boy, cat and fox.
+_Avoid: player, character._
 
-**Stern**: Belohnung für eine geschaffte Runde eines Mini-Spiels. Was „geschafft“ heißt, legt das Mini-Spiel fest (beim Quiz: fehlerfrei). Sterne werden pro Profil, Avatar und Tier gezählt: Mit einem neuen Avatar beginnt das Kind bei 0.
+**Stand** (`stand`): The place of a grown-up animal on the island, where the child plays that animal's mini-game.
 
-**Stufe**: Der Schwierigkeitsgrad eines Profils bei einem Tier. Die Startstufe ergibt sich aus dem Alter. Nach einer geschafften Runde geht es eine Stufe hoch, nach einer nicht geschafften eine runter. Nach oben gibt es keine Grenze durch das Alter.
-_Vermeiden: Level, Schwierigkeit._
+**Mini-game** (`miniGame`): A short learning game that belongs to an animal on the island and matches its trait (for example the clever fox with maths or riddles). At the end it reports only "completed: yes/no" and the number of mistakes. What "completed" means is up to the mini-game.
+_Avoid: learning game, level._
 
-**Runde**: Ein Durchgang eines Mini-Spiels. Bei Quiz-Spielen hängt die Zahl der Aufgaben vom Alter ab: 4–5 Jahre: 5, 6–7 Jahre: 10, 8–10 Jahre: 15.
+**Round** (`round`): One play-through of a mini-game. In quiz mini-games the number of tasks depends on the age: 4–5 years: 5, 6–7 years: 10, 8–10 years: 15.
 
-**Medaille**: Bekommt ein Profil, sobald es bei einem Tier 5 Sterne gesammelt hat, z. B. die Fuchs-Medaille. Der Avatar trägt eine ausgewählte Medaille um den Hals, alle anderen liegen in der Sammlung.
+**Star** (`star`): The reward for a completed round (in a quiz: no mistakes). Stars are counted per profile, avatar and animal, so a new avatar starts at 0.
 
-**Sprache**: Deutsch oder Schwedisch. Die Sprache bestimmt alle Texte, die Sprachausgabe und die Inhalte sprachabhängiger Mini-Spiele (z. B. die Wörter bei der Eule). Das Kind wechselt sie über eine Flagge, aber nur auf der Insel, nicht während eines laufenden Mini-Spiels.
+**Medal** (`medal`): Earned at 5 stars with one animal, for example the fox medal. The avatar wears one chosen medal around its neck; the others are in the collection.
 
-**Mini-Spiel**: Ein kurzes Lernspiel, das zu einem Tier auf der Insel gehört und zu dessen Eigenschaft passt (z. B. der schlaue Fuchs mit Mathe oder Rätseln). Der Schwierigkeitsgrad richtet sich nach dem Alter im Profil.
-_Vermeiden: Lernspiel, Level._
+**Difficulty step** (`step`): How hard the tasks are for one profile with one animal. The starting step comes from the age. It goes up one after a completed round and down one after a failed round. The age sets no upper limit.
+_Avoid: level, difficulty._
+
+**Language** (`language`): German or Swedish. It decides all texts, the read-aloud voice and the content of language-dependent mini-games (such as the owl's words). Each profile remembers its language. The child switches it with a flag, but only on the island, not during a running mini-game.
