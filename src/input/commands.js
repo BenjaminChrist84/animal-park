@@ -3,6 +3,7 @@
 //
 //   direction  { x, z }  move in a direction (keyboard; later gamepad)
 //   select     { target } pick something: { kind: 'ground', point } or { kind: 'stand', id }
+//                         (a stand picked by its picture on a signpost also has `signpost`, its index)
 //   confirm               accept the current choice
 //   back                  leave or cancel
 //   release   { of }      the key or finger behind a `confirm` or `direction` was let go

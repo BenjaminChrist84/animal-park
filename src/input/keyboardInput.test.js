@@ -9,7 +9,8 @@ function setup() {
   const event = (code, { target = { tagName: 'BODY' }, ...extra } = {}) => ({ code, target, repeat: false, preventDefault() {}, ...extra });
   const press = (code, options) => listeners.keydown(event(code, options));
   const lift = (code, options) => listeners.keyup(event(code, options));
-  return { emitted, press, lift };
+  const blur = () => listeners.blur();
+  return { emitted, press, lift, blur };
 }
 
 describe('attachKeyboardInput', () => {
@@ -56,5 +57,16 @@ describe('attachKeyboardInput', () => {
     press('Escape');
     lift('Escape');
     expect(emitted).toEqual([{ type: 'back' }]);
+  });
+
+  it('releases held keys when the window loses focus', () => {
+    const { emitted, press, blur } = setup();
+    press('ArrowLeft');
+    blur();
+    blur();
+    expect(emitted).toEqual([
+      { type: 'direction', x: -1, z: 0 },
+      { type: 'release', of: 'direction', x: -1, z: 0 },
+    ]);
   });
 });

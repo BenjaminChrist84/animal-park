@@ -39,6 +39,12 @@ export function attachKeyboardInput(target, { emit }) {
     }
   });
 
+  // Keys let go while the window had no focus never send keyup: release them all.
+  target.addEventListener('blur', () => {
+    for (const pressed of held.values()) emit({ type: COMMANDS.RELEASE, ...pressed });
+    held.clear();
+  });
+
   target.addEventListener('keyup', (event) => {
     const pressed = held.get(event.code);
     if (!pressed) return;

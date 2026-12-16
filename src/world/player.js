@@ -39,10 +39,6 @@ export function createPlayer(scene) {
       if (medal) model.object.add(medal);
     },
 
-    walkTo(point, arrival = null) {
-      this.walkRoute([point], arrival);
-    },
-
     // Walks through `points` ({ x, z }) one after the other, without stopping in between.
     walkRoute(points, arrival = null) {
       route = points.map((point) => new THREE.Vector3(point.x, 0, point.z));

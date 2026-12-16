@@ -5,16 +5,7 @@
 import * as THREE from 'three';
 import { mergeByMaterial } from './merge.js';
 import { bunting, picture } from './standDecor.js';
-import {
-  ARCH_DISTANCE,
-  FOUNTAIN_RADIUS,
-  JETTY_ANGLE,
-  LOOP_RADIUS,
-  PATH_WIDTH,
-  PLAZA_RADIUS,
-  SPOKE_ANGLES,
-  compass,
-} from './parkLayout.js';
+import { FOUNTAIN_RADIUS, LOOP_RADIUS, PATH_WIDTH, PLAZA_RADIUS, compass } from './parkLayout.js';
 
 const PATH_COLOR = 0xecd9ae;
 const PATH_EDGE = 0xcdb488;
@@ -44,15 +35,6 @@ const rod = (radius, length, color, at) => mesh(new THREE.CylinderGeometry(radiu
 function flat(geometry, color, x, y, z) {
   geometry.rotateX(-Math.PI / 2);
   return mesh(geometry, color, [x, y, z], false);
-}
-
-// Places `object` at compass `angle` and `distance`, its front (+z) facing the plaza.
-function placeFacingPlaza(object, angle, distance, sideways = 0) {
-  const { x, z } = compass(angle, distance);
-  const side = compass(angle + 90, sideways);
-  object.position.set(x + side.x, 0, z + side.z);
-  object.rotation.y = Math.atan2(-x, -z);
-  return object;
 }
 
 // --- Paths --------------------------------------------------------------------
@@ -139,30 +121,59 @@ function arrowBoard(side, length, height) {
   return geometry;
 }
 
-// A signpost at the fork of a spoke and the round path. Seen from the plaza,
-// the left arrow shows the next two stands to the left, the right arrow the
-// next two to the right. The pictures are on both sides.
-function signpost(angle, stands) {
+// Invisible boxes over the pictures on the signposts: tapping one walks the
+// avatar to that stand. They are generous, for small fingers, and never drawn.
+const SIGN_HIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+const hitMaterial = new THREE.MeshBasicMaterial();
+const SIGN_HIT_HEIGHT = 0.9;
+const SIGN_HIT_DEPTH = 0.6;
+const SIGN_HIT_LENGTH = 1.45;
+const SIGN_HIT_SPLIT = 0.5;
+
+// A signpost at the fork of a spoke and the round path (see placeFurniture).
+// Returns the post, which never moves, the arrow boards with their pictures,
+// which wiggle when tapped, and the tap targets over the pictures.
+function signpost({ boards }, index) {
   const post = new THREE.Group();
   post.add(rod(0.07, 2.2, WOOD_DARK, [0, 1.1, 0]));
   post.add(mesh(new THREE.ConeGeometry(0.12, 0.16, 6), 0xe2362b, [0, 2.28, 0]));
-  const byAngle = (offset) => {
-    const wanted = (angle + offset + 360) % 360;
-    return stands.find((stand) => Math.abs(stand.angle - wanted) < 1);
-  };
-  for (const [side, y, offsets] of [[-1, 1.8, [-22.5, -67.5]], [1, 1.4, [22.5, 67.5]]]) {
-    const board = mesh(arrowBoard(side, 1.25, 0.4), WOOD, [side * 0.06, y, 0]);
-    post.add(board);
-    offsets.forEach((offset, i) => {
-      const stand = byAngle(offset);
-      if (!stand) return;
+
+  const arrows = new THREE.Group();
+  const targets = [];
+  for (const { side, y, standIds } of boards) {
+    arrows.add(mesh(arrowBoard(side, 1.25, 0.4), WOOD, [side * 0.06, y, 0]));
+    standIds.forEach((id, i) => {
+      // The pictures are on both sides.
       const x = side * (0.3 + i * 0.4);
-      post.add(picture(`icon-${stand.id}`, 0.32, 0.32, [x, y, 0.035]));
-      post.add(picture(`icon-${stand.id}`, 0.32, 0.32, [x, y, -0.035], Math.PI));
+      arrows.add(picture(`icon-${id}`, 0.32, 0.32, [x, y, 0.035]));
+      arrows.add(picture(`icon-${id}`, 0.32, 0.32, [x, y, -0.035], Math.PI));
+
+      // The first picture's box reaches from the post, the last one's to the arrow's tip.
+      const from = i === 0 ? 0 : SIGN_HIT_SPLIT;
+      const to = i === standIds.length - 1 ? SIGN_HIT_LENGTH : SIGN_HIT_SPLIT;
+      const target = new THREE.Mesh(SIGN_HIT_BOX, hitMaterial);
+      target.scale.set(to - from, SIGN_HIT_HEIGHT, SIGN_HIT_DEPTH);
+      target.position.set((side * (from + to)) / 2, y, 0);
+      target.visible = false;
+      target.userData.standId = id;
+      target.userData.signpost = index;
+      targets.push(target);
     });
   }
-  return post;
+  return { post, arrows, targets };
 }
+
+// Places `object` at a spot from placeFurniture.
+function place(object, { x, z, rotationY }) {
+  object.position.set(x, 0, z);
+  object.rotation.y = rotationY;
+  return object;
+}
+
+// How a tapped signpost wiggles: a short, fading turn to and fro.
+const WIGGLE_TIME = 0.7;
+const WIGGLE_ANGLE = 0.12;
+const WIGGLE_SPEED = 26;
 
 function bench() {
   const seat = new THREE.Group();
@@ -212,34 +223,42 @@ function welcomeArch() {
   return arch;
 }
 
-// Builds the park parts. `stands` come from placeStands, `graph` from createPathGraph.
-// Returns the objects for the scene, spots to keep free of trees, and an update for the bunting.
-export function createPark({ graph, stands, random }) {
+// Builds the park parts. `stands` come from placeStands, `graph` from
+// createPathGraph and `furniture` from placeFurniture. Returns the objects for
+// the scene, the tap targets on the signposts and an update for everything
+// that moves.
+export function createPark({ graph, furniture, random }) {
   const root = new THREE.Group();
-  const keepClear = [{ x: 0, z: 0, radius: PLAZA_RADIUS + 0.8 }];
+  const objects = [];
 
   addPaths(root, graph);
   const water = addFountain(root);
 
-  for (const angle of SPOKE_ANGLES) {
-    // Beyond the fork, so it is seen ahead when walking out from the plaza.
-    const post = placeFacingPlaza(signpost(angle, stands), angle, LOOP_RADIUS + 1.25, 1.9);
-    root.add(post);
-    keepClear.push({ x: post.position.x, z: post.position.z, radius: 1.4 });
-  }
-  for (const angle of [45, 135, 225, 315]) {
-    // Benches at the edge of the plaza, looking at the fountain.
-    root.add(placeFacingPlaza(bench(), angle, PLAZA_RADIUS + 0.55));
-    const bed = placeFacingPlaza(flowerBed(random), angle, 6.6);
-    root.add(bed);
-    keepClear.push({ x: bed.position.x, z: bed.position.z, radius: 1.8 });
-  }
+  // The boards of each signpost are their own small meshes, so they can
+  // wiggle; the posts are merged with the rest.
+  const signTargets = [];
+  const swings = furniture.signposts.map((spot, index) => {
+    const { post, arrows, targets } = signpost(spot, index);
+    root.add(place(post, spot));
+    const swing = place(new THREE.Group(), spot);
+    for (const part of mergeByMaterial(arrows)) swing.add(part);
+    const holder = place(new THREE.Group(), spot);
+    holder.add(...targets);
+    signTargets.push(...targets);
+    objects.push(swing, holder);
+    return { swing, rotationY: spot.rotationY, since: -Infinity };
+  });
 
-  const arch = placeFacingPlaza(welcomeArch(), JETTY_ANGLE, ARCH_DISTANCE);
-  root.add(arch);
-  keepClear.push({ x: arch.position.x, z: arch.position.z, radius: 2.4 });
+  for (const spot of furniture.benches) root.add(place(bench(), spot));
+  for (const spot of furniture.flowerBeds) root.add(place(flowerBed(random), spot));
 
-  const objects = mergeByMaterial(root);
+  // The arch stays apart from the merged meshes: it turns see-through like the
+  // trees when it stands between the camera and the avatar on the jetty.
+  const arch = place(welcomeArch(), furniture.arch);
+  const archModel = new THREE.Group();
+  for (const part of mergeByMaterial(arch)) archModel.add(part);
+
+  objects.unshift(...mergeByMaterial(root));
   objects.push(water);
 
   // A string of pennants under the arch's beam; it sways in the wind.
@@ -250,11 +269,24 @@ export function createPark({ graph, stands, random }) {
   holder.add(pennants.object);
   objects.push(holder);
 
+  let now = 0;
   return {
     objects,
-    keepClear,
+    signTargets,
+    arch: { model: archModel, position: arch.position.clone(), rotationY: arch.rotation.y },
+    // Lets signpost `index` wiggle, as an answer to a tap.
+    wiggleSign(index) {
+      if (swings[index]) swings[index].since = now;
+    },
     update(time) {
+      now = time;
       pennants.update(time);
+      for (const sign of swings) {
+        const age = time - sign.since;
+        if (age > WIGGLE_TIME + 0.1) continue;
+        const fade = Math.max(0, 1 - age / WIGGLE_TIME);
+        sign.swing.rotation.y = sign.rotationY + Math.sin(age * WIGGLE_SPEED) * WIGGLE_ANGLE * fade;
+      }
     },
   };
 }

@@ -7,7 +7,7 @@ import { createClock } from './daylight.js';
 import { createDayNight } from './daynight.js';
 import { nextHeading, screenToGround } from './cameraRig.js';
 import { planRoute } from './pathfinding.js';
-import { START_HEADING, START_POSITION } from './parkLayout.js';
+import { BEACH_RADIUS, START_HEADING, START_POSITION } from './parkLayout.js';
 import { nextOrbitAngle, orbitPose } from './showcase.js';
 
 // The camera stays behind and above the avatar, on the side of its heading.
@@ -19,11 +19,16 @@ const LOOK_AHEAD = 5;
 const LOOK_HEIGHT = 0.5;
 // How far the avatar walks for one press of a direction key.
 const STEP_LENGTH = 3;
+// The pictures on the signposts are small from afar: a tap this close to one
+// (in CSS pixels) still counts.
+const SIGN_TAP_SLACK = [10, 20];
 
-// Finds the stand an object belongs to, also for meshes deep inside a loaded model.
-function standIdOf(object) {
+// Finds the stand an object belongs to, also for meshes deep inside a loaded
+// model. A picture on a signpost belongs to the stand it shows.
+function standTargetOf(object) {
   for (let current = object; current; current = current.parent) {
-    if (current.userData.standId) return current.userData.standId;
+    const { standId, signpost } = current.userData;
+    if (standId) return signpost === undefined ? { kind: 'stand', id: standId } : { kind: 'stand', id: standId, signpost };
   }
   return null;
 }
@@ -86,7 +91,12 @@ export function createWorld(canvas) {
   player.root.rotation.y = START_HEADING;
 
   const raycaster = new THREE.Raycaster();
-  const standObjects = island.stands.map((s) => s.object);
+  // Stands and the pictures on the signposts can be tapped; everything else is ground.
+  const tapTargets = [...island.stands.map((s) => s.object), ...island.signTargets];
+  const nearby = new THREE.Vector2();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const groundPoint = new THREE.Vector3();
+  const obstacles = island.obstacles;
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
@@ -146,10 +156,19 @@ export function createWorld(canvas) {
   }
   renderer.setAnimationLoop(frame);
 
-  const clampToIsland = (point) => {
-    if (point.length() > island.walkRadius) point.setLength(island.walkRadius);
-    return point;
-  };
+  // A signpost picture close to the tap, or null.
+  function pickSignNear(ndc) {
+    for (const slack of SIGN_TAP_SLACK) {
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        nearby.set(ndc.x + (Math.cos(angle) * slack * 2) / canvas.clientWidth, ndc.y + (Math.sin(angle) * slack * 2) / canvas.clientHeight);
+        raycaster.setFromCamera(nearby, camera);
+        const hit = raycaster.intersectObjects(island.signTargets, false)[0];
+        if (hit) return standTargetOf(hit.object);
+      }
+    }
+    return null;
+  }
 
   const api = {
     player,
@@ -182,34 +201,52 @@ export function createWorld(canvas) {
     // Walks the avatar along the paths to stand `id`, turns it to the counter and calls `onArrive`.
     walkToStand(id, onArrive) {
       const stand = this.getStand(id);
-      const route = planRoute(island.graph, player.root.position, island.graph.standNodes[id]);
+      const from = player.root.position;
+      // Along the paths; only the way onto them may have to go round a tree.
+      const route = obstacles.avoid(from, planRoute(island.graph, from, island.graph.standNodes[id]));
       player.walkRoute(route, () => {
         player.faceTowards(stand.lookAt);
         onArrive?.();
       });
     },
 
-    // Walks straight to a point on the ground.
-    walkToPoint(point) {
-      player.walkTo(point);
+    // Lets the signpost wiggle whose picture was tapped.
+    wiggleSign(index) {
+      island.wiggleSign(index);
     },
 
-    // A `direction` command ({ x, z } on the screen): a few steps that way, as seen by the camera.
-    walkInDirection(direction) {
+    // Walks to a point on the ground, round trees, stands and the like. If
+    // the point is inside one of them, the avatar stops next to it.
+    walkToPoint(point) {
+      const route = obstacles.findRoute(player.root.position, point);
+      if (route?.length) player.walkRoute(route);
+    },
+
+    // A `direction` command ({ x, z } on the screen): a few steps that way, as
+    // seen by the camera, sliding along whatever is in the way.
+    // `arrival` runs when the steps are done; it does not run when the way is blocked.
+    walkInDirection(direction, arrival = null) {
       const ground = screenToGround(direction, heading);
-      const point = new THREE.Vector3(ground.x, 0, ground.z).setLength(STEP_LENGTH).add(player.root.position);
-      player.walkTo(clampToIsland(point.setY(0)));
+      const from = player.root.position;
+      const route = obstacles.slide(from, ground, STEP_LENGTH);
+      if (route.length) player.walkRoute(route, arrival);
+      else player.faceTowards({ x: from.x + ground.x, z: from.z + ground.z });
     },
 
     // Screen position (-1..1) to a select target, or null if nothing walkable was hit.
     pick(ndc) {
       raycaster.setFromCamera(ndc, camera);
-      const standHit = raycaster.intersectObjects(standObjects, true)[0];
-      if (standHit) return { kind: 'stand', id: standIdOf(standHit.object) };
+      const hit = raycaster.intersectObjects(tapTargets, true)[0];
+      if (hit) return standTargetOf(hit.object);
+      const sign = pickSignNear(ndc);
+      if (sign) return sign;
+      raycaster.setFromCamera(ndc, camera);
 
-      const groundHit = raycaster.intersectObject(island.ground)[0];
-      if (!groundHit) return null;
-      return { kind: 'ground', point: clampToIsland(groundHit.point.setY(0)) };
+      // The grass, the beach and the jetty: all at about the same height.
+      if (!raycaster.ray.intersectPlane(groundPlane, groundPoint)) return null;
+      const point = { x: groundPoint.x, z: groundPoint.z };
+      if (Math.hypot(point.x, point.z) > BEACH_RADIUS && !obstacles.inArea(point)) return null;
+      return { kind: 'ground', point };
     },
 
     resetPlayer() {

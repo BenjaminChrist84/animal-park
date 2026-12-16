@@ -267,14 +267,33 @@ function closeStand() {
   show(dialogRoot, null);
 }
 
+// Direction keys held down right now, newest last: the avatar keeps walking
+// while one is held, in the direction of the newest.
+let heldDirections = [];
+
+function walkWhileHeld() {
+  const direction = heldDirections.at(-1);
+  if (!direction || !activeProfile || activeGame) return;
+  world.walkInDirection(direction, walkWhileHeld);
+}
+
 commands.subscribe((command) => {
+  if (command.type === COMMANDS.DIRECTION) heldDirections.push({ x: command.x, z: command.z });
+  if (command.type === COMMANDS.RELEASE && command.of === COMMANDS.DIRECTION) {
+    heldDirections = heldDirections.filter((held) => held.x !== command.x || held.z !== command.z);
+  }
   // A running mini-game handles commands itself.
-  if (!activeProfile || activeGame) return;
+  if (!activeProfile || activeGame) {
+    heldDirections = [];
+    return;
+  }
 
   if (command.type === COMMANDS.SELECT) {
     closeStand();
     const { target } = command;
     if (target.kind === 'stand') {
+      // A tapped picture on a signpost wiggles and leads to its stand.
+      if (target.signpost !== undefined) world.wiggleSign(target.signpost);
       // The avatar walks along the park's paths to the stand.
       world.walkToStand(target.id, () => openStand(target.id));
     } else {
@@ -282,7 +301,7 @@ commands.subscribe((command) => {
     }
   } else if (command.type === COMMANDS.DIRECTION) {
     closeStand();
-    world.walkInDirection(command);
+    walkWhileHeld();
   } else if (command.type === COMMANDS.BACK) {
     closeStand();
   }
