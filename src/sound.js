@@ -1,11 +1,13 @@
 // Short sound effects made with the Web Audio API, so no audio files are needed.
-// Muting is stored per device, not per profile.
+// Muting is stored per device, not per profile. The background music
+// (src/music/) shares this AudioContext and this mute switch.
 
 const MUTED_KEY = 'animal-park/muted';
 
 export function createSound(storage = globalThis.localStorage) {
   let context = null;
   let muted = storage.getItem(MUTED_KEY) === 'true';
+  const listeners = new Set();
 
   function audio() {
     const AudioContext = window.AudioContext ?? window.webkitAudioContext;
@@ -41,8 +43,15 @@ export function createSound(storage = globalThis.localStorage) {
     toggleMuted() {
       muted = !muted;
       storage.setItem(MUTED_KEY, String(muted));
+      for (const listener of listeners) listener(muted);
       return muted;
     },
+    onMutedChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    // The shared AudioContext, created on first use; null without Web Audio.
+    context: audio,
     // Call from a user gesture once, so browsers allow audio later.
     unlock() {
       if (!muted) audio();

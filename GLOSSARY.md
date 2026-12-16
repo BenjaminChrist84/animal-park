@@ -18,6 +18,9 @@ _Avoid: learning game, level._
 **Variant** (`variant`): One way a mini-game is played, for example the chameleon's hiding, finding and painting. The difficulty step decides which variants are open. The chameleon, the bee and the rooster pick one variant at random for each round; the fox and the owl mix their kinds of tasks within a round.
 _Avoid: mode, type._
 
+**Course** (`course`): One of the five fixed runs in the rabbit's jump-and-run, called "Parcours" in German. Courses open one after the other; each gives a star at most once, and all five give the rabbit medal. The difficulty step changes the traps, holes, speed and timer of a course, not its layout.
+_Avoid: level (that means the difficulty step), track._
+
 **Star** (`star`): The reward for a completed round (in a quiz: no mistakes). Stars are counted per profile, avatar and animal, so a new avatar starts at 0.
 
 **Medal** (`medal`): Earned at 5 stars with one animal, for example the fox medal. The avatar wears one chosen medal around its neck; the others are in the collection.

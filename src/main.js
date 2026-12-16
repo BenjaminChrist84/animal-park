@@ -3,6 +3,7 @@ import { createStore } from './storage/store.js';
 import { detectLanguage, translate } from './i18n/index.js';
 import { createSpeech } from './speech.js';
 import { createSound } from './sound.js';
+import { createMusic } from './music/music.js';
 import { COMMANDS, createCommandBus } from './input/commands.js';
 import { attachPointerInput } from './input/pointerInput.js';
 import { attachKeyboardInput } from './input/keyboardInput.js';
@@ -22,6 +23,7 @@ const speech = createSpeech();
 const sound = createSound();
 const commands = createCommandBus();
 const world = createWorld(canvas);
+const music = createMusic({ sound, isSpeaking: () => speech.speaking, isNight: () => world.isNight() });
 
 let language = detectLanguage(navigator.language);
 let activeProfile = null;
@@ -29,6 +31,11 @@ let openStandId = null;
 let activeGame = null;
 
 const t = (key, params) => translate(language, key, params);
+
+// The music plays on the island only, not in the menus or during a mini-game.
+function updateMusic() {
+  music.setActive(Boolean(activeProfile) && !activeGame);
+}
 
 function setLanguage(next) {
   language = next;
@@ -45,6 +52,7 @@ function show(root, node) {
 
 function showProfileList() {
   activeProfile = null;
+  updateMusic();
   closeStand();
   show(hudRoot, null);
 
@@ -137,6 +145,7 @@ function enterIsland(profile) {
   world.player.setMedal(store.getWornMedal(profile.id));
   world.resetPlayer();
   showHud();
+  updateMusic();
 }
 
 function showHud() {
@@ -183,6 +192,7 @@ function startGame(animal) {
   closeStand();
   const game = MINI_GAMES[animal];
   world.setPaused(true);
+  music.setActive(false);
   activeGame = game.start({
     game,
     animal,
@@ -201,6 +211,7 @@ function startGame(animal) {
       activeGame = null;
       show(gameRoot, null);
       showHud();
+      updateMusic();
     },
   });
   showHud();
@@ -235,14 +246,15 @@ commands.subscribe((command) => {
 
 attachPointerInput(canvas, { pick: world.pick, emit: commands.emit });
 attachKeyboardInput(window, { emit: commands.emit });
-window.addEventListener(
-  'pointerdown',
-  () => {
-    speech.unlock();
-    sound.unlock();
-  },
-  { once: true },
-);
+// Browsers allow speech and audio only after a first tap or key press.
+function unlockAudio() {
+  speech.unlock();
+  sound.unlock();
+  music.unlock();
+}
+window.addEventListener('pointerdown', unlockAudio, { once: true });
+window.addEventListener('keydown', unlockAudio, { once: true });
+document.addEventListener('visibilitychange', () => music.setVisible(!document.hidden));
 
 setLanguage(language);
 showProfileList();

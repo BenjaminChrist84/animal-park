@@ -12,7 +12,7 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - A low-poly island with two stands (fox and owl); tap or click to walk
 - Fox mini-game: maths in 10 difficulty steps, from counting to division. Rounds have 5, 10 or 15 tasks depending on age; a round without mistakes earns a star, and 5 stars earn the fox medal, which the avatar wears
 - The difficulty step goes up after a perfect round and down after a round with mistakes
-- Short sound effects with a mute button
+- Short sound effects and calm island music (softer at night), both generated in code, with one mute button
 - The owl's mini-game is not built yet
 
 ## Getting started
@@ -42,6 +42,7 @@ src/
   ui/              HTML overlays
   speech.js        read-aloud via the Web Speech API
   sound.js         sound effects via the Web Audio API
+  music/           island background music: score, look-ahead scheduler, synthesized instruments
 ```
 
 ## Docs

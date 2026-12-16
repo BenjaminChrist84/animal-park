@@ -3,7 +3,7 @@ import { SPEECH_LOCALES } from './i18n/index.js';
 
 export function createSpeech(win = window) {
   const synth = win.speechSynthesis;
-  if (!synth) return { unlock() {}, speak() {}, stop() {} };
+  if (!synth) return { unlock() {}, speak() {}, stop() {}, speaking: false };
 
   let unlocked = false;
 
@@ -36,6 +36,11 @@ export function createSpeech(win = window) {
 
     stop() {
       synth.cancel();
+    },
+
+    // True while a text is being read aloud, e.g. to make the music quieter.
+    get speaking() {
+      return synth.speaking;
     },
   };
 }

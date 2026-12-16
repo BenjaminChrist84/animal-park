@@ -95,6 +95,11 @@ export function createWorld(canvas) {
       renderer.setAnimationLoop(paused ? null : frame);
     },
 
+    // Evening and night, when the lamps are on (for the softer night music).
+    isNight() {
+      return dayNight.state.lightsOn > 0.5;
+    },
+
     getStand(id) {
       return island.stands.find((s) => s.id === id);
     },
