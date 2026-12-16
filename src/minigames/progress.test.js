@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { createStore, MEDAL_STARS } from '../storage/store.js';
+import { applyRoundResult, encouragementKey } from './progress.js';
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  };
+}
+
+function setup() {
+  const store = createStore(memoryStorage());
+  const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+  const play = (completed, extra = {}) =>
+    applyRoundResult(store, {
+      profileId: id,
+      animal: 'fox',
+      result: { completed, mistakes: completed ? 0 : 2, total: 10 },
+      startStep: 3,
+      maxStep: 10,
+      ...extra,
+    });
+  return { store, id, play };
+}
+
+describe('applyRoundResult', () => {
+  it('starts from the start step and goes up with a star after a completed round', () => {
+    const { store, id, play } = setup();
+    expect(play(true)).toEqual({ starEarned: true, stars: 1, medalEarned: false, previousStep: 3, step: 4 });
+    expect(store.getStep(id, 'fox')).toBe(4);
+  });
+
+  it('goes down without a star after a failed round', () => {
+    const { store, id, play } = setup();
+    play(true);
+    expect(play(false)).toEqual({ starEarned: false, stars: 1, medalEarned: false, previousStep: 4, step: 3 });
+    expect(store.getStars(id, 'fox')).toBe(1);
+  });
+
+  it('keeps the step within the limits', () => {
+    const { play } = setup();
+    expect(play(true, { startStep: 10 }).step).toBe(10);
+    expect(play(false, { startStep: 1, minStep: 1 }).step).toBe(9);
+
+    const other = setup();
+    expect(other.play(false, { startStep: 1 }).step).toBe(1);
+  });
+
+  it(`earns the medal exactly once, at ${MEDAL_STARS} stars`, () => {
+    const { play } = setup();
+    const medals = Array.from({ length: MEDAL_STARS + 2 }, () => play(true).medalEarned);
+    expect(medals.filter(Boolean)).toHaveLength(1);
+    expect(medals[MEDAL_STARS - 1]).toBe(true);
+  });
+
+  it('counts stars per avatar but keeps the step', () => {
+    const { store, id, play } = setup();
+    play(true);
+    store.updateProfile(id, { avatar: 'girl' });
+
+    expect(play(true)).toMatchObject({ stars: 1, previousStep: 4, step: 5 });
+  });
+});
+
+describe('encouragementKey', () => {
+  it.each([
+    [0, 10, 'result.perfect'],
+    [1, 10, 'result.almost'],
+    [3, 10, 'result.good'],
+    [4, 10, 'result.keepGoing'],
+    [2, 5, 'result.keepGoing'],
+  ])('%i of %i mistakes gives %s', (mistakes, total, key) => {
+    expect(encouragementKey({ completed: mistakes === 0, mistakes, total })).toBe(key);
+  });
+});

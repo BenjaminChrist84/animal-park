@@ -10,7 +10,10 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - Deleting a profile is guarded by a parent gate (a multiplication task)
 - German and Swedish, switchable with a flag while on the island; texts are read aloud
 - A low-poly island with two stands (fox and owl); tap or click to walk
-- Mini-games are not built yet: the animals greet the child and say the game is coming soon
+- Fox mini-game: maths in 10 difficulty steps, from counting to division. Rounds have 5, 10 or 15 tasks depending on age; a round without mistakes earns a star, and 5 stars earn the fox medal, which the avatar wears
+- The difficulty step goes up after a perfect round and down after a round with mistakes
+- Short sound effects with a mute button
+- The owl's mini-game is not built yet
 
 ## Getting started
 
@@ -35,8 +38,10 @@ src/
   i18n/            child-facing texts (de.json, sv.json)
   input/           input layer: devices -> generic commands
   world/           Three.js scene, island, stands, models, player
+  minigames/       mini-games: fox maths, quiz rounds, stars and steps
   ui/              HTML overlays
   speech.js        read-aloud via the Web Speech API
+  sound.js         sound effects via the Web Audio API
 ```
 
 ## Docs

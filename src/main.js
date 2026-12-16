@@ -2,25 +2,31 @@ import './style.css';
 import { createStore } from './storage/store.js';
 import { detectLanguage, translate } from './i18n/index.js';
 import { createSpeech } from './speech.js';
+import { createSound } from './sound.js';
 import { COMMANDS, createCommandBus } from './input/commands.js';
 import { attachPointerInput } from './input/pointerInput.js';
 import { createWorld } from './world/world.js';
 import { renderProfileList, renderProfileForm, renderParentGate } from './ui/screens.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
+import { MINI_GAMES } from './minigames/registry.js';
+import { startQuizGame } from './minigames/quizGame.js';
 
 const canvas = document.getElementById('scene');
 const overlayRoot = document.getElementById('overlay');
 const hudRoot = document.getElementById('hud');
 const dialogRoot = document.getElementById('dialog');
+const gameRoot = document.getElementById('game');
 
 const store = createStore();
 const speech = createSpeech();
+const sound = createSound();
 const commands = createCommandBus();
 const world = createWorld(canvas);
 
 let language = detectLanguage(navigator.language);
 let activeProfile = null;
 let openStandId = null;
+let activeGame = null;
 
 const t = (key, params) => translate(language, key, params);
 
@@ -101,6 +107,7 @@ function enterIsland(profile) {
   setLanguage(profile.language);
   show(overlayRoot, null);
   world.player.setAvatar(profile.avatar);
+  world.player.setMedal(store.getWornMedal(profile.id));
   world.resetPlayer();
   showHud();
 }
@@ -111,6 +118,12 @@ function showHud() {
     renderHud({
       profile: activeProfile,
       t,
+      inGame: Boolean(activeGame),
+      muted: sound.muted,
+      onToggleSound: () => {
+        sound.toggleMuted();
+        showHud();
+      },
       onSwitchProfile: showProfileList,
       // Switching the language is allowed on the island, not during a mini-game.
       onLanguage: (next) => {
@@ -132,11 +145,35 @@ function openStand(id, text = t(`stand.${id}.greeting`, { name: activeProfile.na
       text,
       t,
       onRepeat: () => speech.speak(text, language),
-      onPlay: () => openStand(id, t('stand.comingSoon')),
+      onPlay: () => (MINI_GAMES[id] ? startGame(id) : openStand(id, t('stand.comingSoon'))),
       onBye: closeStand,
     }),
   );
   speech.speak(text, language);
+}
+
+function startGame(animal) {
+  closeStand();
+  activeGame = startQuizGame({
+    game: MINI_GAMES[animal],
+    animal,
+    profile: activeProfile,
+    age: store.ageOf(activeProfile),
+    store,
+    t,
+    language,
+    speech,
+    sound,
+    commands,
+    show: (node) => show(gameRoot, node),
+    onMedal: (medal) => world.player.setMedal(medal),
+    onExit: () => {
+      activeGame = null;
+      show(gameRoot, null);
+      showHud();
+    },
+  });
+  showHud();
 }
 
 function closeStand() {
@@ -146,7 +183,8 @@ function closeStand() {
 }
 
 commands.subscribe((command) => {
-  if (!activeProfile) return;
+  // A running mini-game handles commands itself.
+  if (!activeProfile || activeGame) return;
 
   if (command.type === COMMANDS.SELECT) {
     closeStand();
@@ -166,7 +204,14 @@ commands.subscribe((command) => {
 });
 
 attachPointerInput(canvas, { pick: world.pick, emit: commands.emit });
-window.addEventListener('pointerdown', () => speech.unlock(), { once: true });
+window.addEventListener(
+  'pointerdown',
+  () => {
+    speech.unlock();
+    sound.unlock();
+  },
+  { once: true },
+);
 
 setLanguage(language);
 showProfileList();

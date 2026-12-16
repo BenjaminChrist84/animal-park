@@ -66,6 +66,7 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
         language,
         steps: {}, // animal -> difficulty step
         stars: {}, // avatar -> animal -> stars
+        wornMedals: {}, // avatar -> animal whose medal the avatar wears
       };
       state.profiles.push(profile);
       save();
@@ -105,6 +106,18 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
 
     hasMedal(id, animal) {
       return this.getStars(id, animal) >= MEDAL_STARS;
+    },
+
+    // Medals belong to the avatar, like stars, so each avatar wears its own.
+    getWornMedal(id) {
+      const profile = find(id);
+      return profile.wornMedals?.[profile.avatar] ?? null;
+    },
+
+    setWornMedal(id, animal) {
+      const profile = find(id);
+      (profile.wornMedals ??= {})[profile.avatar] = animal;
+      save();
     },
 
     getStep(id, animal) {

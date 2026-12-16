@@ -1,0 +1,55 @@
+// Short sound effects made with the Web Audio API, so no audio files are needed.
+// Muting is stored per device, not per profile.
+
+const MUTED_KEY = 'animal-park/muted';
+
+export function createSound(storage = globalThis.localStorage) {
+  let context = null;
+  let muted = storage.getItem(MUTED_KEY) === 'true';
+
+  function audio() {
+    const AudioContext = window.AudioContext ?? window.webkitAudioContext;
+    if (!AudioContext) return null;
+    context ??= new AudioContext();
+    if (context.state === 'suspended') context.resume();
+    return context;
+  }
+
+  // Plays a sequence of notes: [frequency in Hz, start in s, duration in s].
+  function play(notes, type = 'sine', volume = 0.2) {
+    if (muted) return;
+    const ctx = audio();
+    if (!ctx) return;
+    for (const [frequency, start, duration] of notes) {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = frequency;
+      const at = ctx.currentTime + start;
+      gain.gain.setValueAtTime(volume, at);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
+      oscillator.connect(gain).connect(ctx.destination);
+      oscillator.start(at);
+      oscillator.stop(at + duration);
+    }
+  }
+
+  return {
+    get muted() {
+      return muted;
+    },
+    toggleMuted() {
+      muted = !muted;
+      storage.setItem(MUTED_KEY, String(muted));
+      return muted;
+    },
+    // Call from a user gesture once, so browsers allow audio later.
+    unlock() {
+      if (!muted) audio();
+    },
+    correct: () => play([[660, 0, 0.12], [880, 0.1, 0.2]]),
+    wrong: () => play([[330, 0, 0.18], [262, 0.15, 0.25]], 'triangle', 0.15),
+    star: () => play([[523, 0, 0.15], [659, 0.12, 0.15], [784, 0.24, 0.15], [1047, 0.36, 0.35]]),
+    medal: () => play([[523, 0, 0.2], [659, 0.15, 0.2], [784, 0.3, 0.2], [1047, 0.45, 0.2], [784, 0.6, 0.15], [1047, 0.75, 0.5]]),
+  };
+}

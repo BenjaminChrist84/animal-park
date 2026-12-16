@@ -124,6 +124,32 @@ function scaled(object, factor) {
   return object;
 }
 
+// Where a medal hangs on each avatar (in the avatar's own coordinates).
+const MEDAL_SPOTS = {
+  girl: { position: [0, 0.78, 0.27], scale: 1.3 },
+  boy: { position: [0, 0.78, 0.27], scale: 1.3 },
+  cat: { position: [0, 0.42, 0.52], scale: 1.2 },
+  fox: { position: [0, 0.42, 0.52], scale: 1.2 },
+};
+
+const MEDAL_COLORS = { fox: 0xe8742a, owl: 0x8a5a3b };
+
+export function createMedal(animal, avatarKind) {
+  const medal = new THREE.Group();
+  const ribbon = part(new THREE.TorusGeometry(0.17, 0.025, 6, 16, Math.PI), 0xd64545, [0, 0.12, -0.04]);
+  ribbon.rotation.set(-0.5, 0, Math.PI);
+  const disc = part(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16), 0xf5c518);
+  disc.rotation.x = Math.PI / 2;
+  const centre = part(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 12), MEDAL_COLORS[animal] ?? 0xffffff, [0, 0, 0.003]);
+  centre.rotation.x = Math.PI / 2;
+  medal.add(ribbon, disc, centre);
+
+  const spot = MEDAL_SPOTS[avatarKind];
+  medal.position.set(...spot.position);
+  medal.scale.setScalar(spot.scale);
+  return medal;
+}
+
 export function createAvatarModel(kind) {
   const build = AVATAR_BUILDERS[kind];
   if (!build) throw new Error(`Unknown avatar: ${kind}`);

@@ -2,14 +2,26 @@
 import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
 
-export function renderHud({ profile, t, onSwitchProfile, onLanguage }) {
+// During a mini-game only the sound button is shown: the language may not change then.
+export function renderHud({ profile, t, inGame, muted, onSwitchProfile, onLanguage, onToggleSound }) {
+  const soundButton = el('button', {
+    className: 'hud-sound',
+    text: muted ? '🔇' : '🔊',
+    attrs: { type: 'button', 'aria-label': t('hud.sound'), 'aria-pressed': String(!muted) },
+    onClick: onToggleSound,
+  });
+  if (inGame) return el('div', { className: 'hud hud-in-game' }, [soundButton]);
+
   return el('div', { className: 'hud' }, [
     el(
       'button',
       { className: 'hud-profile', attrs: { type: 'button', title: t('hud.switchProfile') }, onClick: onSwitchProfile },
       [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
     ),
-    createLanguagePicker({ current: profile.language, onChange: onLanguage, label: t('hud.language') }),
+    el('div', { className: 'hud-right' }, [
+      soundButton,
+      createLanguagePicker({ current: profile.language, onChange: onLanguage, label: t('hud.language') }),
+    ]),
   ]);
 }
 

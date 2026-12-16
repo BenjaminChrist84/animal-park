@@ -84,6 +84,18 @@ describe('progress', () => {
     expect(store.getStep(id, 'fox')).toBe(4);
   });
 
+  it('lets each avatar wear its own medal', () => {
+    const store = createStore(memoryStorage());
+    const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+    store.setWornMedal(id, 'fox');
+
+    store.updateProfile(id, { avatar: 'girl' });
+    expect(store.getWornMedal(id)).toBe(null);
+
+    store.updateProfile(id, { avatar: 'cat' });
+    expect(store.getWornMedal(id)).toBe('fox');
+  });
+
   it(`awards the medal at ${MEDAL_STARS} stars`, () => {
     const store = createStore(memoryStorage());
     const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });

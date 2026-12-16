@@ -1,6 +1,6 @@
 // The avatar on the island: walks to a target point and reports its arrival.
 import * as THREE from 'three';
-import { createAvatarModel } from './models.js';
+import { createAvatarModel, createMedal } from './models.js';
 
 const WALK_SPEED = 4; // units per second
 const TURN_SPEED = 10;
@@ -14,6 +14,8 @@ export function createPlayer(scene) {
   scene.add(root);
 
   let model = null;
+  let avatarKind = null;
+  let medal = null;
   let target = null;
   let onArrive = null;
   let walkTime = 0;
@@ -23,8 +25,17 @@ export function createPlayer(scene) {
 
     setAvatar(kind) {
       if (model) root.remove(model);
+      avatarKind = kind;
       model = createAvatarModel(kind);
+      medal = null;
       root.add(model);
+    },
+
+    // Hangs the medal of `animal` around the avatar's neck, or removes it with null.
+    setMedal(animal) {
+      if (medal) model.remove(medal);
+      medal = animal ? createMedal(animal, avatarKind) : null;
+      if (medal) model.add(medal);
     },
 
     walkTo(point, arrival = null) {
