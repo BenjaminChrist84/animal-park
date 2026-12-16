@@ -53,5 +53,11 @@
   "owl.task.wordToPicture": "Welches Bild passt zu diesem Wort?",
   "owl.task.pictureToWord": "Welches Wort passt zum Bild?",
   "owl.task.missingLetter": "Welcher Buchstabe fehlt bei {word}?",
-  "owl.task.spell": "Schreib das Wort {word}!"
+  "owl.task.spell": "Schreib das Wort {word}!",
+  "medals.title": "Meine Medaillen",
+  "medals.hint": "Tippe auf eine Medaille, dann trägt {name} sie.",
+  "medals.wear": "Anziehen",
+  "medals.worn": "Trägst du gerade",
+  "medals.missing": "{stars} von {total} Sternen",
+  "medals.chosen": "Jetzt trägst du die {medal}!"
 }

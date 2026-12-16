@@ -19,6 +19,8 @@ _Avoid: learning game, level._
 
 **Medal** (`medal`): Earned at 5 stars with one animal, for example the fox medal. The avatar wears one chosen medal around its neck; the others are in the collection.
 
+**Medal collection** (`medalCollection`): All medals of a profile's current avatar, opened from the profile card. The child taps an earned medal to wear it; a medal not earned yet shows how many stars are still missing. A newly earned medal is worn at once.
+
 **Difficulty step** (`step`): How hard the tasks are for one profile with one animal. The starting step comes from the age. It goes up one after a completed round and down one after a failed round. The age sets no upper limit.
 _Avoid: level, difficulty._
 

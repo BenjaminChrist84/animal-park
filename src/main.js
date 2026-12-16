@@ -6,7 +6,7 @@ import { createSound } from './sound.js';
 import { COMMANDS, createCommandBus } from './input/commands.js';
 import { attachPointerInput } from './input/pointerInput.js';
 import { createWorld } from './world/world.js';
-import { renderProfileList, renderProfileForm, renderParentGate } from './ui/screens.js';
+import { renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
 import { MINI_GAMES } from './minigames/registry.js';
 import { startQuizGame } from './minigames/quizGame.js';
@@ -57,6 +57,7 @@ function showProfileList() {
       profiles,
       t,
       language,
+      hasMedals: (profile) => MEDAL_ANIMALS.some((animal) => store.hasMedal(profile.id, animal)),
       onLanguage: (next) => {
         setLanguage(next);
         showProfileList();
@@ -64,6 +65,32 @@ function showProfileList() {
       onChoose: enterIsland,
       onNew: () => showProfileForm(),
       onDelete: showParentGate,
+      onMedals: showMedalCollection,
+    }),
+  );
+}
+
+// Animals that hand out medals: those with a mini-game.
+const MEDAL_ANIMALS = Object.keys(MINI_GAMES);
+
+// The collection speaks the profile's language, like the island does.
+function showMedalCollection(profile) {
+  setLanguage(profile.language);
+  show(
+    overlayRoot,
+    renderMedalCollection({
+      t,
+      profile,
+      animals: MEDAL_ANIMALS,
+      starsOf: (animal) => store.getStars(profile.id, animal),
+      worn: store.getWornMedal(profile.id),
+      onWear: (animal) => {
+        store.setWornMedal(profile.id, animal);
+        sound.star();
+        speech.speak(t('medals.chosen', { medal: t(`medal.${animal}`) }), language);
+        showMedalCollection(profile);
+      },
+      onBack: showProfileList,
     }),
   );
 }

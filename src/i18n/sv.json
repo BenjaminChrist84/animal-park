@@ -53,5 +53,11 @@
   "owl.task.wordToPicture": "Vilken bild passar till ordet?",
   "owl.task.pictureToWord": "Vilket ord passar till bilden?",
   "owl.task.missingLetter": "Vilken bokstav saknas i {word}?",
-  "owl.task.spell": "Skriv ordet {word}!"
+  "owl.task.spell": "Skriv ordet {word}!",
+  "medals.title": "Mina medaljer",
+  "medals.hint": "Tryck på en medalj, så bär {name} den.",
+  "medals.wear": "Ta på",
+  "medals.worn": "Du bär den nu",
+  "medals.missing": "{stars} av {total} stjärnor",
+  "medals.chosen": "Nu bär du {medal}!"
 }

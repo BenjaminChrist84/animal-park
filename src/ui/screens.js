@@ -1,9 +1,10 @@
 // Full-screen overlays: choosing a profile, creating one, and the parent gate.
-import { el, AVATAR_ICONS } from './dom.js';
+import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
-import { AVATARS, MIN_AGE, MAX_AGE } from '../storage/store.js';
+import { AVATARS, MIN_AGE, MAX_AGE, MEDAL_STARS } from '../storage/store.js';
 
-export function renderProfileList({ profiles, t, language, onLanguage, onChoose, onNew, onDelete }) {
+// `hasMedals(profile)` decides whether the card offers the medal collection.
+export function renderProfileList({ profiles, t, language, hasMedals, onLanguage, onChoose, onNew, onDelete, onMedals }) {
   const cards = profiles.map((profile) =>
     el('div', { className: 'profile-card' }, [
       el(
@@ -11,6 +12,13 @@ export function renderProfileList({ profiles, t, language, onLanguage, onChoose,
         { className: 'profile-choose', attrs: { type: 'button' }, onClick: () => onChoose(profile) },
         [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
       ),
+      hasMedals(profile) &&
+        el('button', {
+          className: 'profile-medals',
+          text: '🏅',
+          attrs: { type: 'button', 'aria-label': `${t('medals.title')}: ${profile.name}` },
+          onClick: () => onMedals(profile),
+        }),
       el('button', {
         className: 'profile-delete',
         text: '🗑',
@@ -31,6 +39,40 @@ export function renderProfileList({ profiles, t, language, onLanguage, onChoose,
         el('span', { text: t('profiles.new') }),
       ]),
     ]),
+  ]);
+}
+
+// The medal collection of a profile's current avatar (GLOSSARY.md: "Medal").
+// Earned medals can be tapped to wear; the others show the stars still missing.
+export function renderMedalCollection({ t, profile, animals, starsOf, worn, onWear, onBack }) {
+  const medals = animals.map((animal) => {
+    const stars = Math.min(starsOf(animal), MEDAL_STARS);
+    const earned = stars >= MEDAL_STARS;
+    const isWorn = earned && animal === worn;
+    return el(
+      'button',
+      {
+        className: `medal-card${earned ? ' is-earned' : ''}${isWorn ? ' is-worn' : ''}`,
+        attrs: { type: 'button', 'aria-pressed': String(isWorn), ...(earned ? {} : { disabled: '' }) },
+        onClick: () => onWear(animal),
+      },
+      [
+        el('span', { className: 'medal-disc', attrs: { 'aria-hidden': 'true' }, text: ANIMAL_ICONS[animal] }),
+        el('span', { className: 'medal-name', text: t(`medal.${animal}`) }),
+        el('span', {
+          className: 'medal-status',
+          text: isWorn ? t('medals.worn') : earned ? t('medals.wear') : t('medals.missing', { stars, total: MEDAL_STARS }),
+        }),
+      ],
+    );
+  });
+
+  return el('div', { className: 'screen' }, [
+    el('div', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }),
+    el('h1', { text: t('medals.title') }),
+    el('p', { className: 'medal-hint', text: t('medals.hint', { name: profile.name }) }),
+    el('div', { className: 'medal-list' }, medals),
+    el('div', { className: 'actions' }, [el('button', { className: 'primary', text: t('form.back'), attrs: { type: 'button' }, onClick: onBack })]),
   ]);
 }
 
