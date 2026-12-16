@@ -1,0 +1,369 @@
+:root {
+  --ink: #2b2d42;
+  --paper: #fffdf7;
+  --accent: #ff8c42;
+  --accent-dark: #e06c1f;
+  --danger: #d64545;
+  --muted: #e9e4d8;
+  --radius: 20px;
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #bfe6ff;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 56px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  color: white;
+}
+
+button.danger {
+  background: var(--danger);
+  color: white;
+}
+
+input {
+  width: 100%;
+  max-width: 360px;
+  padding: 14px 18px;
+  border: 3px solid var(--muted);
+  border-radius: var(--radius);
+  font-size: 1.4rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: clamp(2rem, 6vw, 3rem);
+}
+
+h2 {
+  margin: 0 0 24px;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+/* --- Full-screen overlays ------------------------------------------------ */
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: linear-gradient(#bfe6ff, #e8f7e4);
+}
+
+.screen {
+  position: relative;
+  min-height: 100%;
+  padding: 72px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.screen > .language-picker {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.profile-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
+  max-width: 900px;
+}
+
+.profile-card {
+  position: relative;
+  width: 160px;
+  min-height: 160px;
+  padding: 0;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.08);
+}
+
+.profile-choose,
+.profile-new {
+  width: 100%;
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--paper);
+  border-radius: 28px;
+  font-size: 1.3rem;
+}
+
+.profile-new {
+  border: 3px dashed var(--muted);
+}
+
+.profile-icon {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.profile-delete {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  min-height: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 1.1rem;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+}
+
+.profile-form label,
+.profile-form .label {
+  display: block;
+  margin: 24px 0 10px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.choice {
+  min-width: 72px;
+  min-height: 72px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--paper);
+  border: 3px solid transparent;
+  font-size: 1rem;
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #fff1e6;
+}
+
+.choice-big {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+/* --- Language flags ------------------------------------------------------ */
+
+.language-picker {
+  display: flex;
+  gap: 8px;
+}
+
+.flag {
+  min-height: 0;
+  width: 60px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 12px;
+  background: white;
+  border: 3px solid transparent;
+  opacity: 0.6;
+}
+
+.flag.is-active {
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.flag svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 4px;
+}
+
+/* --- Parent gate --------------------------------------------------------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.modal {
+  width: min(420px, 100%);
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--paper);
+  text-align: center;
+}
+
+.modal label {
+  display: block;
+  margin: 16px 0 8px;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.error {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  color: var(--danger);
+}
+
+/* --- On the island ------------------------------------------------------- */
+
+#hud {
+  position: fixed;
+  inset: 0 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px 0;
+  pointer-events: none;
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.hud-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.08);
+}
+
+.hud-profile .profile-icon {
+  font-size: 1.8rem;
+}
+
+#dialog {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(640px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+
+.dialog {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 20px 24px;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.1);
+  animation: pop-in 0.2s ease-out;
+}
+
+.dialog-animal {
+  font-size: 3.5rem;
+}
+
+.dialog-text {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.dialog .actions {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+}
+
+@keyframes pop-in {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    animation: none;
+  }
+}

@@ -1,0 +1,119 @@
+// Persists profiles and their progress in the browser (see GLOSSARY.md).
+// Stars belong to profile + avatar + animal, the difficulty step to profile + animal
+// (docs/adr/0002-progress-per-avatar-step-per-profile.md).
+
+const STORAGE_KEY = 'animal-park/v1';
+
+export const MEDAL_STARS = 5;
+export const AVATARS = ['girl', 'boy', 'cat', 'fox'];
+export const MIN_AGE = 4;
+export const MAX_AGE = 10;
+
+function emptyState() {
+  return { profiles: [] };
+}
+
+// crypto.randomUUID is missing on plain-http LAN addresses, which is how a tablet
+// reaches the dev server, so build the id ourselves.
+function createId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+export function createStore(storage = globalThis.localStorage, now = () => new Date()) {
+  let state = load();
+
+  function load() {
+    try {
+      const raw = storage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && Array.isArray(parsed.profiles)) return parsed;
+    } catch {
+      // Unreadable data: start fresh rather than crash the app for a child.
+    }
+    return emptyState();
+  }
+
+  function save() {
+    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function find(id) {
+    const profile = state.profiles.find((p) => p.id === id);
+    if (!profile) throw new Error(`Unknown profile: ${id}`);
+    return profile;
+  }
+
+  function birthYearFor(age) {
+    return now().getFullYear() - age;
+  }
+
+  return {
+    listProfiles() {
+      return state.profiles;
+    },
+
+    getProfile(id) {
+      return find(id);
+    },
+
+    createProfile({ name, age, avatar, language }) {
+      const profile = {
+        id: createId(),
+        name: name.trim(),
+        // The child is asked for an age; the birth year lets it grow on its own.
+        birthYear: birthYearFor(age),
+        avatar,
+        language,
+        steps: {}, // animal -> difficulty step
+        stars: {}, // avatar -> animal -> stars
+      };
+      state.profiles.push(profile);
+      save();
+      return profile;
+    },
+
+    updateProfile(id, changes) {
+      const profile = find(id);
+      const { age, ...rest } = changes;
+      Object.assign(profile, rest);
+      if (age !== undefined) profile.birthYear = birthYearFor(age);
+      save();
+      return profile;
+    },
+
+    deleteProfile(id) {
+      state.profiles = state.profiles.filter((p) => p.id !== id);
+      save();
+    },
+
+    ageOf(profile) {
+      return now().getFullYear() - profile.birthYear;
+    },
+
+    getStars(id, animal) {
+      const profile = find(id);
+      return profile.stars[profile.avatar]?.[animal] ?? 0;
+    },
+
+    addStar(id, animal) {
+      const profile = find(id);
+      const byAnimal = (profile.stars[profile.avatar] ??= {});
+      byAnimal[animal] = (byAnimal[animal] ?? 0) + 1;
+      save();
+      return byAnimal[animal];
+    },
+
+    hasMedal(id, animal) {
+      return this.getStars(id, animal) >= MEDAL_STARS;
+    },
+
+    getStep(id, animal) {
+      return find(id).steps[animal];
+    },
+
+    setStep(id, animal, step) {
+      find(id).steps[animal] = step;
+      save();
+    },
+  };
+}

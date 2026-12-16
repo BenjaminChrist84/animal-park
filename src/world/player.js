@@ -1,0 +1,72 @@
+// The avatar on the island: walks to a target point and reports its arrival.
+import * as THREE from 'three';
+import { createAvatarModel } from './models.js';
+
+const WALK_SPEED = 4; // units per second
+const TURN_SPEED = 10;
+
+function shortestAngle(from, to) {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+export function createPlayer(scene) {
+  const root = new THREE.Group();
+  scene.add(root);
+
+  let model = null;
+  let target = null;
+  let onArrive = null;
+  let walkTime = 0;
+
+  return {
+    root,
+
+    setAvatar(kind) {
+      if (model) root.remove(model);
+      model = createAvatarModel(kind);
+      root.add(model);
+    },
+
+    walkTo(point, arrival = null) {
+      target = new THREE.Vector3(point.x, 0, point.z);
+      onArrive = arrival;
+    },
+
+    stop() {
+      target = null;
+      onArrive = null;
+    },
+
+    faceTowards(point) {
+      root.rotation.y = Math.atan2(point.x - root.position.x, point.z - root.position.z);
+    },
+
+    update(dt) {
+      if (!model) return;
+      if (!target) {
+        model.position.y = 0;
+        return;
+      }
+
+      const toTarget = target.clone().sub(root.position);
+      const distance = toTarget.length();
+      if (distance < 0.05) {
+        root.position.copy(target);
+        target = null;
+        model.position.y = 0;
+        const arrived = onArrive;
+        onArrive = null;
+        arrived?.();
+        return;
+      }
+
+      toTarget.normalize();
+      root.position.addScaledVector(toTarget, Math.min(distance, WALK_SPEED * dt));
+      const heading = Math.atan2(toTarget.x, toTarget.z);
+      root.rotation.y += shortestAngle(root.rotation.y, heading) * Math.min(1, dt * TURN_SPEED);
+
+      walkTime += dt;
+      model.position.y = Math.abs(Math.sin(walkTime * 10)) * 0.08;
+    },
+  };
+}
