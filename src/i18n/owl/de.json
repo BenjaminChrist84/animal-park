@@ -1,0 +1,23 @@
+{
+  "dog": "Hund", "cat": "Katze", "mouse": "Maus", "cow": "Kuh", "pig": "Schwein",
+  "horse": "Pferd", "sheep": "Schaf", "goat": "Ziege", "chicken": "Huhn", "duck": "Ente",
+  "fish": "Fisch", "bird": "Vogel", "owl": "Eule", "fox": "Fuchs", "bear": "Bär",
+  "lion": "Löwe", "tiger": "Tiger", "elephant": "Elefant", "monkey": "Affe", "frog": "Frosch",
+  "snake": "Schlange", "bee": "Biene", "snail": "Schnecke", "rabbit": "Hase", "turtle": "Schildkröte",
+  "whale": "Wal", "penguin": "Pinguin", "butterfly": "Schmetterling", "ant": "Ameise", "crab": "Krebs",
+  "apple": "Apfel", "banana": "Banane", "pear": "Birne", "cherry": "Kirsche",
+  "strawberry": "Erdbeere", "grapes": "Traube", "lemon": "Zitrone", "carrot": "Möhre", "corn": "Mais",
+  "tomato": "Tomate", "egg": "Ei", "bread": "Brot", "cheese": "Käse", "milk": "Milch",
+  "cake": "Torte", "iceCream": "Eis", "pizza": "Pizza", "sun": "Sonne", "moon": "Mond",
+  "star": "Stern", "cloud": "Wolke", "snow": "Schnee", "rainbow": "Regenbogen",
+  "tree": "Baum", "flower": "Blume", "mushroom": "Pilz", "mountain": "Berg",
+  "house": "Haus", "car": "Auto", "bus": "Bus", "train": "Zug", "boat": "Boot",
+  "plane": "Flugzeug", "bike": "Fahrrad", "rocket": "Rakete", "ball": "Ball", "teddy": "Teddy",
+  "balloon": "Ballon", "book": "Buch", "pencil": "Stift", "key": "Schlüssel", "door": "Tür",
+  "bed": "Bett", "chair": "Stuhl", "clock": "Uhr", "spoon": "Löffel", "cup": "Tasse",
+  "scissors": "Schere", "umbrella": "Schirm", "hat": "Hut", "shoe": "Schuh", "sock": "Socke",
+  "dress": "Kleid", "glove": "Handschuh", "crown": "Krone", "ring": "Ring", "drum": "Trommel",
+  "guitar": "Gitarre", "hand": "Hand", "foot": "Fuß", "ear": "Ohr",
+  "nose": "Nase", "mouth": "Mund", "heart": "Herz", "baby": "Baby", "robot": "Roboter",
+  "ghost": "Gespenst", "fire": "Feuer", "snowman": "Schneemann", "gift": "Geschenk"
+}

@@ -17,7 +17,21 @@ function picture({ emoji, groups }) {
     if (i > 0) parts.push(el('span', { className: 'quiz-plus', text: '+' }));
     parts.push(el('span', { className: 'quiz-group', text: emoji.repeat(count) }));
   });
-  return el('div', { className: 'quiz-picture', attrs: { 'aria-hidden': 'true' } }, parts);
+  // One single object (the owl's word pictures) is drawn large.
+  const single = groups.length === 1 && groups[0] === 1;
+  return el('div', { className: `quiz-picture${single ? ' is-single' : ''}`, attrs: { 'aria-hidden': 'true' } }, parts);
+}
+
+// A big word, letter or gap word such as "H_nd". Gaps are drawn as empty boxes.
+function word(text) {
+  return el('p', { className: 'quiz-word' }, Array.from(text).map((letter) =>
+    letter === '_' ? el('span', { className: 'quiz-gap', text: '\u00a0' }) : el('span', { text: letter }),
+  ));
+}
+
+// The empty boxes a spelling task fills letter by letter.
+function slots(count) {
+  return el('div', { className: 'quiz-slots' }, Array.from({ length: count }, () => el('span', { className: 'quiz-slot' })));
 }
 
 function header({ t, animal, text, emit }) {
@@ -29,10 +43,10 @@ function header({ t, animal, text, emit }) {
 }
 
 export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit }) {
-  const options = task.options.map((value) =>
+  const options = task.options.map((value, i) =>
     el('button', {
-      className: 'quiz-option',
-      text: String(value),
+      className: `quiz-option${task.optionStyle ? ` is-${task.optionStyle}` : ''}`,
+      text: String(task.optionLabels?.[i] ?? value),
       attrs: { type: 'button', 'data-value': String(value) },
       onClick: () => emit({ type: COMMANDS.SELECT, target: { kind: 'choice', value } }),
     }),
@@ -45,21 +59,51 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit }
         el('p', { text: t(task.promptKey, task.params) }),
         el('button', { className: 'quiz-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
       ]),
-      task.picture ? picture(task.picture) : equation(task, t),
-      el('div', { className: 'quiz-options' }, options),
+      task.picture && picture(task.picture),
+      task.text && word(task.text),
+      // Tasks with neither picture nor text are the fox's sums without pictures.
+      !task.picture && !task.text && equation(task, t),
+      task.spell && slots(Array.from(task.answer).length),
+      el('div', { className: `quiz-options${task.spell ? ' is-tiles' : ''}` }, options),
       el('p', { className: 'quiz-feedback', attrs: { 'aria-live': 'polite' } }),
     ]),
   ]);
 }
 
+// A right letter of a spelling task: it moves from its tile into the next slot.
+export function showSpelledLetter(node, { tile, index, letter }) {
+  const button = node.querySelector(`.quiz-option[data-value="${tile}"]`);
+  button.disabled = true;
+  button.classList.add('is-used');
+  node.querySelectorAll('.quiz-slot')[index].textContent = letter;
+}
+
+// A wrong letter of a spelling task flashes red; the tile stays usable.
+export function showWrongTile(node, tile) {
+  const button = node.querySelector(`.quiz-option[data-value="${tile}"]`);
+  button.classList.remove('is-wrong');
+  void button.offsetWidth; // restart the animation on repeated taps
+  button.classList.add('is-wrong', 'is-flash');
+  button.addEventListener('animationend', () => button.classList.remove('is-wrong', 'is-flash'), { once: true });
+}
+
 // Colours the chosen and the correct answer and locks the buttons until the next task.
-export function showAnswer(node, { value, answer, message }) {
+// In a spelling task `value` is the last tile tapped and the word is always complete.
+export function showAnswer(node, { value, answer, correct, message }) {
+  const slotNodes = node.querySelectorAll('.quiz-slot');
   for (const button of node.querySelectorAll('.quiz-option')) {
     button.disabled = true;
-    const buttonValue = Number(button.dataset.value);
-    if (buttonValue === answer) button.classList.add('is-correct');
-    else if (buttonValue === value) button.classList.add('is-wrong');
+    const buttonValue = button.dataset.value;
+    if (slotNodes.length > 0) {
+      if (buttonValue === String(value)) button.classList.add(correct ? 'is-correct' : 'is-wrong');
+    } else if (buttonValue === String(answer)) button.classList.add('is-correct');
+    else if (buttonValue === String(value)) button.classList.add('is-wrong');
   }
+  Array.from(answer).forEach((letter, i) => {
+    if (!slotNodes[i]) return;
+    slotNodes[i].textContent = letter;
+    slotNodes[i].classList.add(correct ? 'is-correct' : 'is-shown');
+  });
   node.querySelector('.quiz-feedback').textContent = message;
 }
 

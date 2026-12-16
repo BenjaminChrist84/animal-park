@@ -1,0 +1,23 @@
+{
+  "dog": "hund", "cat": "katt", "mouse": "mus", "cow": "ko", "pig": "gris",
+  "horse": "häst", "sheep": "får", "goat": "get", "chicken": "höna", "duck": "anka",
+  "fish": "fisk", "bird": "fågel", "owl": "uggla", "fox": "räv", "bear": "björn",
+  "lion": "lejon", "tiger": "tiger", "elephant": "elefant", "monkey": "apa", "frog": "groda",
+  "snake": "orm", "bee": "bi", "snail": "snigel", "rabbit": "kanin", "turtle": "sköldpadda",
+  "whale": "val", "penguin": "pingvin", "butterfly": "fjäril", "ant": "myra", "crab": "krabba",
+  "apple": "äpple", "banana": "banan", "pear": "päron", "cherry": "körsbär",
+  "strawberry": "jordgubbe", "grapes": "vindruvor", "lemon": "citron", "carrot": "morot", "corn": "majs",
+  "tomato": "tomat", "egg": "ägg", "bread": "bröd", "cheese": "ost", "milk": "mjölk",
+  "cake": "tårta", "iceCream": "glass", "pizza": "pizza", "sun": "sol", "moon": "måne",
+  "star": "stjärna", "cloud": "moln", "snow": "snö", "rainbow": "regnbåge",
+  "tree": "träd", "flower": "blomma", "mushroom": "svamp", "mountain": "berg",
+  "house": "hus", "car": "bil", "bus": "buss", "train": "tåg", "boat": "båt",
+  "plane": "flygplan", "bike": "cykel", "rocket": "raket", "ball": "boll", "teddy": "nalle",
+  "balloon": "ballong", "book": "bok", "pencil": "penna", "key": "nyckel", "door": "dörr",
+  "bed": "säng", "chair": "stol", "clock": "klocka", "spoon": "sked", "cup": "kopp",
+  "scissors": "sax", "umbrella": "paraply", "hat": "hatt", "shoe": "sko", "sock": "strumpa",
+  "dress": "klänning", "glove": "vante", "crown": "krona", "ring": "ring", "drum": "trumma",
+  "guitar": "gitarr", "hand": "hand", "foot": "fot", "ear": "öra",
+  "nose": "näsa", "mouth": "mun", "heart": "hjärta", "baby": "bebis", "robot": "robot",
+  "ghost": "spöke", "fire": "eld", "snowman": "snögubbe", "gift": "paket"
+}

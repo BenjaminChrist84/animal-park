@@ -559,3 +559,95 @@ h2 {
 .quiz-medal span:first-child {
   font-size: 3rem;
 }
+
+/* The owl's letters and words */
+.quiz-word {
+  margin: 16px 0 24px;
+  display: flex;
+  justify-content: center;
+  gap: 0.05em;
+  font-size: clamp(2.5rem, 10vw, 4rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.quiz-gap {
+  min-width: 0.7em;
+  border-bottom: 0.08em solid currentColor;
+}
+
+.quiz-slots {
+  margin: 0 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.quiz-slot {
+  width: 1.3em;
+  height: 1.5em;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #fff;
+  border: 3px dashed #ddd6c6;
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  font-weight: 800;
+}
+
+.quiz-slot:not(:empty) {
+  border-style: solid;
+}
+
+.quiz-slot.is-correct {
+  background: #c9f2c2;
+  border-color: #3fa34d;
+}
+
+.quiz-slot.is-shown {
+  background: #fff1e6;
+  border-color: #f0a868;
+}
+
+.quiz-option.is-picture {
+  font-size: 3.2rem;
+}
+
+.quiz-option.is-word {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.quiz-option.is-letter {
+  font-weight: 800;
+}
+
+.quiz-options.is-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+
+.quiz-option.is-used {
+  visibility: hidden;
+}
+
+.quiz-picture.is-single {
+  margin: 12px 0;
+  font-size: clamp(4rem, 16vw, 6rem);
+}
+
+.quiz-option.is-flash {
+  animation: quiz-shake 0.5s;
+}
+
+@keyframes quiz-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-option.is-flash {
+    animation-duration: 0.01s;
+  }
+}

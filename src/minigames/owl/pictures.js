@@ -1,0 +1,25 @@
+// The owl's words: one picture per word. The words themselves are in
+// src/i18n/owl/<language>.json, under the same ids.
+export const PICTURES = {
+  dog: '🐶', cat: '🐱', mouse: '🐭', cow: '🐮', pig: '🐷',
+  horse: '🐴', sheep: '🐑', goat: '🐐', chicken: '🐔', duck: '🦆',
+  fish: '🐟', bird: '🐦', owl: '🦉', fox: '🦊', bear: '🐻',
+  lion: '🦁', tiger: '🐯', elephant: '🐘', monkey: '🐵', frog: '🐸',
+  snake: '🐍', bee: '🐝', snail: '🐌', rabbit: '🐰', turtle: '🐢',
+  whale: '🐳', penguin: '🐧', butterfly: '🦋', ant: '🐜', crab: '🦀',
+  apple: '🍎', banana: '🍌', pear: '🍐', cherry: '🍒',
+  strawberry: '🍓', grapes: '🍇', lemon: '🍋', carrot: '🥕', corn: '🌽',
+  tomato: '🍅', egg: '🥚', bread: '🍞', cheese: '🧀', milk: '🥛',
+  cake: '🎂', iceCream: '🍦', pizza: '🍕', sun: '☀️', moon: '🌙',
+  star: '⭐', cloud: '☁️', snow: '❄️', rainbow: '🌈',
+  tree: '🌳', flower: '🌸', mushroom: '🍄', mountain: '⛰️',
+  house: '🏠', car: '🚗', bus: '🚌', train: '🚂', boat: '⛵',
+  plane: '✈️', bike: '🚲', rocket: '🚀', ball: '⚽', teddy: '🧸',
+  balloon: '🎈', book: '📖', pencil: '✏️', key: '🔑', door: '🚪',
+  bed: '🛏️', chair: '🪑', clock: '⏰', spoon: '🥄', cup: '☕',
+  scissors: '✂️', umbrella: '☂️', hat: '🎩', shoe: '👟', sock: '🧦',
+  dress: '👗', glove: '🧤', crown: '👑', ring: '💍', drum: '🥁',
+  guitar: '🎸', hand: '✋', foot: '🦶', ear: '👂',
+  nose: '👃', mouth: '👄', heart: '❤️', baby: '👶', robot: '🤖',
+  ghost: '👻', fire: '🔥', snowman: '⛄', gift: '🎁',
+};

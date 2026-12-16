@@ -46,6 +46,23 @@ describe('createRound', () => {
     expect(round.result()).toEqual({ completed: false, mistakes: 1, total: 1 });
   });
 
+  it('counts slips inside a task as one mistake, and the task goes on', () => {
+    const round = createRound({ taskCount: 2, nextTask: taskSequence([1, 2]) });
+    round.miss();
+    round.miss();
+    expect(round.index).toBe(0);
+    expect(round.answer(1)).toEqual({ correct: true, answer: 1 });
+    round.answer(2);
+    expect(round.result()).toEqual({ completed: false, mistakes: 1, total: 2 });
+  });
+
+  it('does not repeat a task of the same round', () => {
+    const round = createRound({ taskCount: 3, nextTask: taskSequence([1, 2, 1, 2, 3]) });
+    round.answer(1);
+    round.answer(2);
+    expect(round.task.answer).toBe(3);
+  });
+
   it('does not give the same task twice in a row', () => {
     const round = createRound({ taskCount: 3, nextTask: taskSequence([1, 1, 1, 2, 3]) });
     expect(round.task.answer).toBe(1);

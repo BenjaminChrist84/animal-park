@@ -47,5 +47,11 @@
   "result.medal": "Hurra! Du har vunnit {medal}!",
   "medal.fox": "rävmedaljen",
   "medal.owl": "ugglemedaljen",
-  "fox.symbol.divide": "/"
+  "fox.symbol.divide": "/",
+  "owl.task.firstLetterPicture": "Vilken bild börjar på {letter}?",
+  "owl.task.firstLetter": "Vilken bokstav börjar {word} på?",
+  "owl.task.wordToPicture": "Vilken bild passar till ordet?",
+  "owl.task.pictureToWord": "Vilket ord passar till bilden?",
+  "owl.task.missingLetter": "Vilken bokstav saknas i {word}?",
+  "owl.task.spell": "Skriv ordet {word}!"
 }

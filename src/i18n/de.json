@@ -47,5 +47,11 @@
   "result.medal": "Hurra! Du hast die {medal} gewonnen!",
   "medal.fox": "Fuchs-Medaille",
   "medal.owl": "Eulen-Medaille",
-  "fox.symbol.divide": ":"
+  "fox.symbol.divide": ":",
+  "owl.task.firstLetterPicture": "Welches Bild fängt mit {letter} an?",
+  "owl.task.firstLetter": "Mit welchem Buchstaben fängt {word} an?",
+  "owl.task.wordToPicture": "Welches Bild passt zu diesem Wort?",
+  "owl.task.pictureToWord": "Welches Wort passt zum Bild?",
+  "owl.task.missingLetter": "Welcher Buchstabe fehlt bei {word}?",
+  "owl.task.spell": "Schreib das Wort {word}!"
 }
