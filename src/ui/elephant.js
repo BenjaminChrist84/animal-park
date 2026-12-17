@@ -26,10 +26,18 @@ function burst(container) {
   }
 }
 
-// Columns of a memory board with `count` cards: as square as the cards allow.
-export function boardColumns(count) {
-  const columns = { 6: 3, 8: 4, 10: 5, 12: 4, 16: 4, 18: 6, 20: 5 };
-  return columns[count] ?? Math.ceil(Math.sqrt(count));
+// Columns of a memory board with `count` cards, for the shape of the screen: as square
+// as the cards allow ('wide'), fewer columns on a screen taller than wide ('tall'), and
+// more on a phone held sideways ('flat'), so big boards get bigger cards.
+const COLUMNS = {
+  wide: { 6: 3, 8: 4, 10: 5, 12: 4, 16: 4, 18: 6, 20: 5, 24: 6, 30: 6 },
+  tall: { 20: 4, 24: 4, 30: 5 },
+  flat: { 12: 6, 16: 8, 18: 6, 20: 10, 24: 8, 30: 10 },
+};
+export const BOARD_SHAPES = Object.keys(COLUMNS);
+
+export function boardColumns(count, shape = 'wide') {
+  return COLUMNS[shape][count] ?? COLUMNS.wide[count] ?? Math.ceil(Math.sqrt(count));
 }
 
 const picture = (id, className = 'ele-pic') => el('span', { className, text: emojiOf(id), attrs: { 'aria-hidden': 'true' } });
@@ -82,25 +90,30 @@ export function renderElephantView({ t, onRepeat, emit }) {
 
   // --- Memory -----------------------------------------------------------------
 
-  function showMemory(cards) {
+  // One board of a memory round; `index` and `total` count the boards of the round.
+  function showMemory(cards, { index = 0, total = 1 } = {}) {
     const buttons = [];
     const dots = Array.from({ length: cards.length / 2 }, () => el('span', { className: 'ele-dot' }));
     let found = 0;
-    progress.replaceChildren();
+    progress.replaceChildren(total > 1 ? t('elephant.boardProgress', { current: index + 1, total }) : '');
     setStage(() => {
-      const board = el('div', { className: 'ele-board' }, cards.map((card, i) => {
+      // The cards are dealt in one after the other, as if shuffled onto the table.
+      const board = el('div', { className: 'ele-board is-dealing' }, cards.map((card, i) => {
         const button = targetButton({ kind: 'card', value: card.id }, 'ele-memory-card', [
           el('span', { className: 'ele-card-inner' }, [
             el('span', { className: 'ele-card-back', text: '🥜', attrs: { 'aria-hidden': 'true' } }),
             el('span', { className: 'ele-card-front' }, [picture(card.picture)]),
           ]),
         ], t('elephant.card', { number: i + 1 }));
+        button.style.setProperty('--deal', i);
         buttons[card.id] = button;
         return button;
       }));
-      const columns = boardColumns(cards.length);
-      board.style.setProperty('--cols', columns);
-      board.style.setProperty('--rows', Math.ceil(cards.length / columns));
+      for (const shape of BOARD_SHAPES) {
+        const columns = boardColumns(cards.length, shape);
+        board.style.setProperty(`--cols-${shape}`, columns);
+        board.style.setProperty(`--rows-${shape}`, Math.ceil(cards.length / columns));
+      }
       // One dot per pair under the board; a found pair puts its picture in.
       return [board, el('div', { className: 'ele-dots', attrs: { 'aria-hidden': 'true' } }, dots)];
     });

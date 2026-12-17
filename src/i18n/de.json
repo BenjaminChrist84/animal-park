@@ -465,6 +465,8 @@
   "elephant.card": "Karte {number}",
   "elephant.pair": "Ein Paar!",
   "elephant.noPair": "Kein Paar. Merk dir die Bilder!",
+  "elephant.boardProgress": "Memory {current} von {total}",
+  "elephant.nextBoard": "Super! Noch eins!",
   "elephant.mistake.seenCard": "Hoppla! Diese Karte kanntest du schon.",
   "elephant.mistake.seenPartner": "Hoppla! Das andere Bild hattest du schon gesehen.",
   "elephant.praise.1": "Toll gemerkt!",

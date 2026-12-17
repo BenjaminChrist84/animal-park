@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_STEP, MIN_STEP, STEP_SETTINGS, VARIANTS, pickVariant, startStepForAge } from './steps.js';
+import { MAX_STEP, MIN_STEP, STEP_SETTINGS, VARIANTS, estimatedMemorySeconds, pickVariant, startStepForAge } from './steps.js';
 import { ALL_PICTURES, KINDS, emojiOf, kindOf } from './pictures.js';
-import { createMemoryDeck, createMissingTask } from './tasks.js';
-import { MAX_MISTAKES, createMemoryBoard } from './memory.js';
+import { createMemoryDecks, createMissingTask } from './tasks.js';
+import { MAX_MISTAKES_PER_BOARD, allowedMistakes, createMemoryBoard, createMemoryRound } from './memory.js';
 import { memoryMessageKey } from './elephantGame.js';
 import { applyRoundResult } from '../progress.js';
 import { createRound } from '../round.js';
-import { boardColumns } from '../../ui/elephant.js';
+import { BOARD_SHAPES, boardColumns } from '../../ui/elephant.js';
 import de from '../../i18n/de.json';
 import sv from '../../i18n/sv.json';
 
@@ -43,11 +43,34 @@ describe('steps', () => {
     for (const step of steps.slice(1)) {
       const now = STEP_SETTINGS[step];
       const before = STEP_SETTINGS[step - 1];
-      expect(now.pairs).toBeGreaterThanOrEqual(before.pairs);
       expect(now.show).toBeGreaterThanOrEqual(before.show);
       expect(now.options).toBeGreaterThanOrEqual(before.options);
       expect(now.lookMsPerPicture).toBeLessThanOrEqual(before.lookMsPerPicture);
     }
+  });
+
+  it('makes memory boards grow: within a round, from step to step, and fewer boards at the top', () => {
+    for (const step of steps) {
+      const { boards } = STEP_SETTINGS[step];
+      expect(boards.length).toBeGreaterThanOrEqual(1);
+      expect(boards.length).toBeLessThanOrEqual(3);
+      for (let i = 1; i < boards.length; i++) expect(boards[i]).toBeGreaterThanOrEqual(boards[i - 1]);
+      if (step === MIN_STEP) continue;
+      const before = STEP_SETTINGS[step - 1].boards;
+      expect(boards.length).toBeLessThanOrEqual(before.length);
+      expect(boards[0]).toBeGreaterThanOrEqual(before[0]);
+      expect(Math.max(...boards)).toBeGreaterThanOrEqual(Math.max(...before));
+    }
+    // Small children get small boards (the user: no big boards for 4-year-olds).
+    expect(Math.max(...STEP_SETTINGS[MIN_STEP].boards)).toBeLessThanOrEqual(4);
+    expect(STEP_SETTINGS[MIN_STEP].boards.length).toBeGreaterThan(1);
+    expect(STEP_SETTINGS[MAX_STEP].boards).toHaveLength(1);
+  });
+
+  it.each(steps)('step %i: a memory round takes about 3 to 5 minutes', (step) => {
+    const seconds = estimatedMemorySeconds(step);
+    expect(seconds).toBeGreaterThanOrEqual(180);
+    expect(seconds).toBeLessThanOrEqual(300);
   });
 
   it.each([[3, 1], [4, 1], [5, 2], [6, 3], [7, 4], [10, 7], [12, 7]])('starts age %i at step %i', (age, step) => {
@@ -79,29 +102,40 @@ describe('pictures', () => {
   it('has enough pictures of each kind for the hardest step', () => {
     const hardest = STEP_SETTINGS[MAX_STEP];
     for (const list of Object.values(KINDS)) {
-      expect(list.length).toBeGreaterThanOrEqual(hardest.pairs);
+      for (const settings of Object.values(STEP_SETTINGS)) {
+        if (settings.sameKind) expect(list.length).toBeGreaterThanOrEqual(Math.max(...settings.boards));
+      }
       expect(list.length).toBeGreaterThanOrEqual(hardest.show + hardest.options - 1);
     }
   });
 });
 
 describe('memory deck', () => {
-  it.each(steps)('step %i: every picture exactly twice, as many pairs as the step says', (step) => {
+  it.each(steps)('step %i: one deck per board, every picture exactly twice, no picture of the board before', (step) => {
+    const { boards, sameKind } = STEP_SETTINGS[step];
     for (const seed of SEEDS) {
-      const cards = createMemoryDeck(step, seeded(seed));
-      expect(cards).toHaveLength(STEP_SETTINGS[step].pairs * 2);
-      expect(cards.map((card) => card.id)).toEqual(cards.map((_, i) => i));
-      const counts = {};
-      for (const { picture } of cards) counts[picture] = (counts[picture] ?? 0) + 1;
-      expect(Object.values(counts).every((count) => count === 2)).toBe(true);
-      if (STEP_SETTINGS[step].sameKind) expect(new Set(cards.map((card) => kindOf(card.picture))).size).toBe(1);
+      const decks = createMemoryDecks(step, seeded(seed));
+      expect(decks.map((cards) => cards.length / 2)).toEqual(boards);
+      decks.forEach((cards, i) => {
+        expect(cards.map((card) => card.id)).toEqual(cards.map((_, j) => j));
+        const counts = {};
+        for (const { picture } of cards) counts[picture] = (counts[picture] ?? 0) + 1;
+        expect(Object.values(counts).every((count) => count === 2)).toBe(true);
+        if (sameKind) expect(new Set(cards.map((card) => kindOf(card.picture))).size).toBe(1);
+        if (i > 0 && !sameKind) {
+          const before = new Set(decks[i - 1].map((card) => card.picture));
+          expect(cards.some((card) => before.has(card.picture))).toBe(false);
+        }
+      });
     }
   });
 
   it('lays out every board size in a grid', () => {
     for (const step of steps) {
-      const count = STEP_SETTINGS[step].pairs * 2;
-      expect(count % boardColumns(count)).toBe(0);
+      for (const pairs of STEP_SETTINGS[step].boards) {
+        const count = pairs * 2;
+        for (const shape of BOARD_SHAPES) expect(count % boardColumns(count, shape), `${count} cards, ${shape}`).toBe(0);
+      }
     }
   });
 });
@@ -163,9 +197,29 @@ describe('memory board', () => {
     expect(board.turn(1)).toBeNull();
   });
 
-  // Plays a whole board: `wrongTries` tries with a known card first, then all pairs.
-  function play(wrongTries) {
+  it('is finished when all pairs are found', () => {
     const board = knownBoard();
+    for (const [x, y] of [[0, 1], [2, 3], [4, 5]]) {
+      expect(board.finished).toBe(false);
+      board.turn(x);
+      board.turn(y);
+    }
+    expect(board.finished).toBe(true);
+  });
+  it('closes with its own words, not the quiz ones', () => {
+    expect(memoryMessageKey({ completed: true })).toBe('elephant.result.memoryStar');
+    expect(memoryMessageKey({ completed: false })).toBe('elephant.result.memoryTry');
+  });
+});
+
+describe('memory round', () => {
+  // Boards with known places: a a b b c c, then d d e e f f g g.
+  const deck = (pictures) => pictures.flatMap((picture) => [picture, picture]).map((picture, id) => ({ id, picture }));
+  const decks = () => [deck(['a', 'b', 'c']), deck(['d', 'e', 'f', 'g'])];
+
+  // Clears the current board after `wrongTries` tries with a known card first.
+  function clear(round, wrongTries = 0) {
+    const { board } = round;
     board.turn(0);
     board.turn(2);
     board.hide();
@@ -174,27 +228,68 @@ describe('memory board', () => {
       board.turn(2);
       board.hide();
     }
-    for (const [a, b] of [[0, 1], [2, 3], [4, 5]]) {
+    for (let a = 0; a < board.pairs * 2; a += 2) {
       board.turn(a);
-      board.turn(b);
+      board.turn(a + 1);
     }
-    return board;
   }
 
-  it(`is completed with up to ${MAX_MISTAKES} mistakes`, () => {
-    expect(MAX_MISTAKES).toBe(3);
-    expect(play(0).result()).toEqual({ completed: true, mistakes: 0, total: 3 });
-    expect(play(3).result()).toEqual({ completed: true, mistakes: 3, total: 3 });
-    expect(play(4).result()).toEqual({ completed: false, mistakes: 4, total: 3 });
+  it('plays the boards one after the other', () => {
+    const round = createMemoryRound(decks());
+    expect(round.boardCount).toBe(2);
+    expect(round.index).toBe(0);
+    expect(round.hasNextBoard).toBe(false);
+    expect(() => round.nextBoard()).toThrow();
+    clear(round);
+    expect(round.hasNextBoard).toBe(true);
+    expect(round.finished).toBe(false);
+    expect(() => round.result()).toThrow();
+    round.nextBoard();
+    expect(round.index).toBe(1);
+    expect(round.cards).toHaveLength(8);
+    expect(round.board.pairs).toBe(4);
+    clear(round);
+    expect(round.hasNextBoard).toBe(false);
+    expect(round.finished).toBe(true);
+    expect(round.result()).toEqual({ completed: true, mistakes: 0, total: 7 });
   });
 
-  it('has no result before all pairs are found', () => {
-    expect(() => knownBoard().result()).toThrow();
+  it('counts the mistakes over the whole round', () => {
+    const round = createMemoryRound(decks());
+    clear(round, 2);
+    expect(round.mistakes).toBe(2);
+    round.nextBoard();
+    expect(round.mistakes).toBe(2);
+    clear(round, 1);
+    expect(round.mistakes).toBe(3);
+    expect(round.result()).toMatchObject({ mistakes: 3 });
   });
 
-  it('closes with its own words, not the quiz ones', () => {
-    expect(memoryMessageKey({ completed: true })).toBe('elephant.result.memoryStar');
-    expect(memoryMessageKey({ completed: false })).toBe('elephant.result.memoryTry');
+  it(`allows ${MAX_MISTAKES_PER_BOARD} mistakes per board, spread over the round as the child likes`, () => {
+    expect(MAX_MISTAKES_PER_BOARD).toBe(3);
+    expect(allowedMistakes(1)).toBe(3);
+    expect(allowedMistakes(3)).toBe(9);
+    const play = (first, second) => {
+      const round = createMemoryRound(decks());
+      clear(round, first);
+      round.nextBoard();
+      clear(round, second);
+      return round.result();
+    };
+    expect(play(6, 0)).toEqual({ completed: true, mistakes: 6, total: 7 });
+    expect(play(2, 4)).toEqual({ completed: true, mistakes: 6, total: 7 });
+    expect(play(4, 3)).toEqual({ completed: false, mistakes: 7, total: 7 });
+  });
+
+  it('keeps the old rule for a round of one board: up to 3 mistakes', () => {
+    const play = (wrongTries) => {
+      const round = createMemoryRound([deck(['a', 'b', 'c'])]);
+      clear(round, wrongTries);
+      expect(round.hasNextBoard).toBe(false);
+      return round.result();
+    };
+    expect(play(3)).toEqual({ completed: true, mistakes: 3, total: 3 });
+    expect(play(4)).toEqual({ completed: false, mistakes: 4, total: 3 });
   });
 });
 
@@ -234,7 +329,7 @@ describe('texts', () => {
     const keys = Object.keys(de).filter((key) => key.startsWith('elephant.'));
     expect(keys.length).toBeGreaterThan(10);
     for (const key of keys) expect(sv[key], key).toBeTruthy();
-    for (const key of ['elephant.task.memory', 'elephant.task.look', 'elephant.task.missing', 'elephant.result.memoryStar', 'elephant.result.memoryTry', 'elephant.mistake.seenCard', 'elephant.mistake.seenPartner']) {
+    for (const key of ['elephant.task.memory', 'elephant.task.look', 'elephant.task.missing', 'elephant.result.memoryStar', 'elephant.result.memoryTry', 'elephant.mistake.seenCard', 'elephant.mistake.seenPartner', 'elephant.boardProgress', 'elephant.nextBoard']) {
       expect(de[key], key).toBeTruthy();
     }
   });

@@ -4,10 +4,21 @@ import { drawPictures, shuffle } from './pictures.js';
 import { settingsFor } from './steps.js';
 
 // The cards of a memory board: every picture twice, shuffled. `id` tells the cards apart.
-export function createMemoryDeck(step, random = Math.random) {
-  const { pairs, sameKind } = settingsFor(step);
-  const pictures = drawPictures(pairs, { sameKind, random });
+export function createMemoryDeck(pairs, { sameKind = false, avoid = [], random = Math.random } = {}) {
+  const pictures = drawPictures(pairs, { sameKind, avoid, random });
   return shuffle([...pictures, ...pictures], random).map((picture, id) => ({ id, picture }));
+}
+
+// The boards of a memory round, one deck per board. A board does not reuse the
+// pictures of the board before it, so old places do not get in the way.
+export function createMemoryDecks(step, random = Math.random) {
+  const { boards, sameKind } = settingsFor(step);
+  const decks = [];
+  for (const pairs of boards) {
+    const avoid = decks.at(-1)?.map((card) => card.picture) ?? [];
+    decks.push(createMemoryDeck(pairs, { sameKind, avoid, random }));
+  }
+  return decks;
 }
 
 // "What is missing?": the child looks at `shown`; then one picture (`answer`) disappears.

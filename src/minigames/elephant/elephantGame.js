@@ -1,6 +1,7 @@
 // Runs the elephant's memory mini-game. Each round picks one variant (see steps.js):
-//   memory   one board of cards; the round is completed when all pairs are found with
-//            at most MAX_MISTAKES mistakes (see memory.js for what counts as one)
+//   memory   one to three boards of cards, one after the other; the round is completed
+//            when all pairs are found with at most 3 mistakes per board, counted over the
+//            whole round (see memory.js for what counts as one)
 //   missing  tasksPerRound(age) tasks, one try each as in a quiz: a wrong picture is a
 //            mistake, and a round without mistakes gives a star
 // It only listens to commands, never to devices (docs/adr/0001-input-as-generic-commands.md).
@@ -8,13 +9,14 @@ import { COMMANDS } from '../../input/commands.js';
 import { createRound, tasksPerRound } from '../round.js';
 import { finishRound } from '../finishRound.js';
 import { renderElephantView } from '../../ui/elephant.js';
-import { createMemoryBoard } from './memory.js';
+import { createMemoryRound } from './memory.js';
 import { pick } from './pictures.js';
 import { pickVariant } from './steps.js';
-import { createMemoryDeck, createMissingTask } from './tasks.js';
+import { createMemoryDecks, createMissingTask } from './tasks.js';
 
 const SHOW_NO_PAIR_MS = 1300;
 const PAUSE_AFTER_LAST_PAIR_MS = 1600;
+const PAUSE_BEFORE_NEXT_BOARD_MS = 2200;
 const COVERED_MS = 1300;
 const PAUSE_AFTER_RIGHT_MS = 1800;
 const PAUSE_AFTER_WRONG_MS = 2800;
@@ -33,8 +35,8 @@ export function startElephantGame(context) {
   let waiting = false; // true while feedback is shown, so taps are ignored
   let promptKey = null;
   const timers = new Set();
-  // Memory: the board and its view.
-  let board = null;
+  // Memory: the round of boards and the view of the current board.
+  let memory = null;
   let boardView = null;
   // Missing: the round, the current task and its view; phase is 'look', 'covered' or 'answer'.
   let round = null;
@@ -72,9 +74,8 @@ export function startElephantGame(context) {
     view = renderElephantView({ t, onRepeat: speakPrompt, emit: commands.emit });
     show(view.node);
     if (variant === 'memory') {
-      const cards = createMemoryDeck(step);
-      board = createMemoryBoard(cards);
-      boardView = view.showMemory(cards);
+      memory = createMemoryRound(createMemoryDecks(step));
+      showBoard();
       prompt('elephant.task.memory');
     } else {
       round = createRound({ taskCount: tasksPerRound(age), nextTask: () => createMissingTask(step) });
@@ -84,7 +85,20 @@ export function startElephantGame(context) {
 
   // --- Memory -------------------------------------------------------------------
 
+  function showBoard() {
+    boardView = view.showMemory(memory.cards, { index: memory.index, total: memory.boardCount });
+  }
+
+  // A short, warm break between two boards; the next board's cards are dealt in.
+  function nextBoard() {
+    memory.nextBoard();
+    waiting = false;
+    view.say('');
+    showBoard();
+  }
+
   function turnCard(id) {
+    const board = memory.board;
     const outcome = board.turn(id);
     if (!outcome) return;
     boardView.turnUp(id);
@@ -95,7 +109,11 @@ export function startElephantGame(context) {
       boardView.pair(cards);
       sound.correct();
       view.cheer();
-      if (board.finished) {
+      if (memory.hasNextBoard) {
+        waiting = true;
+        say('elephant.nextBoard');
+        later(PAUSE_BEFORE_NEXT_BOARD_MS, nextBoard);
+      } else if (memory.finished) {
         waiting = true;
         say(pick(PRAISE_KEYS));
         later(PAUSE_AFTER_LAST_PAIR_MS, finishMemory);
@@ -121,7 +139,7 @@ export function startElephantGame(context) {
   }
 
   function finishMemory() {
-    const result = board.result();
+    const result = memory.result();
     showResult({ ...result, messageKey: memoryMessageKey(result) });
   }
 
@@ -180,7 +198,7 @@ export function startElephantGame(context) {
 
   function showResult(result) {
     playing = false;
-    board = null;
+    memory = null;
     boardView = null;
     round = null;
     taskView = null;
