@@ -16,6 +16,7 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - Frog mini-game: repeat a growing tune, like "Simon says". The big frog plays its little frogs on lily pads (each with its own pentatonic tone, and each lights up and hops, so it also works muted); the tune grows by one tone after every right repeat until the target length (3 to 17 tones) is reached. Mistakes only mean listening again
 - Elephant mini-game: memory games over 8 difficulty steps. Each round is either a memory board (find the pairs; a star with at most 3 mistakes, counting only cards the child had already seen) or "What is missing?" (look at pictures, one disappears, tap the missing one; a star without mistakes)
 - Parrot mini-game: words in the other language (German children practise Swedish, Swedish children German). The parrot says a word and the child taps its picture; from 6 the word is also written, from 8 the child also picks the written word for a picture. Without a voice for that language on the device, the word is shown written
+- Dog mini-game: feelings. The dog, drawn in code, shows a feeling (happy, sad, angry, scared, surprised; tired at high steps) and the child taps the matching face; from 6 short situations read aloud are mixed in ("The ice cream falls on the ground. How does the rabbit feel?"). Higher steps show subtler faces and more choices
 - Short sound effects and calm island music (softer at night), both generated in code, with one mute button
 
 ## Getting started

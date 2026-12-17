@@ -15,7 +15,7 @@ _Avoid: learning game, level._
 
 **Round** (`round`): One play-through of a mini-game, about 3–5 minutes long. The number of tasks depends on the age (4–5 years: 5, 6–7 years: 10, 8–10 years: 15); variants whose tasks take many taps have a lower upper limit (for example 8 or 6 tasks). The frog's round is one tune that grows by one tone after each correct repeat, up to a target length set by the difficulty step.
 
-**Variant** (`variant`): One way a mini-game is played, for example the chameleon's hiding, finding and painting. The difficulty step decides which variants are open. The chameleon, the bee, the rooster and the elephant pick one variant at random for each round; the fox and the owl mix their kinds of tasks within a round.
+**Variant** (`variant`): One way a mini-game is played, for example the chameleon's hiding, finding and painting. The difficulty step decides which variants are open. The chameleon, the bee, the rooster and the elephant pick one variant at random for each round; the fox, the owl and the dog mix their kinds of tasks within a round.
 _Avoid: mode, type._
 
 **Course** (`course`): One of the five fixed runs in the rabbit's jump-and-run, called "Parcours" in German. Courses open one after the other; each gives a star at most once, and all five give the rabbit medal. The difficulty step changes the traps, holes, speed and timer of a course, not its layout.
