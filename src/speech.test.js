@@ -67,6 +67,20 @@ describe('createSpeech', () => {
     expect(speech.hasVoice('sv')).toBe(false);
   });
 
+  it('reads several parts one after the other, each with a voice of its language', () => {
+    const win = fakeWindow(MAC_VOICES);
+    createSpeech(win).speakAll([{ text: 'Hör gut zu!', language: 'de' }, { text: 'hund', language: 'sv' }]);
+    expect(win.spoken.map((u) => [u.text, u.voice.name])).toEqual([['Hör gut zu!', 'Anna'], ['hund', 'Alva']]);
+  });
+
+  it('leaves out a part in a language without a voice', () => {
+    const win = fakeWindow([voice('Anna', 'de-DE')]);
+    const speech = createSpeech(win);
+    speech.speakAll([{ text: 'Hör gut zu!', language: 'de' }, { text: 'hund', language: 'sv' }]);
+    expect(win.spoken.map((u) => u.text)).toEqual(['Hör gut zu!']);
+    expect(speech.hasVoice('sv')).toBe(false);
+  });
+
   it('waits for the voices to load instead of using the default voice', () => {
     vi.useFakeTimers();
     const voices = [];

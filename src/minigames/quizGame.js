@@ -7,6 +7,8 @@ import { renderQuizTask, showAnswer, showSpelledLetter, showWrongTile } from '..
 
 const PAUSE_AFTER_CORRECT_MS = 900;
 const PAUSE_AFTER_WRONG_MS = 2000;
+// A wrong answer followed by a word in another language takes longer to read.
+const PAUSE_AFTER_WRONG_WORD_MS = 3200;
 
 export function startQuizGame(context) {
   const { game, animal, profile, age, store, t, language, speech, sound, commands, show, onExit } = context;
@@ -22,8 +24,23 @@ export function startQuizGame(context) {
     showTask();
   }
 
+  // A task may bring `spoken`: more parts read after the prompt, each in its own
+  // language, such as the parrot's word in the practice language.
   function speakTask() {
-    speech.speak(t(round.task.promptKey, round.task.params), language);
+    const { promptKey, params, spoken = [] } = round.task;
+    const prompt = t(promptKey, params);
+    if (spoken.length) speech.speakAll([{ text: prompt, language }, ...spoken]);
+    else speech.speak(prompt, language);
+  }
+
+  // The words after an answer. A task may bring its own (`feedback`): a `correctKey`,
+  // and a `wrongKey` whose text is followed by `word`, read in the word's own language.
+  function feedbackFor(task, correct, rightAnswer) {
+    const own = task.feedback;
+    if (correct) return { message: t(own?.correctKey ?? 'game.correct') };
+    if (!own?.wrongKey) return { message: t('game.wrong', { answer: rightAnswer }) };
+    const lead = t(own.wrongKey, own.params);
+    return { message: `${lead} ${own.word.text}`, spoken: [{ text: lead, language }, own.word] };
   }
 
   function showTask() {
@@ -60,14 +77,17 @@ export function startQuizGame(context) {
   }
 
   function answer(value, tile) {
+    const { task } = round;
     const { correct, answer: rightAnswer } = round.answer(value);
     waiting = true;
-    const message = correct ? t('game.correct') : t('game.wrong', { answer: rightAnswer });
+    const { message, spoken } = feedbackFor(task, correct, rightAnswer);
     showAnswer(view, { value: tile ?? value, answer: rightAnswer, correct, message });
     if (correct) sound.correct();
     else sound.wrong();
-    speech.speak(message, language);
-    timer = setTimeout(round.finished ? showResult : showTask, correct ? PAUSE_AFTER_CORRECT_MS : PAUSE_AFTER_WRONG_MS);
+    if (spoken) speech.speakAll(spoken);
+    else speech.speak(message, language);
+    const pause = correct ? PAUSE_AFTER_CORRECT_MS : spoken ? PAUSE_AFTER_WRONG_WORD_MS : PAUSE_AFTER_WRONG_MS;
+    timer = setTimeout(round.finished ? showResult : showTask, pause);
   }
 
   function showResult() {

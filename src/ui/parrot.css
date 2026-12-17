@@ -1,0 +1,171 @@
+/* ===========================================================================
+   The parrot: a sunny jungle with palm leaves (the quiz views of src/ui/quiz.js)
+   =========================================================================== */
+
+.quiz.is-parrot {
+  --sky-top: #8fe0d8;
+  --sky-bottom: #e6fbe0;
+  --card: #fffdf3;
+  --card-edge: #f2cf6b;
+  --face: #ffe48a;
+  --face-2: #ffc94a;
+  --edge: #d18f1a;
+  --label: #6a2a12;
+  --accent-soft: #fff1c9;
+  background:
+    radial-gradient(circle at 88% 6%, rgb(255 250 210 / 0.95) 0 54px, transparent 130px),
+    linear-gradient(var(--sky-top), var(--sky-bottom) 75%);
+}
+
+/* Jungle leaves along the bottom edge */
+.quiz.is-parrot::after {
+  height: 140px;
+  background:
+    radial-gradient(ellipse 16% 70% at 4% 100%, #2f9e57 98%, transparent 100%),
+    radial-gradient(ellipse 14% 55% at 20% 100%, #46b866 98%, transparent 100%),
+    radial-gradient(ellipse 18% 60% at 82% 100%, #46b866 98%, transparent 100%),
+    radial-gradient(ellipse 14% 75% at 97% 100%, #2f9e57 98%, transparent 100%),
+    linear-gradient(transparent 72%, #3a8f4c 72%);
+  opacity: 0.9;
+}
+
+.quiz.is-parrot .quiz-prop {
+  --ground: 36px;
+}
+
+/* The stage is a big speech bubble of the parrot. */
+.quiz.is-parrot .quiz-stage {
+  background:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.6) 0 2px, transparent 3px) 0 0 / 30px 30px,
+    linear-gradient(160deg, #e3f6ff, #c6e9fb);
+  border: 5px solid #3b8fd6;
+  box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.05), 0 5px 0 #2b6fae;
+}
+
+.quiz.is-parrot .quiz-word {
+  color: #c0322a;
+  text-shadow: 0 3px 0 rgb(255 255 255 / 0.8);
+}
+
+/* The parrot sits on a wooden perch with a ring. */
+.quiz.is-parrot .quiz-perch {
+  width: 92px;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(#b87a3a, #8a5528);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.12);
+}
+
+.quiz.is-parrot .quiz-perch::before,
+.quiz.is-parrot .quiz-perch::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 6px;
+  height: 18px;
+  border-radius: 3px;
+  background: #8a5528;
+}
+
+.quiz.is-parrot .quiz-perch::before { left: 10px; }
+.quiz.is-parrot .quiz-perch::after { right: 10px; }
+
+.quiz.is-parrot .quiz-mascot-face {
+  animation: parrot-bob 1.6s ease-in-out infinite;
+}
+
+/* A little head-bob, as parrots do. */
+@keyframes parrot-bob {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-7deg) translateY(-2px); }
+  50% { transform: rotate(0deg); }
+  75% { transform: rotate(6deg) translateY(-1px); }
+}
+
+.quiz.is-parrot .quiz-float {
+  animation-duration: 18s;
+}
+
+.quiz.is-parrot .quiz-step.is-current {
+  box-shadow: 0 0 0 3px #3b8fd6;
+}
+
+/* Up to six answers: two or three in a row, so long words such as
+   "sköldpadda" or "Schmetterling" fit on their buttons. */
+.quiz.is-parrot .quiz-options:has(.is-word) {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.quiz.is-parrot .quiz-option.is-word {
+  padding-left: 26px;
+  font-size: clamp(1.3rem, 3.6vw, 1.8rem);
+  overflow-wrap: anywhere;
+}
+
+.quiz.is-parrot .quiz-option.is-word:nth-child(5) { --spine: #f39c12; }
+.quiz.is-parrot .quiz-option.is-word:nth-child(6) { --spine: #2bb673; }
+
+@media (max-width: 480px) {
+  .quiz.is-parrot .quiz-option.is-word {
+    min-height: 76px;
+    padding: 0 6px 0 22px;
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 600px) {
+  .quiz.is-parrot .quiz-options:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* --- Parts the shared quiz view only shows for heard tasks ---------------- */
+
+/* The big speaker on the stage: tap it to hear the word again. */
+.quiz-listen {
+  width: clamp(96px, 20vw, 128px);
+  height: clamp(96px, 20vw, 128px);
+  border: 0;
+  border-radius: 50%;
+  font-size: clamp(3rem, 8vw, 4rem);
+  line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #ffe48a 60%, #ffc94a);
+  box-shadow: inset 0 4px 0 rgb(255 255 255 / 0.6), 0 8px 0 #d18f1a, 0 12px 18px rgb(0 0 0 / 0.16);
+  cursor: pointer;
+  animation: parrot-call 2.4s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quiz-listen:active {
+  transform: translateY(6px);
+  box-shadow: inset 0 4px 0 rgb(255 255 255 / 0.6), 0 2px 0 #d18f1a;
+}
+
+.quiz-listen:focus-visible {
+  outline: 4px solid #4aa3df;
+  outline-offset: 4px;
+}
+
+@keyframes parrot-call {
+  0%, 70%, 100% { transform: scale(1); }
+  80% { transform: scale(1.08) rotate(-4deg); }
+  90% { transform: scale(1.04) rotate(3deg); }
+}
+
+/* A short hint for parents, small and calm under the answers. */
+.quiz-note {
+  max-width: 34em;
+  margin: 12px auto 0;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  color: #5b4a3a;
+  background: rgb(255 241 201 / 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-listen,
+  .quiz.is-parrot .quiz-mascot-face {
+    animation: none;
+  }
+}

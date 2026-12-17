@@ -1,8 +1,8 @@
 // Avatars and grown-up animals. Most of them are CC0 glTF models (see
 // docs/ASSETS.md); the primitive models in this file are their placeholders
 // until the glTF model has loaded. The owl, the octopus, the chameleon, the
-// rooster, the frog and the elephant have no matching CC0 model at hand, so they
-// are built here in the same chunky, cute style.
+// rooster, the frog, the elephant and the parrot have no matching CC0 model at
+// hand, so they are built here in the same chunky, cute style.
 // All models face +z.
 //
 // A model is returned as a controller: { object, update(dt, time), play?(clip) }.
@@ -518,6 +518,208 @@ function createRooster() {
   };
 }
 
+// A scarlet macaw on a wooden perch. Kenney's Cube Pets has a parrot too; until its
+// file is added (docs/ASSETS.md), it is built here like the owl and the rooster.
+// It bobs its head, and now and then it chatters with its beak and flaps its wings.
+function createParrot() {
+  const group = new THREE.Group();
+  const red = 0xe2362b;
+  const darkRed = 0xb8231c;
+  const yellow = 0xf7c531;
+  const blue = 0x2f7fd8;
+  const green = 0x3fae5a;
+  const wood = 0x8a5a33;
+
+  // The perch: a post on a little foot and a bar, the parrot's toes round the bar.
+  // The foot reaches a bit below 0: the stand's step is lower than where the animal stands.
+  const perchY = 0.4;
+  const foot = -0.13;
+  group.add(part(new THREE.CylinderGeometry(0.2, 0.24, 0.06, 10), wood, [0, foot + 0.03, -0.05]));
+  group.add(part(new THREE.CylinderGeometry(0.035, 0.035, perchY - foot, 6), wood, [0, (perchY + foot) / 2, -0.05]));
+  const bar = part(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 6), wood, [0, perchY, 0]);
+  bar.rotation.z = Math.PI / 2;
+  group.add(bar);
+  for (const side of [-1, 1]) {
+    group.add(part(new THREE.SphereGeometry(0.05, 6, 4), wood, [side * 0.4, perchY, 0]));
+    for (const z of [-0.05, 0.05]) {
+      group.add(part(roundedBox(0.05, 0.06, 0.08, 0.02), 0x5a5a5a, [side * 0.1, perchY + 0.04, z]));
+    }
+  }
+
+  // Body: red, a little upright, with the tail hanging down behind the perch.
+  const body = new THREE.Group();
+  body.position.y = perchY + 0.05;
+  group.add(body);
+  const torso = part(roundedBox(0.5, 0.62, 0.46, 0.2), red, [0, 0.32, 0]);
+  torso.rotation.x = -0.15;
+  body.add(torso);
+  body.add(part(roundedBox(0.36, 0.4, 0.08, 0.08), darkRed, [0, 0.26, 0.22]));
+  for (const [color, x, length, tilt] of [[blue, -0.07, 0.7, 0.25], [red, 0.07, 0.75, 0.25], [yellow, 0, 0.6, 0.18]]) {
+    const feather = part(roundedBox(0.1, length, 0.05, 0.025), color, [x, -length / 2 + 0.12, -0.2 - Math.sin(tilt) * length * 0.5]);
+    feather.rotation.x = tilt;
+    body.add(feather);
+  }
+
+  // Wings: red at the shoulder, a yellow band and blue flight feathers.
+  const wings = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.26, 0.52, -0.02);
+    pivot.add(part(roundedBox(0.08, 0.22, 0.36, 0.04), red, [side * 0.02, -0.1, 0.02]));
+    pivot.add(part(roundedBox(0.08, 0.12, 0.34, 0.04), yellow, [side * 0.025, -0.25, 0]));
+    pivot.add(part(roundedBox(0.07, 0.24, 0.3, 0.035), blue, [side * 0.02, -0.4, -0.05]));
+    pivot.add(part(roundedBox(0.06, 0.1, 0.12, 0.03), green, [side * 0.02, -0.31, 0.16]));
+    body.add(pivot);
+    wings.push({ pivot, side });
+  }
+
+  // Head with white cheeks, big eyes and a curved beak that can open.
+  const head = new THREE.Group();
+  head.position.set(0, 0.68, 0.04);
+  body.add(head);
+  head.add(part(roundedBox(0.46, 0.42, 0.42, 0.18), red, [0, 0.16, 0]));
+  for (const side of [-1, 1]) {
+    head.add(part(roundedBox(0.06, 0.2, 0.22, 0.05), 0xfaf5ec, [side * 0.21, 0.12, 0.08]));
+    const eye = cartoonEye(0.075);
+    eye.position.set(side * 0.13, 0.22, 0.19);
+    eye.rotation.y = side * 0.35;
+    head.add(eye);
+  }
+  const upperBeak = new THREE.Group();
+  upperBeak.position.set(0, 0.13, 0.2);
+  const hook = part(roundedBox(0.16, 0.16, 0.16, 0.06), 0xf2ead8, [0, 0, 0.04]);
+  upperBeak.add(hook);
+  const tip = part(new THREE.ConeGeometry(0.06, 0.14, 4), 0x2a2a2a, [0, -0.09, 0.1]);
+  tip.rotation.x = Math.PI;
+  upperBeak.add(tip);
+  head.add(upperBeak);
+  const jaw = new THREE.Group();
+  jaw.position.set(0, 0.04, 0.18);
+  jaw.add(part(roundedBox(0.12, 0.07, 0.12, 0.03), 0x2a2a2a, [0, -0.02, 0.04]));
+  head.add(jaw);
+
+  bakeStatic(head, [jaw]);
+  bakeStatic(body, [head, ...wings.map((w) => w.pivot)]);
+  bakeStatic(group, [body]);
+
+  let nextChatter = 2;
+  let nextFlap = 5;
+  return {
+    object: group,
+    update(dt, time) {
+      // Chatter now and then: quick beak and head bobs, as if saying "Hallo! Hallo!".
+      if (time > nextChatter + 1.4) nextChatter = time + 3 + Math.random() * 4;
+      const chattering = time > nextChatter && time < nextChatter + 1.4;
+      jaw.rotation.x = chattering ? 0.3 + Math.sin(time * 26) * 0.25 : 0;
+      head.position.y = 0.68 + (chattering ? Math.abs(Math.sin(time * 13)) * 0.04 : 0);
+      // Otherwise a slow head-bob and a curious tilt.
+      head.rotation.z = Math.sin(time * 1.1) * 0.18;
+      head.rotation.y = Math.sin(time * 0.5) * 0.4;
+      body.rotation.z = Math.sin(time * 1.1 + 1) * 0.04;
+
+      // A short flap with both wings every few seconds.
+      if (time > nextFlap + 0.8) nextFlap = time + 6 + Math.random() * 5;
+      const flap = time > nextFlap && time < nextFlap + 0.8 ? Math.abs(Math.sin((time - nextFlap) * Math.PI * 2.5)) : 0;
+      for (const { pivot, side } of wings) pivot.rotation.z = side * (0.05 + flap * 1.1);
+    },
+  };
+}
+
+// The elephant of the memory stand: big ears that flap, and a trunk of four segments
+// that sways and now and then curls up to trumpet.
+function createElephant() {
+  const group = new THREE.Group();
+  const grey = 0x9aa5b4;
+  const dark = 0x7f8a9c;
+  const pink = 0xf4a6b8;
+  const cream = 0xfff4e0;
+
+  for (const [x, z] of [[-0.24, 0.26], [0.24, 0.26], [-0.24, -0.26], [0.24, -0.26]]) {
+    group.add(part(new THREE.CylinderGeometry(0.14, 0.15, 0.55, 8), grey, [x, 0.275, z]));
+    for (const dx of [-0.06, 0, 0.06]) group.add(part(new THREE.SphereGeometry(0.035, 6, 4), cream, [x + dx, 0.05, z + 0.13]));
+  }
+
+  // Everything above the legs: it rises a little when the elephant trumpets.
+  const body = new THREE.Group();
+  group.add(body);
+  body.add(part(roundedBox(0.82, 0.72, 1.0, 0.28), grey, [0, 0.86, -0.02]));
+  const tail = part(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 5), dark, [0, 0.78, -0.56]);
+  tail.rotation.x = 0.35;
+  body.add(tail);
+  body.add(part(new THREE.SphereGeometry(0.05, 6, 4), dark, [0, 0.63, -0.62]));
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.32, 0.42);
+  body.add(head);
+  head.add(part(roundedBox(0.68, 0.6, 0.56, 0.24), grey, [0, 0, 0]));
+  for (const side of [-1, 1]) {
+    const eye = cartoonEye(0.085);
+    eye.position.set(side * 0.16, 0.08, 0.27);
+    head.add(eye);
+    const cheek = part(new THREE.SphereGeometry(0.06, 8, 6), pink, [side * 0.25, -0.08, 0.25]);
+    cheek.scale.z = 0.4;
+    head.add(cheek);
+    const tusk = part(new THREE.ConeGeometry(0.035, 0.18, 6), cream, [side * 0.13, -0.2, 0.32]);
+    tusk.rotation.x = Math.PI * 0.35;
+    head.add(tusk);
+  }
+
+  // Ears on pivots at the sides of the head, so they can flap.
+  const ears = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.3, 0.04, -0.04);
+    const ear = part(new THREE.SphereGeometry(0.3, 12, 8), grey, [side * 0.26, -0.03, 0]);
+    ear.scale.set(1, 1.12, 0.14);
+    pivot.add(ear);
+    const inner = part(new THREE.SphereGeometry(0.22, 12, 8), pink, [side * 0.27, -0.05, 0.025]);
+    inner.scale.set(1, 1.1, 0.1);
+    pivot.add(inner);
+    head.add(pivot);
+    ears.push({ pivot, side });
+  }
+
+  // The trunk hangs from the front of the head; each joint carries the next one.
+  const trunk = [];
+  let parent = new THREE.Group();
+  parent.position.set(0, -0.08, 0.3);
+  head.add(parent);
+  [0.11, 0.095, 0.08, 0.066].forEach((radius, i) => {
+    const joint = new THREE.Group();
+    if (i > 0) joint.position.y = -0.15;
+    joint.add(part(new THREE.CylinderGeometry(radius * 0.88, radius, 0.17, 8), grey, [0, -0.075, 0]));
+    parent.add(joint);
+    trunk.push(joint);
+    parent = joint;
+  });
+  parent.add(part(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 8), dark, [0, -0.16, 0]));
+
+  bakeStatic(head, [...ears.map((ear) => ear.pivot), trunk[0].parent]);
+  bakeStatic(body, [head]);
+
+  let nextTrumpet = 3;
+  return {
+    object: group,
+    update(dt, time) {
+      if (time > nextTrumpet + 2.4) nextTrumpet = time + 6 + Math.random() * 5;
+      const since = time - nextTrumpet;
+      const lift = since > 0 && since < 2.4 ? Math.sin((since / 2.4) * Math.PI) : 0;
+
+      body.position.y = Math.sin(time * 1.8) * 0.012 + lift * 0.05;
+      head.rotation.x = -lift * 0.25 + Math.sin(time * 0.9) * 0.04;
+      head.rotation.y = (1 - lift) * Math.sin(time * 0.5) * 0.25;
+      for (const { pivot, side } of ears) {
+        pivot.rotation.y = side * (0.25 + Math.sin(time * 2.2) * 0.18 + lift * 0.35);
+      }
+      // Hanging, the trunk curls a little forward and sways; trumpeting, it curls up high.
+      trunk.forEach((joint, i) => {
+        joint.rotation.x = -0.16 - i * 0.05 - lift * 0.7;
+        joint.rotation.z = (1 - lift) * Math.sin(time * 1.4 - i * 0.6) * 0.12;
+      });
+    },
+  };
+}
+
 // The frog sits on a stump with a lily pad, so it looks over the counter. Now and
 // then it croaks: its throat puffs up twice and it gives a little bob.
 function createFrog() {
@@ -614,97 +816,6 @@ function createFrog() {
       const sinceBlink = nextBlink - time;
       const closed = sinceBlink > 0 && sinceBlink < 0.15;
       for (const lid of lids) lid.scale.y = closed ? 1 : 0.01;
-// The elephant of the memory stand: big ears that flap, and a trunk of four segments
-// that sways and now and then curls up to trumpet.
-function createElephant() {
-  const group = new THREE.Group();
-  const grey = 0x9aa5b4;
-  const dark = 0x7f8a9c;
-  const pink = 0xf4a6b8;
-  const cream = 0xfff4e0;
-
-  for (const [x, z] of [[-0.24, 0.26], [0.24, 0.26], [-0.24, -0.26], [0.24, -0.26]]) {
-    group.add(part(new THREE.CylinderGeometry(0.14, 0.15, 0.55, 8), grey, [x, 0.275, z]));
-    for (const dx of [-0.06, 0, 0.06]) group.add(part(new THREE.SphereGeometry(0.035, 6, 4), cream, [x + dx, 0.05, z + 0.13]));
-  }
-
-  // Everything above the legs: it rises a little when the elephant trumpets.
-  const body = new THREE.Group();
-  group.add(body);
-  body.add(part(roundedBox(0.82, 0.72, 1.0, 0.28), grey, [0, 0.86, -0.02]));
-  const tail = part(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 5), dark, [0, 0.78, -0.56]);
-  tail.rotation.x = 0.35;
-  body.add(tail);
-  body.add(part(new THREE.SphereGeometry(0.05, 6, 4), dark, [0, 0.63, -0.62]));
-
-  const head = new THREE.Group();
-  head.position.set(0, 1.32, 0.42);
-  body.add(head);
-  head.add(part(roundedBox(0.68, 0.6, 0.56, 0.24), grey, [0, 0, 0]));
-  for (const side of [-1, 1]) {
-    const eye = cartoonEye(0.085);
-    eye.position.set(side * 0.16, 0.08, 0.27);
-    head.add(eye);
-    const cheek = part(new THREE.SphereGeometry(0.06, 8, 6), pink, [side * 0.25, -0.08, 0.25]);
-    cheek.scale.z = 0.4;
-    head.add(cheek);
-    const tusk = part(new THREE.ConeGeometry(0.035, 0.18, 6), cream, [side * 0.13, -0.2, 0.32]);
-    tusk.rotation.x = Math.PI * 0.35;
-    head.add(tusk);
-  }
-
-  // Ears on pivots at the sides of the head, so they can flap.
-  const ears = [];
-  for (const side of [-1, 1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 0.3, 0.04, -0.04);
-    const ear = part(new THREE.SphereGeometry(0.3, 12, 8), grey, [side * 0.26, -0.03, 0]);
-    ear.scale.set(1, 1.12, 0.14);
-    pivot.add(ear);
-    const inner = part(new THREE.SphereGeometry(0.22, 12, 8), pink, [side * 0.27, -0.05, 0.025]);
-    inner.scale.set(1, 1.1, 0.1);
-    pivot.add(inner);
-    head.add(pivot);
-    ears.push({ pivot, side });
-  }
-
-  // The trunk hangs from the front of the head; each joint carries the next one.
-  const trunk = [];
-  let parent = new THREE.Group();
-  parent.position.set(0, -0.08, 0.3);
-  head.add(parent);
-  [0.11, 0.095, 0.08, 0.066].forEach((radius, i) => {
-    const joint = new THREE.Group();
-    if (i > 0) joint.position.y = -0.15;
-    joint.add(part(new THREE.CylinderGeometry(radius * 0.88, radius, 0.17, 8), grey, [0, -0.075, 0]));
-    parent.add(joint);
-    trunk.push(joint);
-    parent = joint;
-  });
-  parent.add(part(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 8), dark, [0, -0.16, 0]));
-
-  bakeStatic(head, [...ears.map((ear) => ear.pivot), trunk[0].parent]);
-  bakeStatic(body, [head]);
-
-  let nextTrumpet = 3;
-  return {
-    object: group,
-    update(dt, time) {
-      if (time > nextTrumpet + 2.4) nextTrumpet = time + 6 + Math.random() * 5;
-      const since = time - nextTrumpet;
-      const lift = since > 0 && since < 2.4 ? Math.sin((since / 2.4) * Math.PI) : 0;
-
-      body.position.y = Math.sin(time * 1.8) * 0.012 + lift * 0.05;
-      head.rotation.x = -lift * 0.25 + Math.sin(time * 0.9) * 0.04;
-      head.rotation.y = (1 - lift) * Math.sin(time * 0.5) * 0.25;
-      for (const { pivot, side } of ears) {
-        pivot.rotation.y = side * (0.25 + Math.sin(time * 2.2) * 0.18 + lift * 0.35);
-      }
-      // Hanging, the trunk curls a little forward and sways; trumpeting, it curls up high.
-      trunk.forEach((joint, i) => {
-        joint.rotation.x = -0.16 - i * 0.05 - lift * 0.7;
-        joint.rotation.z = (1 - lift) * Math.sin(time * 1.4 - i * 0.6) * 0.12;
-      });
     },
   };
 }
@@ -860,7 +971,6 @@ function placeholderCritter(color) {
 
 const GROWN_UP_BUILDERS = {
   frog: createFrog,
-  parrot: () => placeholderCritter(0xe2362b),
   fox: () => pet('fox', GROWN_UP_SCALE),
   bear: () => pet('bear', GROWN_UP_SCALE * 1.15),
   rabbit: () => {
@@ -906,6 +1016,11 @@ const GROWN_UP_BUILDERS = {
     const elephant = createElephant();
     elephant.object.scale.setScalar(1.05);
     return elephant;
+  },
+  parrot: () => {
+    const parrot = createParrot();
+    parrot.object.scale.setScalar(1.05);
+    return parrot;
   },
 };
 

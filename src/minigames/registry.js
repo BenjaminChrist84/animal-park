@@ -21,6 +21,8 @@ import { startFrogGame } from './frog/frogGame.js';
 import { MAX_STEP as FROG_MAX_STEP, startStepForAge as frogStartStep } from './frog/steps.js';
 import { startElephantGame } from './elephant/elephantGame.js';
 import { MAX_STEP as ELEPHANT_MAX_STEP, startStepForAge as elephantStartStep } from './elephant/steps.js';
+import { startParrotGame } from './parrot/parrotGame.js';
+import { MAX_STEP as PARROT_MAX_STEP, startStepForAge as parrotStartStep } from './parrot/steps.js';
 
 export const MINI_GAMES = {
   fox: {
@@ -74,5 +76,10 @@ export const MINI_GAMES = {
     start: startElephantGame,
     startStepForAge: elephantStartStep,
     maxStep: ELEPHANT_MAX_STEP,
+  },
+  parrot: {
+    start: startParrotGame,
+    startStepForAge: parrotStartStep,
+    maxStep: PARROT_MAX_STEP,
   },
 };
