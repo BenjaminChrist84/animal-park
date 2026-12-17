@@ -10,6 +10,7 @@ import { finishRound } from '../finishRound.js';
 import { renderBeeView } from '../../ui/bee.js';
 import { pickVariant } from './steps.js';
 import { createBeeTask, createPlacement } from './tasks.js';
+import { afterSpeech } from '../afterSpeech.js';
 
 const PAUSE_AFTER_CORRECT_MS = 1400;
 const PAUSE_AFTER_WRONG_MS = 2600;
@@ -134,7 +135,7 @@ export function startBeeGame(context) {
     view.say(message);
     sound.star();
     speech.speak(message, language);
-    timer = setTimeout(next, PAUSE_AFTER_COMPLETE_MS);
+    afterSpeech({ speech, later: (ms, fn) => (timer = setTimeout(fn, ms)) }, PAUSE_AFTER_COMPLETE_MS, next);
   }
 
   // --- questions -----------------------------------------------------------------
@@ -150,7 +151,7 @@ export function startBeeGame(context) {
     if (correct) sound.correct();
     else sound.wrong();
     speech.speak(message, language);
-    timer = setTimeout(next, correct ? PAUSE_AFTER_CORRECT_MS : PAUSE_AFTER_WRONG_MS);
+    afterSpeech({ speech, later: (ms, fn) => (timer = setTimeout(fn, ms)) }, correct ? PAUSE_AFTER_CORRECT_MS : PAUSE_AFTER_WRONG_MS, next);
   }
 
   function next() {

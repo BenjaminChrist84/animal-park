@@ -13,6 +13,7 @@ import { createMemoryRound } from './memory.js';
 import { pick } from './pictures.js';
 import { pickVariant } from './steps.js';
 import { createMemoryDecks, createMissingTask } from './tasks.js';
+import { afterSpeech } from '../afterSpeech.js';
 
 const SHOW_NO_PAIR_MS = 1300;
 const PAUSE_AFTER_LAST_PAIR_MS = 1600;
@@ -112,11 +113,11 @@ export function startElephantGame(context) {
       if (memory.hasNextBoard) {
         waiting = true;
         say('elephant.nextBoard');
-        later(PAUSE_BEFORE_NEXT_BOARD_MS, nextBoard);
+        afterSpeech({ speech, later }, PAUSE_BEFORE_NEXT_BOARD_MS, nextBoard);
       } else if (memory.finished) {
         waiting = true;
         say(pick(PRAISE_KEYS));
-        later(PAUSE_AFTER_LAST_PAIR_MS, finishMemory);
+        afterSpeech({ speech, later }, PAUSE_AFTER_LAST_PAIR_MS, finishMemory);
       } else {
         say('elephant.pair');
       }
@@ -184,7 +185,7 @@ export function startElephantGame(context) {
       view.wiggle();
       say('elephant.wrong');
     }
-    later(correct ? PAUSE_AFTER_RIGHT_MS : PAUSE_AFTER_WRONG_MS, () => (round.finished ? showResult(round.result()) : showMissingTask()));
+    afterSpeech({ speech, later }, correct ? PAUSE_AFTER_RIGHT_MS : PAUSE_AFTER_WRONG_MS, () => (round.finished ? showResult(round.result()) : showMissingTask()));
   }
 
   // --- Shared ---------------------------------------------------------------------

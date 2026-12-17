@@ -4,6 +4,7 @@ import { COMMANDS } from '../input/commands.js';
 import { createRound, tasksPerRound } from './round.js';
 import { finishRound } from './finishRound.js';
 import { renderQuizTask, showAnswer, showSpelledLetter, showWrongTile } from '../ui/quiz.js';
+import { afterSpeech } from './afterSpeech.js';
 
 const PAUSE_AFTER_CORRECT_MS = 900;
 const PAUSE_AFTER_WRONG_MS = 2000;
@@ -90,7 +91,7 @@ export function startQuizGame(context) {
     if (spoken) speech.speakAll(spoken);
     else speech.speak(message, language);
     const pause = correct ? PAUSE_AFTER_CORRECT_MS : spoken ? PAUSE_AFTER_WRONG_WORD_MS : PAUSE_AFTER_WRONG_MS;
-    timer = setTimeout(round.finished ? showResult : showTask, pause);
+    afterSpeech({ speech, later: (ms, fn) => (timer = setTimeout(fn, ms)) }, pause, round.finished ? showResult : showTask);
   }
 
   function showResult() {

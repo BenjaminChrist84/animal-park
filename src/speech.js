@@ -74,12 +74,16 @@ export function createSpeech(win = window) {
     speakAll(parts) {
       synth.cancel();
       clearTimeout(pending);
+      pending = null;
       const list = currentVoices();
       // Chrome on macOS has no voices at the first call and would read with its default
       // (English) voice; wait briefly for them instead.
       if (!list.length && waited < MAX_VOICE_WAIT_MS) {
         waited += VOICE_POLL_MS;
-        pending = setTimeout(() => this.speakAll(parts), VOICE_POLL_MS);
+        pending = setTimeout(() => {
+          pending = null;
+          this.speakAll(parts);
+        }, VOICE_POLL_MS);
         return;
       }
       for (const { text, language } of parts) {
@@ -102,12 +106,14 @@ export function createSpeech(win = window) {
 
     stop() {
       clearTimeout(pending);
+      pending = null;
       synth.cancel();
     },
 
-    // True while a text is being read aloud, e.g. to make the music quieter.
+    // True while a text is being read aloud or waits to be read (queued, or waiting
+    // for the voices), e.g. to make the music quieter or to wait before the next text.
     get speaking() {
-      return synth.speaking;
+      return Boolean(synth.speaking || synth.pending || pending);
     },
   };
 }

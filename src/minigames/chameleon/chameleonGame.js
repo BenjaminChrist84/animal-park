@@ -10,6 +10,7 @@ import { finishRound } from '../finishRound.js';
 import { renderChameleonTask } from '../../ui/chameleon.js';
 import { mixOf } from './colors.js';
 import { createTask, pickVariant } from './tasks.js';
+import { afterSpeech } from '../afterSpeech.js';
 
 const PAUSE_AFTER_SOLVED_MS = 1800;
 const PAUSE_AFTER_WRONG_MIX_MS = 1300;
@@ -85,7 +86,7 @@ export function startChameleonGame(context) {
     view.say(t(textKey));
     speech.speak(t(textKey), language);
     round.answer(round.task.answer);
-    later(PAUSE_AFTER_SOLVED_MS, round.finished ? showResult : showTask);
+    afterSpeech({ speech, later }, PAUSE_AFTER_SOLVED_MS, round.finished ? showResult : showTask);
   }
 
   function slip(textKey, { repeatPrompt = false } = {}) {
@@ -114,7 +115,7 @@ export function startChameleonGame(context) {
       view.showMix(mixOf(...picked), ok);
       if (ok) return cheer('chameleon.hidden');
       slip('chameleon.mixWrong');
-      later(PAUSE_AFTER_WRONG_MIX_MS, () => {
+      afterSpeech({ speech, later }, PAUSE_AFTER_WRONG_MIX_MS, () => {
         picked = [];
         view.clearMix();
         waiting = false;

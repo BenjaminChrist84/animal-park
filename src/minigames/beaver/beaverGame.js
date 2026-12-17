@@ -13,6 +13,7 @@ import { applyRoundResult } from '../progress.js';
 import { renderBeaverGame } from '../../ui/beaver.js';
 import { pictureById } from './pictures.js';
 import { createPuzzleRound } from './puzzle.js';
+import { afterSpeech } from '../afterSpeech.js';
 
 const PAUSE_AFTER_PICTURE_MS = 3200;
 const PRAISE_KEYS = ['beaver.right.1', 'beaver.right.2', 'beaver.right.3'];
@@ -110,7 +111,7 @@ export function startBeaverGame(context) {
     waiting = true;
     view.complete();
     say('beaver.done', { picture: t(pictureById(round.puzzle.picture).nameKey) });
-    later(PAUSE_AFTER_PICTURE_MS, () => {
+    afterSpeech({ speech, later }, PAUSE_AFTER_PICTURE_MS, () => {
       if (outcome === 'roundDone') return showResult();
       round.nextPuzzle();
       showPuzzle();

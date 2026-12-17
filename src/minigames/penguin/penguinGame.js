@@ -19,6 +19,7 @@ import { renderPenguinView } from '../../ui/penguin.js';
 import { pathStepChange, pathsPerRound, pickVariant } from './steps.js';
 import { createWhereTask } from './where.js';
 import { createPathLevel, createPathRound, directionFrom } from './path.js';
+import { afterSpeech } from '../afterSpeech.js';
 
 const PAUSE_AFTER_RIGHT_MS = 1500;
 const PAUSE_AFTER_WRONG_MS = 2600;
@@ -118,7 +119,7 @@ export function startPenguinGame(context) {
       view.wiggle();
       say('penguin.where.wrong');
     }
-    later(correct ? PAUSE_AFTER_RIGHT_MS : PAUSE_AFTER_WRONG_MS, () => (round.finished ? showResult(round.result()) : showWhereTask()));
+    afterSpeech({ speech, later }, correct ? PAUSE_AFTER_RIGHT_MS : PAUSE_AFTER_WRONG_MS, () => (round.finished ? showResult(round.result()) : showWhereTask()));
   }
 
   // --- Lay a path -------------------------------------------------------------------
@@ -177,7 +178,7 @@ export function startPenguinGame(context) {
         board.missed();
         say('penguin.path.short');
       }
-      later(PAUSE_AFTER_SPLASH_MS, () => {
+      afterSpeech({ speech, later }, PAUSE_AFTER_SPLASH_MS, () => {
         board.reset();
         board.setRunning(false);
         if (paths.failsHere >= HINT_AFTER_FAILS && !board.hintShown) {
@@ -194,7 +195,7 @@ export function startPenguinGame(context) {
     view.cheer();
     board.eat();
     say('penguin.path.goal');
-    later(PAUSE_AFTER_GOAL_MS, () => {
+    afterSpeech({ speech, later }, PAUSE_AFTER_GOAL_MS, () => {
       paths.next();
       if (paths.finished) {
         const result = paths.result();

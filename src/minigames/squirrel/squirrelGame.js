@@ -13,6 +13,7 @@ import { renderSquirrelView } from '../../ui/squirrel.js';
 import { pick } from './groups.js';
 import { pickVariant } from './steps.js';
 import { createBoard, createTask, taskCountFor } from './tasks.js';
+import { afterSpeech } from '../afterSpeech.js';
 
 const PAUSE_AFTER_SOLVED_MS = 1900;
 const PAUSE_AFTER_RIGHT_MS = 2000;
@@ -112,7 +113,7 @@ export function startSquirrelGame(context) {
     view.cheer();
     taskView.solved();
     say(pick(PRAISE_KEYS));
-    later(PAUSE_AFTER_SOLVED_MS, next);
+    afterSpeech({ speech, later }, PAUSE_AFTER_SOLVED_MS, next);
   }
 
   // --- What does not belong? ---------------------------------------------------------
@@ -131,7 +132,7 @@ export function startSquirrelGame(context) {
       view.wiggle();
       say('squirrel.odd.wrong', { group });
     }
-    later(correct ? PAUSE_AFTER_RIGHT_MS : PAUSE_AFTER_WRONG_MS, next);
+    afterSpeech({ speech, later }, correct ? PAUSE_AFTER_RIGHT_MS : PAUSE_AFTER_WRONG_MS, next);
   }
 
   // --- Shared ---------------------------------------------------------------------------

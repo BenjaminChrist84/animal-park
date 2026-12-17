@@ -15,6 +15,7 @@ import { STEP_SETTINGS, pickVariant } from './steps.js';
 import { createTask } from './tasks.js';
 import { optionLabel, promptOf, wrongText } from './prompts.js';
 import { dragHourHand, dragMinuteHand, stepHours, stepMinutes } from './hands.js';
+import { afterSpeech } from '../afterSpeech.js';
 
 const PAUSE_AFTER_CORRECT_MS = 1600;
 const PAUSE_AFTER_WRONG_MS = 3200;
@@ -84,7 +85,7 @@ export function startRoosterGame(context) {
   }
 
   function next(correct) {
-    timer = setTimeout(round.finished ? showResult : () => showTask(), correct ? PAUSE_AFTER_CORRECT_MS : PAUSE_AFTER_WRONG_MS);
+    afterSpeech({ speech, later: (ms, fn) => (timer = setTimeout(fn, ms)) }, correct ? PAUSE_AFTER_CORRECT_MS : PAUSE_AFTER_WRONG_MS, round.finished ? showResult : () => showTask());
   }
 
   function choose(value) {
