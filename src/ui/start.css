@@ -245,6 +245,8 @@
   border: 6px solid var(--card);
   box-shadow: 0 8px 0 #b9530f, 0 16px 30px rgb(60 30 0 / 0.3);
   animation: play-pulse 2.4s ease-in-out infinite;
+  display: grid;
+  place-items: center;
 }
 
 .title-play:active {
@@ -255,7 +257,9 @@
   display: block;
   width: 54px;
   height: 60px;
-  margin-left: 12px;
+  /* A triangle looks centred when its centroid, a third of its width from the
+     flat side, sits in the middle: shift it right by a sixth of its width. */
+  translate: 9px 0;
   background: white;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
