@@ -1,0 +1,398 @@
+/* The elephant's memory mini-game: a warm savanna around a paper card. */
+
+#game:has(.ele) {
+  background:
+    radial-gradient(circle at 85% 8%, #fff6d8 0 12%, transparent 30%),
+    linear-gradient(#ffe7b8, #f6cf8c 70%, #e9b86c);
+  backdrop-filter: none;
+}
+
+.ele {
+  position: relative;
+  min-height: 100%;
+  padding: max(16px, env(safe-area-inset-top)) 16px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* --- Savanna in the background ---------------------------------------------- */
+
+.ele-sun {
+  position: absolute;
+  right: 6%;
+  top: 70px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #ffd25e;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.ele-hill {
+  position: absolute;
+  bottom: -120px;
+  width: 70vw;
+  height: 260px;
+  border-radius: 50%;
+  background: #d9a95a;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.ele-hill.is-a { left: -15vw; }
+.ele-hill.is-b { right: -20vw; bottom: -150px; background: #c99545; }
+
+/* --- Header and card -------------------------------------------------------- */
+
+.ele-header {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 64px; /* room for the sound button */
+}
+
+.ele-icon {
+  font-size: 2.4rem;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.12));
+}
+
+.ele-progress {
+  flex: 1;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #7a4f1e;
+}
+
+.ele-quit {
+  background: #fffdf7;
+  box-shadow: 0 4px 0 rgb(122 79 30 / 0.2);
+}
+
+.ele-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+.ele-dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 3px dashed #c99545;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+
+.ele-dot.is-filled {
+  border: 3px solid #fff;
+  background: #fff6d8;
+  animation: ele-pop 0.4s;
+}
+
+.ele-card {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  margin: 12px 0 auto;
+  padding: 16px 20px 12px;
+  border: 4px solid #fff;
+  border-radius: 32px;
+  background: #fffdf7;
+  box-shadow: 0 10px 0 rgb(122 79 30 / 0.18);
+  text-align: center;
+}
+
+.ele-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ele-prompt p {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ele-guide {
+  flex: none;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.ele-guide.is-cheer { animation: ele-cheer 0.7s; }
+.ele-guide.is-wiggle { animation: ele-wiggle 0.5s; }
+
+.ele-repeat {
+  flex: none;
+  min-height: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fbe9c6;
+}
+
+.ele-feedback {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #7a4f1e;
+}
+
+.ele-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.ele button.is-focused {
+  outline: 5px solid #3b82f6;
+  outline-offset: 3px;
+}
+
+.ele-pic {
+  line-height: 1;
+}
+
+/* --- Memory ------------------------------------------------------------------ */
+
+.ele-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 10px;
+  /* As wide as possible, but low enough that all rows fit on the screen. */
+  width: min(100%, calc((100dvh - 300px) / var(--rows) * var(--cols) * 0.78), calc(var(--cols) * 140px));
+}
+
+.ele-memory-card {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  background: none;
+  perspective: 600px;
+  container-type: inline-size;
+}
+
+.ele-memory-card:active { transform: none; }
+.ele-memory-card:disabled { opacity: 1; cursor: default; }
+
+.ele-card-inner {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.35s;
+  transform-style: preserve-3d;
+}
+
+.ele-memory-card.is-up .ele-card-inner,
+.ele-memory-card.is-matched .ele-card-inner {
+  transform: rotateY(180deg);
+}
+
+.ele-card-back,
+.ele-card-front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 4px solid #fff;
+  border-radius: 16px;
+  backface-visibility: hidden;
+  box-shadow: 0 5px 0 rgb(122 79 30 / 0.2);
+}
+
+.ele-card-back {
+  font-size: 30cqi;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.25) 0 3px, transparent 4px) 0 0 / 18px 18px,
+    linear-gradient(135deg, #8fa3c0, #6a7f9f);
+}
+
+.ele-card-front {
+  transform: rotateY(180deg);
+  background: #fff6d8;
+  font-size: 58cqi;
+}
+
+.ele-memory-card.is-matched .ele-card-front {
+  background: #d9f2c6;
+  border-color: #8dcf6a;
+}
+
+.ele-memory-card.is-shake { animation: ele-shake 0.45s; }
+
+/* --- What is missing? ------------------------------------------------------------ */
+
+.ele-window {
+  position: relative;
+  width: 100%;
+  padding: 18px 8px;
+  border-radius: 24px;
+  background: #fbe9c6;
+  overflow: hidden;
+}
+
+.ele-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ele-frame {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 14vw, 104px);
+  aspect-ratio: 1;
+  border: 4px solid #fff;
+  border-radius: 20px;
+  background: #fffdf7;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  box-shadow: 0 5px 0 rgb(122 79 30 / 0.18);
+}
+
+.ele-frame.is-gap {
+  border: 4px dashed #c99545;
+  background: transparent;
+  box-shadow: none;
+  color: #c99545;
+  font-weight: 800;
+}
+
+.ele-frame.is-back {
+  background: #d9f2c6;
+  border-color: #8dcf6a;
+  animation: ele-pop 0.45s;
+  position: relative;
+}
+
+.ele-curtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 3.4rem;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 14px, transparent 14px 34px),
+    linear-gradient(#8fa3c0, #6a7f9f);
+  transform: translateY(-102%);
+  transition: transform 0.5s ease-in-out;
+}
+
+.ele-curtain.is-closed { transform: translateY(0); }
+
+.ele-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  min-height: 110px;
+}
+
+.ele-ready {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  font-size: 1.4rem;
+  background: #ffd25e;
+  box-shadow: 0 5px 0 rgb(122 79 30 / 0.25);
+}
+
+.ele-ready span:first-child { font-size: 2rem; }
+
+.ele-timer {
+  width: 160px;
+  height: 14px;
+  border-radius: 7px;
+  background: #fbe9c6;
+  overflow: hidden;
+}
+
+.ele-timer-bar {
+  display: block;
+  height: 100%;
+  background: #c99545;
+  transform-origin: left;
+  animation: ele-shrink linear forwards;
+}
+
+.ele-option {
+  position: relative;
+  min-height: 0;
+  width: clamp(70px, 15vw, 110px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 4px solid #fff;
+  border-radius: 22px;
+  background: #fff6d8;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  box-shadow: 0 5px 0 rgb(122 79 30 / 0.2);
+}
+
+.ele-option:disabled { opacity: 0.45; }
+.ele-option.is-right { opacity: 1; background: #d9f2c6; border-color: #8dcf6a; }
+.ele-option.is-wrong { opacity: 1; background: #ffd9d2; border-color: #f08a7a; animation: ele-shake 0.45s; }
+
+/* --- Sparks and animations ------------------------------------------------------ */
+
+.ele-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: #ffb703;
+  font-size: 1.2rem;
+  pointer-events: none;
+  animation: ele-spark 0.8s ease-out forwards;
+}
+
+@keyframes ele-spark {
+  from { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1); opacity: 0; }
+}
+
+@keyframes ele-shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes ele-pop {
+  0% { transform: scale(0.6); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ele-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px) rotate(-3deg); }
+  75% { transform: translateX(8px) rotate(3deg); }
+}
+
+@keyframes ele-cheer {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  40% { transform: translateY(-14px) rotate(-8deg); }
+  70% { transform: translateY(-4px) rotate(6deg); }
+}
+
+@keyframes ele-wiggle {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-12deg); }
+  70% { transform: rotate(10deg); }
+}

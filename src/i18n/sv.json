@@ -295,5 +295,20 @@
   "stand.parrot.greeting": "Hej {name}! Jag är papegojan. Jag kan två språk! Vill du lära dig tyska med mig?",
   "medal.parrot": "papegojmedaljen",
   "stand.frog.greeting": "Hej {name}! Jag är grodan. Kvack! Lyssna noga och spela mina toner!",
-  "medal.frog": "grodmedaljen"
+  "medal.frog": "grodmedaljen",
+  "elephant.task.memory": "Hitta paren! Vänd två kort i taget.",
+  "elephant.task.look": "Titta noga på bilderna och kom ihåg dem!",
+  "elephant.task.missing": "Vad saknas? Tryck på bilden som är borta.",
+  "elephant.ready": "Klar!",
+  "elephant.card": "Kort {number}",
+  "elephant.pair": "Ett par!",
+  "elephant.noPair": "Inget par. Kom ihåg bilderna!",
+  "elephant.mistake.seenCard": "Hoppsan! Det kortet har du redan sett.",
+  "elephant.mistake.seenPartner": "Hoppsan! Den andra bilden har du redan sett.",
+  "elephant.praise.1": "Bra kommet ihåg!",
+  "elephant.praise.2": "Toppen! En elefant glömmer aldrig!",
+  "elephant.praise.3": "Rätt! Du har ett minne som en elefant!",
+  "elephant.wrong": "Åh nej! Den här saknades.",
+  "elephant.result.memoryStar": "Toppen, {name}! Alla par hittade. Du får en stjärna!",
+  "elephant.result.memoryTry": "Alla par hittade! Med färre fel får du en stjärna nästa gång."
 }

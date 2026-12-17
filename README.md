@@ -13,6 +13,7 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - Fox mini-game: maths in 10 difficulty steps, from counting to division. Rounds have 5, 10 or 15 tasks depending on age; a round without mistakes earns a star, and 5 stars earn the fox medal, which the avatar wears
 - The difficulty step goes up after a perfect round and down after a round with mistakes
 - Rabbit mini-game: a jump-and-run in a 16-bit pixel look over five courses (meadow, forest, cave, beach, cloud peaks). Tap to jump, hold to jump higher; carrots are a bonus, each course gives one star, and older children race a timer
+- Elephant mini-game: memory games over 8 difficulty steps. Each round is either a memory board (find the pairs; a star with at most 3 mistakes, counting only cards the child had already seen) or "What is missing?" (look at pictures, one disappears, tap the missing one; a star without mistakes)
 - Short sound effects and calm island music (softer at night), both generated in code, with one mute button
 - The owl's mini-game is not built yet
 
