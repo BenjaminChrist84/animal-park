@@ -6,7 +6,10 @@
 // The scene is a grid: one reference thing in the middle of a 3 x 3 grid, or two
 // of them one above the other in a 3 x 5 grid (that fits phones held upright too). Every place word points to exactly one slot next to a
 // reference: a cell around it, or in front of / behind it (layers of its own cell).
-// A slot holds one thing at most, so the answer is always unique.
+// A slot holds one thing at most, so the answer is always unique. The other things
+// lie only on clear places too: straight above, below, left or right of a reference
+// (or in front of / behind it, and on the diagonals, once the step asks for those),
+// never on a free cell somewhere else, where a child could not say where it is.
 import { settingsFor } from './steps.js';
 
 export const REFS = ['penguin', 'snowman', 'tree'];
@@ -29,6 +32,8 @@ export const RELATION_OFFSETS = {
   belowLeft: { dx: -1, dy: 1 },
   belowRight: { dx: 1, dy: 1 },
 };
+
+const SIDES = ['above', 'below', 'left', 'right'];
 
 const pick = (list, random) => list[Math.floor(random() * list.length)];
 
@@ -67,8 +72,8 @@ export function createWhereTask(step, random = Math.random) {
   const target = slotOf(ref, relation);
 
   // Places for the other things: first the other asked-for places around the same
-  // reference (the ones to tell apart), then those around the other reference, then
-  // any free cell. Layers (in front / behind) only when the step asks for them.
+  // reference (the ones to tell apart), then the other clear places around it and
+  // around the other reference. Layers (in front / behind) only when the step asks for them.
   const taken = new Set([slotKey(target)]);
   const candidates = [];
   const add = (slot) => {
@@ -80,10 +85,9 @@ export function createWhereTask(step, random = Math.random) {
   };
   for (const other of shuffle(relations, random)) add(slotOf(ref, other));
   const near = candidates.length;
-  for (const other of refs.filter((r) => r !== ref)) for (const each of shuffle(relations, random)) add(slotOf(other, each));
-  const cells = [];
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) cells.push({ col, row, layer: null });
-  for (const cell of shuffle(cells, random)) add(cell);
+  const clear = [...new Set([...SIDES, ...relations])];
+  for (const each of shuffle(clear, random)) add(slotOf(ref, each));
+  for (const other of refs.filter((r) => r !== ref)) for (const each of shuffle(clear, random)) add(slotOf(other, each));
 
   // Mostly places near the asked reference, mixed with a few from elsewhere.
   const wanted = itemCount - 1;

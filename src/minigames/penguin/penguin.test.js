@@ -124,6 +124,16 @@ describe('where is ...?', () => {
     }
   });
 
+  it.each(steps)('step %i: puts things only on clear places next to a reference', (step) => {
+    const { relations } = STEP_SETTINGS[step].where;
+    const clear = new Set(['above', 'below', 'left', 'right', ...relations]);
+    for (const seed of SEEDS) {
+      const { scene } = createWhereTask(step, seeded(seed));
+      const places = new Set(scene.refs.flatMap((ref) => [...clear].map((relation) => key(slotOf(ref, relation)))));
+      for (const item of scene.items) expect(places.has(key(item))).toBe(true);
+    }
+  });
+
   it('puts the asked penguin first in a one-reference scene, and a second reference later', () => {
     expect(createWhereTask(1, seeded(1)).scene.refs).toEqual([{ kind: 'penguin', col: 1, row: 1 }]);
     const kinds = createWhereTask(5, seeded(2)).scene.refs.map((ref) => ref.kind);

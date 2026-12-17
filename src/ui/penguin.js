@@ -30,6 +30,28 @@ function burst(container, signs = ['❄', '★']) {
   }
 }
 
+// The penguin of "Where is ...?", drawn facing the child: the emoji looks to the side,
+// which would make "in front of" look like "to the left of".
+const PENGUIN_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
+  <ellipse cx="32" cy="94" rx="12" ry="5" fill="#f5a623"/><ellipse cx="68" cy="94" rx="12" ry="5" fill="#f5a623"/>
+  <ellipse cx="17" cy="62" rx="9" ry="22" fill="#1f2a3a" transform="rotate(18 17 62)"/>
+  <ellipse cx="83" cy="62" rx="9" ry="22" fill="#1f2a3a" transform="rotate(-18 83 62)"/>
+  <ellipse cx="50" cy="56" rx="33" ry="38" fill="#1f2a3a"/>
+  <ellipse cx="50" cy="64" rx="23" ry="29" fill="#ffffff"/>
+  <ellipse cx="38" cy="36" rx="10" ry="11" fill="#ffffff"/><ellipse cx="62" cy="36" rx="10" ry="11" fill="#ffffff"/>
+  <circle cx="40" cy="38" r="5" fill="#1d1d1d"/><circle cx="60" cy="38" r="5" fill="#1d1d1d"/>
+  <circle cx="41.5" cy="36" r="1.8" fill="#ffffff"/><circle cx="61.5" cy="36" r="1.8" fill="#ffffff"/>
+  <path d="M41 47 L59 47 L50 57 Z" fill="#f5a623"/>
+  <circle cx="28" cy="52" r="5" fill="#ff9aa2" opacity="0.6"/><circle cx="72" cy="52" r="5" fill="#ff9aa2" opacity="0.6"/>
+</svg>`;
+
+function referenceFigure(kind) {
+  const figure = el('span', { className: `pg-ref is-${kind}`, attrs: { 'aria-hidden': 'true' } });
+  if (kind === 'penguin') figure.innerHTML = PENGUIN_SVG; // fixed markup, no user text
+  else figure.textContent = REF_EMOJI[kind];
+  return figure;
+}
+
 const place = (node, { x, y }) => {
   node.style.setProperty('--x', x);
   node.style.setProperty('--y', y);
@@ -95,7 +117,7 @@ export function renderPenguinView({ t, onRepeat, emit }) {
           const ref = scene.refs.find((each) => each.col === col && each.row === row);
           const here = scene.items.filter((item) => item.col === col && item.row === row);
           const cell = el('div', { className: ref ? 'pg-cell is-ref' : 'pg-cell' });
-          if (ref) cell.append(el('span', { className: `pg-ref is-${ref.kind}`, text: REF_EMOJI[ref.kind], attrs: { 'aria-hidden': 'true' } }));
+          if (ref) cell.append(referenceFigure(ref.kind));
           for (const item of here) {
             const className = `pg-item${item.layer ? ` is-${item.layer}` : ''}`;
             const button = targetButton({ kind: 'item', value: item.id }, className, [el('span', { className: 'pg-pic', text: THING_EMOJI[item.thing], attrs: { 'aria-hidden': 'true' } })], { label: t(`penguin.name.${item.thing}`) });
@@ -152,6 +174,9 @@ export function renderPenguinView({ t, onRepeat, emit }) {
       field.append(fish, penguin);
 
       program = el('div', { className: 'pg-program', attrs: { 'aria-live': 'polite', 'aria-label': t('penguin.path.cards') } });
+      program.style.setProperty('--slots', level.maxCards);
+      program.style.setProperty('--half', Math.ceil(level.maxCards / 2));
+      program.classList.toggle('is-long', level.maxCards > 7);
       for (let i = 0; i < level.maxCards; i++) {
         const slot = el('span', { className: 'pg-slot' });
         slots.push(slot);
@@ -169,7 +194,7 @@ export function renderPenguinView({ t, onRepeat, emit }) {
           targetButton({ kind: 'go' }, 'pg-go', [el('span', { text: t('penguin.path.go') })], { focusable: false }),
         ]),
       ]);
-      return [el('div', { className: 'pg-pond' }, [field]), program, controls];
+      return [el('div', { className: 'pg-pond' }, [field]), el('div', { className: 'pg-program-box' }, [program]), controls];
     });
 
     let at = level.start;
