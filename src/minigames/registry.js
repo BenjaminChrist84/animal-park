@@ -23,6 +23,10 @@ import { startElephantGame } from './elephant/elephantGame.js';
 import { MAX_STEP as ELEPHANT_MAX_STEP, startStepForAge as elephantStartStep } from './elephant/steps.js';
 import { startParrotGame } from './parrot/parrotGame.js';
 import { MAX_STEP as PARROT_MAX_STEP, startStepForAge as parrotStartStep } from './parrot/steps.js';
+import { game as squirrelGame } from './squirrel/index.js';
+import { game as beaverGame } from './beaver/index.js';
+import { game as penguinGame } from './penguin/index.js';
+import { game as dogGame } from './dog/index.js';
 
 export const MINI_GAMES = {
   fox: {
@@ -82,4 +86,9 @@ export const MINI_GAMES = {
     startStepForAge: parrotStartStep,
     maxStep: PARROT_MAX_STEP,
   },
+  // These four describe themselves in their own folder (null until built).
+  ...(squirrelGame && { squirrel: squirrelGame }),
+  ...(beaverGame && { beaver: beaverGame }),
+  ...(penguinGame && { penguin: penguinGame }),
+  ...(dogGame && { dog: dogGame }),
 };

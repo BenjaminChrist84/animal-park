@@ -10,6 +10,10 @@
 // translated text. All coordinates are in the stand's own space (front = +z).
 import * as THREE from 'three';
 import { mergeByMaterial } from './merge.js';
+import * as squirrelStand from './standDecor/squirrel.js';
+import * as beaverStand from './standDecor/beaver.js';
+import * as penguinStand from './standDecor/penguin.js';
+import * as dogStand from './standDecor/dog.js';
 
 // --- Atlas --------------------------------------------------------------------
 
@@ -17,7 +21,9 @@ const ATLAS_WIDTH = 1024;
 // Rows from 2048 on: the frog's and the elephant's signs; at 2304 the parrot's
 // tiles on the left and the elephant's memory tiles on the right; at 2560 the
 // parrot's sign. Free: the tile row at 2432, (512, 2560) and the row at 2816.
-const ATLAS_HEIGHT = 3072;
+// From 3072 on, each animal with its own file in standDecor/ paints a 512 x 512
+// area of its own (AREAS).
+const ATLAS_HEIGHT = 4096;
 const TILE = 128;
 const FONT = (size) => `bold ${size}px "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif`;
 
@@ -672,7 +678,10 @@ function drawMemoryTile(context, x, y, motif) {
 // --- Park signs -------------------------------------------------------------------
 
 // The animals of the park as picture symbols, for signposts and the welcome arch.
-const PARK_ICONS = { fox: '🦊', owl: '🦉', octopus: '🐙', bear: '🐻', rabbit: '🐰', rooster: '🐓', chameleon: '🦎', bee: '🐝', elephant: '🐘', frog: '🐸', parrot: '🦜' };
+const PARK_ICONS = {
+  fox: '🦊', owl: '🦉', octopus: '🐙', bear: '🐻', rabbit: '🐰', rooster: '🐓', chameleon: '🦎', bee: '🐝',
+  elephant: '🐘', frog: '🐸', parrot: '🦜', squirrel: '🐿️', beaver: '🦫', penguin: '🐧', dog: '🐶',
+};
 // Where the icon tiles lie in the atlas: a full row, then the free corners
 // beside the rabbit's sign and the welcome sign (room for 15 animals).
 const ICON_SLOTS = [
@@ -817,6 +826,16 @@ function drawWordCard(context, x, y, emoji, background) {
 
 let atlas = null;
 
+// The atlas areas of the animals with their own file in standDecor/. Each one
+// names its regions "<animal>-..." and stays inside its 512 x 512 area.
+const AREAS = {
+  squirrel: { stand: squirrelStand, x: 0, y: 3072 },
+  beaver: { stand: beaverStand, x: 512, y: 3072 },
+  penguin: { stand: penguinStand, x: 0, y: 3584 },
+  dog: { stand: dogStand, x: 512, y: 3584 },
+};
+const inside = ([rx, ry, rw, rh], x, y) => rx >= x && ry >= y && rx + rw <= x + 512 && ry + rh <= y + 512;
+
 function getAtlas() {
   if (atlas) return atlas;
   const canvas = document.createElement('canvas');
@@ -900,6 +919,18 @@ function getAtlas() {
   region('card-apple', 384, 2304, TILE, TILE);
   drawParrotSign(context, 0, 2560);
   region('sign-parrot', 0, 2560, 512, 256);
+  const kit = { ...CANVAS_KIT, region };
+  for (const [animal, { stand, x, y }] of Object.entries(AREAS)) {
+    context.save();
+    context.beginPath();
+    context.rect(x, y, 512, 512);
+    context.clip();
+    stand.paintAtlas(context, { x, y }, kit);
+    context.restore();
+    for (const name of regions.keys()) {
+      if (name.startsWith(`${animal}-`) && !inside(regions.get(name), x, y)) throw new Error(`Atlas region ${name} lies outside its area`);
+    }
+  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -2038,11 +2069,31 @@ function decorateFrog(group) {
 
 const hourglassGlass = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
 
-// A stand whose animal has no decoration of its own yet: just fairy lights and a lantern.
-function decoratePlain(group) {
-  const halos = fairyLights(group, [0xff5a5a, 0xffd23f, 0x5ad66b, 0x4ab0ff, 0xff7ad0]);
-  return { halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
-}
+// What the files in standDecor/ may use, handed to them so they need not import
+// this file: drawing on the atlas canvas ...
+const CANVAS_KIT = { TILE, FONT, EMOJI_FONT, css, roundRect, glyph, star, heart, ellipse, signBoard, tileBackground };
+// ... and building the stand's decoration.
+const DECOR_KIT = {
+  THREE,
+  mergeByMaterial,
+  picture,
+  material,
+  mesh,
+  box,
+  ball,
+  rod,
+  WOOD,
+  WOOD_DARK,
+  COUNTER_TOP,
+  COUNTER_FRONT,
+  lampGlass,
+  hangingLantern,
+  signOnRoof,
+  fairyLights,
+  bunting,
+  buntingPair,
+  flowerPot,
+};
 
 const DECORATORS = {
   fox: decorateFox,
@@ -2056,6 +2107,7 @@ const DECORATORS = {
   elephant: decorateElephant,
   frog: decorateFrog,
   parrot: decorateParrot,
+  ...Object.fromEntries(Object.entries(AREAS).map(([animal, { stand }]) => [animal, (group, options) => stand.decorate(group, DECOR_KIT, options)])),
 };
 
 // Adds the decoration of stand `id` to `group`. Returns the moving parts

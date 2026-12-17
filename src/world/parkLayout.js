@@ -44,8 +44,8 @@ const OUTER_STAND_DISTANCE = OUTER_LOOP_RADIUS + 4.5;
 // Eight stands all around the inner round path, between the spokes, each facing
 // the plaza. The octopus stands further out, towards the jetty.
 // The stands on the outer round path (`outer: true`) stand on the spokes'
-// lines and between them, but never on the way to the jetty (east). Free
-// places for further animals: 135, 180, 225 and 270.
+// lines and between them, but never on the way to the jetty (east). All
+// seven places are taken.
 export const STAND_LAYOUT = [
   { id: 'bear', angle: 22.5, roofColor: 0xc0392b },
   { id: 'octopus', angle: 67.5, distance: 15.5, roofColor: 0x8e5bd0, pool: true, animalHeight: 0.5 },
@@ -58,6 +58,10 @@ export const STAND_LAYOUT = [
   { id: 'elephant', angle: 0, outer: true, roofColor: 0x7d8fa8, animalHeight: 0.5 },
   { id: 'frog', angle: 45, outer: true, roofColor: 0x2e9e6a, animalHeight: 0.5 },
   { id: 'parrot', angle: 315, outer: true, roofColor: 0xd63a3a, stripeColor: 0x2f7fd8, animalHeight: 0.5 },
+  { id: 'squirrel', angle: 135, outer: true, roofColor: 0xc8642a, animalHeight: 0.5 },
+  { id: 'beaver', angle: 180, outer: true, roofColor: 0x7a4a24, stripeColor: 0x6fb7d9, animalHeight: 0.5 },
+  { id: 'penguin', angle: 225, outer: true, roofColor: 0x3b8beb, animalHeight: 0.5 },
+  { id: 'dog', angle: 270, outer: true, roofColor: 0xd9a25c, stripeColor: 0xe85d5d, animalHeight: 0.5 },
 ];
 
 // Where the avatar starts: on the plaza, south of the fountain, looking north.
