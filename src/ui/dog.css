@@ -1,0 +1,231 @@
+/* ===========================================================================
+   The dog: a sunny garden with a fence (the quiz views of src/ui/quiz.js), the
+   dog drawn on its stage (dog.js) and answer faces with their names.
+   =========================================================================== */
+
+.quiz.is-dog {
+  --sky-top: #bfe6ff;
+  --sky-bottom: #fff4dc;
+  --card: #fffdf6;
+  --card-edge: #f0c9a0;
+  --face: #ffe0b8;
+  --face-2: #ffc98a;
+  --edge: #c9813f;
+  --label: #5b3416;
+  --accent-soft: #fff1dc;
+  background:
+    radial-gradient(circle at 12% 8%, rgb(255 250 210 / 0.95) 0 50px, transparent 120px),
+    linear-gradient(var(--sky-top), var(--sky-bottom) 75%);
+}
+
+/* A white garden fence on a lawn along the bottom edge */
+.quiz.is-dog::after {
+  height: 130px;
+  background:
+    linear-gradient(transparent 70%, #6cc24f 70%),
+    linear-gradient(transparent 38%, #fffaf0 38% 46%, transparent 46% 58%, #fffaf0 58% 66%, transparent 66%),
+    repeating-linear-gradient(90deg, transparent 0 14px, #fffaf0 14px 34px, transparent 34px 48px);
+  opacity: 0.95;
+}
+
+.quiz.is-dog .quiz-prop {
+  --ground: 34px;
+}
+
+/* The stage is a sunny lawn with a few daisies. */
+.quiz.is-dog .quiz-stage {
+  background:
+    radial-gradient(circle at 12% 82%, #ffffff 0 4px, #ffd23f 5px 7px, transparent 8px),
+    radial-gradient(circle at 88% 78%, #ffffff 0 4px, #ffd23f 5px 7px, transparent 8px),
+    radial-gradient(ellipse 80% 30% at 50% 100%, #9ad97a 98%, transparent 100%),
+    linear-gradient(170deg, #f2fbff, #dff3ff);
+  border: 5px solid #f0c9a0;
+  box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.05), 0 5px 0 #c9813f;
+}
+
+.dog-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.dog-figure {
+  display: block;
+  width: clamp(170px, 40vh, 290px);
+  height: auto;
+  overflow: visible;
+  animation: dog-in 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+
+@keyframes dog-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.85); }
+}
+
+/* --- How the dog moves with each feeling ---------------------------------- */
+
+.dog-tail {
+  animation: dog-wag 1.6s ease-in-out infinite alternate;
+}
+
+.dog-figure.is-happy .dog-tail {
+  animation-duration: 0.18s;
+}
+
+.dog-figure.is-happy.is-subtle .dog-tail {
+  animation-duration: 0.45s;
+}
+
+.dog-figure.is-angry .dog-tail,
+.dog-figure.is-surprised .dog-tail,
+.dog-figure.is-scared .dog-tail,
+.dog-figure.is-tired .dog-tail {
+  animation: none;
+}
+
+@keyframes dog-wag {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+
+.dog-figure.is-happy:not(.is-subtle) .dog-body {
+  animation: dog-bounce 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes dog-bounce {
+  to { transform: translateY(-5px); }
+}
+
+.dog-figure.is-scared:not(.is-subtle) .dog-body {
+  animation: dog-shiver 0.12s linear infinite alternate;
+}
+
+@keyframes dog-shiver {
+  from { transform: translateX(-1.5px); }
+  to { transform: translateX(1.5px); }
+}
+
+.dog-tear {
+  animation: dog-drip 1.8s ease-in infinite;
+}
+
+@keyframes dog-drip {
+  0%, 30% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+
+.dog-zzz {
+  animation: dog-float 2.4s ease-in-out infinite;
+}
+
+@keyframes dog-float {
+  50% { transform: translate(3px, -6px); }
+}
+
+.dog-heart {
+  animation: dog-pulse 0.9s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes dog-pulse {
+  to { scale: 1.2; }
+}
+
+.dog-puff {
+  animation: dog-throb 0.5s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes dog-throb {
+  to { scale: 1.18; }
+}
+
+/* --- A situation: its pictures on a card ---------------------------------- */
+
+.dog-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  padding: 0.2em 0.4em;
+  font-size: clamp(3.2rem, 10vw, 4.6rem);
+  line-height: 1.2;
+  border-radius: 0.3em;
+  background: #ffffff;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.1), 0 10px 20px rgb(0 0 0 / 0.14);
+  transform: rotate(-2deg);
+}
+
+.dog-scene span {
+  display: block;
+  animation: quiz-item-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  animation-delay: calc(var(--i) * 120ms);
+}
+
+/* --- Answer faces with their names ---------------------------------------- */
+
+.quiz.is-dog .quiz-options:has(.is-feeling) {
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+}
+
+.quiz-option.is-feeling {
+  padding: 8px 6px 10px;
+  white-space: pre-line;
+  font-size: 1rem;
+  line-height: 1.1;
+  background: linear-gradient(160deg, #ffffff, #fff1dc);
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.9), 0 9px 0 var(--card-edge), 0 14px 18px rgb(0 0 0 / 0.16);
+}
+
+/* A chosen face still shows whether it was right. */
+.quiz-option.is-feeling.is-correct {
+  background: linear-gradient(160deg, #e4fadb, #a9e39a);
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.9), 0 9px 0 #3d8f3f, 0 0 0 5px rgb(63 163 77 / 0.35), 0 14px 22px rgb(63 163 77 / 0.35);
+}
+
+.quiz-option.is-feeling.is-wrong {
+  background: linear-gradient(160deg, #ffe7df, #ffc7b8);
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.9), 0 9px 0 #c9705c, 0 14px 18px rgb(0 0 0 / 0.12);
+}
+
+/* The face is big, its name small under it. */
+.quiz-option.is-feeling::first-line {
+  font-size: clamp(2.6rem, 6vw, 3.2rem);
+  line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dog-figure,
+  .dog-figure *,
+  .dog-scene span {
+    animation: none !important;
+  }
+}
+
+@media (max-height: 820px) {
+  .dog-figure {
+    width: clamp(150px, 32vh, 250px);
+  }
+}
+
+/* Phones: a smaller dog and three faces in a row, so the answers stay in view. */
+@media (max-width: 560px) {
+  .dog-figure {
+    width: min(48vw, 26vh);
+  }
+
+  .dog-scene {
+    font-size: clamp(2.6rem, 13vw, 3.4rem);
+  }
+
+  .quiz.is-dog .quiz-options:has(.is-feeling) {
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 12px;
+  }
+
+  .quiz-option.is-feeling {
+    min-height: 84px;
+    font-size: 0.9rem;
+  }
+}

@@ -34,12 +34,13 @@ export function startQuizGame(context) {
   }
 
   // The words after an answer. A task may bring its own (`feedback`): a `correctKey`,
-  // and a `wrongKey` whose text is followed by `word`, read in the word's own language.
+  // and a `wrongKey` whose text may be followed by `word`, read in the word's own language.
   function feedbackFor(task, correct, rightAnswer) {
     const own = task.feedback;
-    if (correct) return { message: t(own?.correctKey ?? 'game.correct') };
+    if (correct) return { message: t(own?.correctKey ?? 'game.correct', own?.params) };
     if (!own?.wrongKey) return { message: t('game.wrong', { answer: rightAnswer }) };
     const lead = t(own.wrongKey, own.params);
+    if (!own.word) return { message: lead };
     return { message: `${lead} ${own.word.text}`, spoken: [{ text: lead, language }, own.word] };
   }
 
@@ -54,6 +55,8 @@ export function startQuizGame(context) {
       total: round.taskCount,
       onRepeat: speakTask,
       emit: commands.emit,
+      // A game may draw the stage itself, such as the dog's faces.
+      stage: game.renderStage?.(round.task),
     });
     show(view);
     speakTask();

@@ -148,7 +148,7 @@ function header({ t, animal, index, total, emit }) {
   ]);
 }
 
-export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit }) {
+export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit, stage = null }) {
   const options = task.options.map((value, i) =>
     el('button', {
       className: `quiz-option${task.optionStyle ? ` is-${task.optionStyle}` : ''}`,
@@ -169,7 +169,7 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit }
           el('button', { className: 'quiz-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
         ]),
       ]),
-      el('div', { className: 'quiz-stage' }, [
+      el('div', { className: 'quiz-stage' }, stage ? [stage] : [
         // A big speaker for tasks that are heard, such as the parrot's words: it repeats them.
         task.listen && el('button', {
           className: 'quiz-listen',
