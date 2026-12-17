@@ -10,7 +10,7 @@ import { attachKeyboardInput } from './input/keyboardInput.js';
 import { createWorld } from './world/world.js';
 import { renderTitle, renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
-import { MINI_GAMES } from './minigames/registry.js';
+import { MINI_GAMES, loadMiniGame } from './minigames/registry.js';
 
 const canvas = document.getElementById('scene');
 const overlayRoot = document.getElementById('overlay');
@@ -218,6 +218,8 @@ function showHud() {
 
 function openStand(id, text = t(`stand.${id}.greeting`, { name: activeProfile.name })) {
   openStandId = id;
+  // Fetch the game's code while the animal says hello, so "Play" starts at once.
+  loadMiniGame(id).catch(() => {});
   show(
     dialogRoot,
     renderStandDialog({
@@ -225,16 +227,30 @@ function openStand(id, text = t(`stand.${id}.greeting`, { name: activeProfile.na
       text,
       t,
       onRepeat: () => speech.speak(text, language),
-      onPlay: () => (MINI_GAMES[id] ? startGame(id) : openStand(id, t('stand.comingSoon'))),
+      onPlay: () => playAt(id),
       onBye: closeStand,
     }),
   );
   speech.speak(text, language);
 }
 
-function startGame(animal) {
+async function playAt(id) {
+  let game;
+  try {
+    game = await loadMiniGame(id);
+  } catch {
+    // Offline or a broken download: say so kindly; "Play" tries again.
+    if (openStandId === id) openStand(id, t('stand.loadFailed'));
+    return;
+  }
+  // The child may have walked away or tapped twice while the code was loading.
+  if (openStandId !== id || activeGame) return;
+  if (game) startGame(id, game);
+  else openStand(id, t('stand.comingSoon'));
+}
+
+function startGame(animal, game) {
   closeStand();
-  const game = MINI_GAMES[animal];
   world.setPaused(true);
   music.setActive(false);
   activeGame = game.start({

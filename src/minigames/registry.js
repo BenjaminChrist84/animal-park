@@ -1,94 +1,38 @@
 // The mini-games per animal. An animal without an entry shows "coming soon".
-// `start` runs the game; it receives this entry as `game` (see startGame in main.js).
-import { startQuizGame } from './quizGame.js';
-import { createFoxTask } from './fox/tasks.js';
-import { MAX_STEP as FOX_MAX_STEP, startStepForAge as foxStartStep } from './fox/steps.js';
-import { createOwlTask } from './owl/tasks.js';
-import { MAX_STEP as OWL_MAX_STEP, startStepForAge as owlStartStep } from './owl/steps.js';
-import { startMazeGame } from './octopus/mazeGame.js';
-import { MAX_STEP as OCTOPUS_MAX_STEP, startStepForAge as octopusStartStep } from './octopus/steps.js';
-import { startBearGame } from './bear/bearGame.js';
-import { MAX_STEP as BEAR_MAX_STEP, startStepForAge as bearStartStep } from './bear/steps.js';
-import { startChameleonGame } from './chameleon/chameleonGame.js';
-import { MAX_STEP as CHAMELEON_MAX_STEP, startStepForAge as chameleonStartStep } from './chameleon/steps.js';
-import { startBeeGame } from './bee/beeGame.js';
-import { MAX_STEP as BEE_MAX_STEP, startStepForAge as beeStartStep } from './bee/steps.js';
-import { startRoosterGame } from './rooster/roosterGame.js';
-import { MAX_STEP as ROOSTER_MAX_STEP, startStepForAge as roosterStartStep } from './rooster/steps.js';
-import { startRabbitGame } from './rabbit/rabbitGame.js';
-import { MAX_STEP as RABBIT_MAX_STEP, startStepForAge as rabbitStartStep } from './rabbit/steps.js';
-import { startFrogGame } from './frog/frogGame.js';
-import { MAX_STEP as FROG_MAX_STEP, startStepForAge as frogStartStep } from './frog/steps.js';
-import { startElephantGame } from './elephant/elephantGame.js';
-import { MAX_STEP as ELEPHANT_MAX_STEP, startStepForAge as elephantStartStep } from './elephant/steps.js';
-import { startParrotGame } from './parrot/parrotGame.js';
-import { MAX_STEP as PARROT_MAX_STEP, startStepForAge as parrotStartStep } from './parrot/steps.js';
-import { game as squirrelGame } from './squirrel/index.js';
-import { game as beaverGame } from './beaver/index.js';
-import { game as penguinGame } from './penguin/index.js';
-import { game as dogGame } from './dog/index.js';
-
+// Each mini-game lives in its own folder and describes itself in its index.js as
+// `game = { start, startStepForAge, maxStep, createTask? }` (null while it is not
+// built). The files are loaded only when a child comes to the stand, so the island
+// opens without the code of fifteen games. `start` runs the game; it receives the
+// entry as `game` (see startGame in main.js).
 export const MINI_GAMES = {
-  fox: {
-    start: startQuizGame,
-    createTask: (step) => createFoxTask(step),
-    startStepForAge: foxStartStep,
-    maxStep: FOX_MAX_STEP,
-  },
-  owl: {
-    start: startQuizGame,
-    createTask: (step, language) => createOwlTask(step, language),
-    startStepForAge: owlStartStep,
-    maxStep: OWL_MAX_STEP,
-  },
-  octopus: {
-    start: startMazeGame,
-    startStepForAge: octopusStartStep,
-    maxStep: OCTOPUS_MAX_STEP,
-  },
-  bear: {
-    start: startBearGame,
-    startStepForAge: bearStartStep,
-    maxStep: BEAR_MAX_STEP,
-  },
-  chameleon: {
-    start: startChameleonGame,
-    startStepForAge: chameleonStartStep,
-    maxStep: CHAMELEON_MAX_STEP,
-  },
-  bee: {
-    start: startBeeGame,
-    startStepForAge: beeStartStep,
-    maxStep: BEE_MAX_STEP,
-  },
-  rooster: {
-    start: startRoosterGame,
-    startStepForAge: roosterStartStep,
-    maxStep: ROOSTER_MAX_STEP,
-  },
-  rabbit: {
-    start: startRabbitGame,
-    startStepForAge: rabbitStartStep,
-    maxStep: RABBIT_MAX_STEP,
-  },
-  frog: {
-    start: startFrogGame,
-    startStepForAge: frogStartStep,
-    maxStep: FROG_MAX_STEP,
-  },
-  elephant: {
-    start: startElephantGame,
-    startStepForAge: elephantStartStep,
-    maxStep: ELEPHANT_MAX_STEP,
-  },
-  parrot: {
-    start: startParrotGame,
-    startStepForAge: parrotStartStep,
-    maxStep: PARROT_MAX_STEP,
-  },
-  // These four describe themselves in their own folder (null until built).
-  ...(squirrelGame && { squirrel: squirrelGame }),
-  ...(beaverGame && { beaver: beaverGame }),
-  ...(penguinGame && { penguin: penguinGame }),
-  ...(dogGame && { dog: dogGame }),
+  fox: () => import('./fox/index.js'),
+  owl: () => import('./owl/index.js'),
+  octopus: () => import('./octopus/index.js'),
+  bear: () => import('./bear/index.js'),
+  chameleon: () => import('./chameleon/index.js'),
+  bee: () => import('./bee/index.js'),
+  rooster: () => import('./rooster/index.js'),
+  rabbit: () => import('./rabbit/index.js'),
+  frog: () => import('./frog/index.js'),
+  elephant: () => import('./elephant/index.js'),
+  parrot: () => import('./parrot/index.js'),
+  squirrel: () => import('./squirrel/index.js'),
+  beaver: () => import('./beaver/index.js'),
+  penguin: () => import('./penguin/index.js'),
+  dog: () => import('./dog/index.js'),
 };
+
+// The mini-game of `animal`, or null when it has none (yet). Loading starts at the
+// first call; later calls get the same promise.
+const loading = new Map();
+export function loadMiniGame(animal) {
+  const load = MINI_GAMES[animal];
+  if (!load) return Promise.resolve(null);
+  if (!loading.has(animal)) {
+    loading.set(animal, load().then((module) => module.game ?? null).catch((error) => {
+      loading.delete(animal); // a failed download may work next time
+      throw error;
+    }));
+  }
+  return loading.get(animal);
+}

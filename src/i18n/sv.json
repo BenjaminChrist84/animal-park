@@ -32,6 +32,7 @@
   "stand.repeat": "Lyssna igen",
   "stand.bye": "Hej då",
   "stand.comingSoon": "Det här spelet kommer snart!",
+  "stand.loadFailed": "Hoppsan, spelet vill inte starta just nu. Försök igen om en stund!",
   "hud.sound": "Ljud på eller av",
   "game.progress": "Uppgift {current} av {total}",
   "game.correct": "Rätt!",

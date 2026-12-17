@@ -32,6 +32,7 @@
   "stand.repeat": "Nochmal hören",
   "stand.bye": "Tschüss",
   "stand.comingSoon": "Dieses Spiel kommt bald!",
+  "stand.loadFailed": "Hoppla, das Spiel kommt gerade nicht. Probier es gleich noch mal!",
   "hud.sound": "Ton an oder aus",
   "game.progress": "Aufgabe {current} von {total}",
   "game.correct": "Richtig!",
