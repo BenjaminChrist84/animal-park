@@ -1,8 +1,10 @@
 // Avatars and grown-up animals. Most of them are CC0 glTF models (see
 // docs/ASSETS.md); the primitive models in this file are their placeholders
 // until the glTF model has loaded. The owl, the octopus, the chameleon, the
-// rooster, the frog, the elephant and the parrot have no matching CC0 model at
-// hand, so they are built here in the same chunky, cute style.
+// rooster and the frog (and the squirrel, in src/world/animals/) have no matching
+// CC0 model at hand, so they are built in code in the same chunky, cute style. The
+// elephant, the parrot, the beaver, the penguin and the dog were built in code
+// first; they now come from Cube Pets, with the code-built model as placeholder.
 // All models face +z.
 //
 // A model is returned as a controller: { object, update(dt, time), play?(clip) }.
@@ -867,6 +869,21 @@ function pet(kind, scale) {
   return { object: slot.object, play: slot.play, update: (dt) => slot.update(dt) };
 }
 
+// A grown-up animal from Cube Pets whose look was first built in code: the code-built
+// model stands in until the glTF has loaded, and stays if it cannot load (offline).
+function cubePet(path, buildInCode, scale) {
+  const fallback = buildInCode();
+  const slot = createModelSlot(fallback.object, path, { scale });
+  return {
+    object: slot.object,
+    play: slot.play,
+    update(dt, time) {
+      if (slot.loaded) slot.update(dt);
+      else fallback.update(dt, time);
+    },
+  };
+}
+
 function human(path, look) {
   const slot = createModelSlot(placeholderChild(look), path, { scale: 2 });
   return { object: slot.object, play: slot.play, update: (dt) => slot.update(dt) };
@@ -976,21 +993,22 @@ const GROWN_UP_BUILDERS = {
     rooster.object.scale.setScalar(0.95);
     return rooster;
   },
-  elephant: () => {
+  elephant: () => cubePet('pets/animal-elephant.glb', () => {
     const elephant = createElephant();
     elephant.object.scale.setScalar(1.05);
     return elephant;
-  },
-  parrot: () => {
+  }, GROWN_UP_SCALE * 1.05),
+  parrot: () => cubePet('pets/animal-parrot.glb', () => {
     const parrot = createParrot();
     parrot.object.scale.setScalar(1.05);
     return parrot;
-  },
-  // Each in its own file under src/world/animals/, scaled there.
+  }, GROWN_UP_SCALE),
+  // Built in code in their own files under src/world/animals/ (scaled there); the
+  // beaver, the penguin and the dog also come from Cube Pets.
   squirrel: createSquirrel,
-  beaver: createBeaver,
-  penguin: createPenguin,
-  dog: createDog,
+  beaver: () => cubePet('pets/animal-beaver.glb', createBeaver, GROWN_UP_SCALE),
+  penguin: () => cubePet('pets/animal-penguin.glb', createPenguin, GROWN_UP_SCALE),
+  dog: () => cubePet('pets/animal-dog.glb', createDog, GROWN_UP_SCALE),
 };
 
 export function createGrownUpAnimal(animal) {
