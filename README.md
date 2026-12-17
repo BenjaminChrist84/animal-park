@@ -19,6 +19,7 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - Dog mini-game: feelings. The dog, drawn in code, shows a feeling (happy, sad, angry, scared, surprised; tired at high steps) and the child taps the matching face; from 6 short situations read aloud are mixed in ("The ice cream falls on the ground. How does the rabbit feel?"). Higher steps show subtler faces and more choices
 - Penguin mini-game: directions. "Where is …?": tap the thing above, below, left of, right of, in front of or behind the penguin (later a second reference, mixed things and diagonals). From 6 also "Lay a path": lay arrow cards, press go, and the penguin walks them over the ice floes to the fish (first steps into programming). A missed run sends it back to the start with the cards kept; after two misses paw prints show the way
 - Beaver mini-game: puzzles. The beaver builds a picture with the child: tap a piece, then its place. 4 to 24 interlocking pieces, a faint preview in the frame at low steps and a small box picture at high ones; a round is 1 to 3 pictures. After two wrong tries with a piece its place glows. The eight scenes are drawn in code
+- Squirrel mini-game: sorting. Tap a thing, then the right basket (by kind, later closer groups and colours), put things in order by size (later big to small and by real size: ant, mouse, cat, …), or find the one that does not belong
 - Short sound effects and calm island music (softer at night), both generated in code, with one mute button
 
 ## Getting started

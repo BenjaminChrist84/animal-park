@@ -4,9 +4,8 @@ What is planned but not built yet. Settled terms are in [GLOSSARY.md](../GLOSSAR
 
 ## Later
 
-- **More animals and mini-games.** The octopus maze, the bear's Connect Four, the chameleon (colours), the bee (shapes), the rooster (telling the time) and the rabbit's jump-and-run over five courses are built; the chameleon, the bee and the rooster pick one variant per round. Each mini-game decides what "completed" means and reports `{ completed, mistakes }`.
-  - Built, on the outer round path: the elephant (memory: pairs and "what is missing?"), the parrot (words in the practice language, using the owl's picture words) and the frog (repeat a growing tune).
-  - In progress, on the last free places of the outer round path: the squirrel at 135 degrees (sorting: by kind, by size and "what does not belong?"), the beaver at 180 (puzzles of 4 to 16 pieces), the penguin at 225 ("where is ...?" and, from 6 years, laying a path with arrows) and the dog at 270 (feelings: faces, and from 6 years short situations). Each of them keeps its model, stand decoration and mini-game in files of its own (`src/world/animals/`, `src/world/standDecor/`, `src/minigames/<animal>/`).
+- **More animals and mini-games.** The octopus maze, the bear's Connect Four, the chameleon (colours), the bee (shapes), the rooster (telling the time) and the rabbit's jump-and-run over five courses are built. Each mini-game decides what "completed" means and reports `{ completed, mistakes }`.
+  - Built, on the outer round path: the elephant (memory: pairs and "what is missing?"), the parrot (words in the practice language), the frog (repeat a growing tune), the squirrel (sorting), the beaver (puzzles), the penguin ("where is ...?" and laying a path with arrows) and the dog (feelings). The last four keep their model, stand decoration and mini-game in files of their own (`src/world/animals/`, `src/world/standDecor/`, `src/minigames/<animal>/`); a further animal should do the same.
   - The island has no free place left: a further animal needs a new place first.
   - Ask before inventing other animals.
 - **More input.** Keyboard (arrows, WASD, Enter, Escape) works. Still to come: gamepad, later hand gestures by camera and spoken answers by microphone. All of them only add translators in `src/input/` (ADR 0001).
