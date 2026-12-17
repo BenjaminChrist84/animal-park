@@ -126,7 +126,9 @@ export function renderBeaverGame({ t, cols, rows, preview, onRepeat, emit }) {
     if (!node.isConnected) return;
     const top = play.getBoundingClientRect().top;
     const width = play.clientWidth;
-    const height = Math.max(240, window.innerHeight - top - 64);
+    // Below the frame: the feedback line and the card's edge (less on low screens).
+    const below = window.innerHeight <= 520 ? 34 : 64;
+    const height = Math.max(160, window.innerHeight - top - below);
     const fit = fitLayout({ width, height, cols, rows, count: cols * rows });
     play.classList.toggle('is-side', fit.side);
     play.style.setProperty('--board-w', `${Math.floor(fit.boardWidth)}px`);

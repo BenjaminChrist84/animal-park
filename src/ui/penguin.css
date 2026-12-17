@@ -344,8 +344,23 @@
 }
 
 .pg-program-box {
+  /* A tray of its own, so the laid cards do not look like the arrow buttons below. */
+  box-sizing: border-box;
   width: 100%;
+  padding: 6px 10px 10px;
+  border: 3px dashed #b9daf0;
+  border-radius: 18px;
+  background: #eef7fe;
   container-type: inline-size;
+}
+
+.pg-program-label {
+  display: block;
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #4b7da3;
 }
 
 /* The arrow cards in reading order, in tidy rows of equal slots: one row where it

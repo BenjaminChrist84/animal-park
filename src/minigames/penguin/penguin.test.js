@@ -134,6 +134,19 @@ describe('where is ...?', () => {
     }
   });
 
+  it('puts things in front of or behind a reference only when asked or when clear places run out', () => {
+    for (const step of steps) {
+      for (const seed of SEEDS) {
+        const task = createWhereTask(step, seeded(seed));
+        const layered = task.scene.items.filter((item) => item.layer);
+        const asked = ['front', 'behind'].includes(task.relation);
+        const plain = task.scene.items.length - layered.length;
+        if (asked) expect(layered.length).toBeGreaterThanOrEqual(1);
+        else if (layered.length) expect(plain).toBe(4 * task.scene.refs.length - (task.scene.refs.length - 1));
+      }
+    }
+  });
+
   it('puts the asked penguin first in a one-reference scene, and a second reference later', () => {
     expect(createWhereTask(1, seeded(1)).scene.refs).toEqual([{ kind: 'penguin', col: 1, row: 1 }]);
     const kinds = createWhereTask(5, seeded(2)).scene.refs.map((ref) => ref.kind);

@@ -1,5 +1,6 @@
 // Turns the keyboard into commands (docs/adr/0001-input-as-generic-commands.md):
-// arrow keys and WASD give `direction`, Enter and Space `confirm`, Escape `back`.
+// arrow keys and WASD give `direction`, Enter and Space `confirm`, Escape `back`,
+// Backspace and Delete `undo`.
 // Letting go of a key that gave `direction` or `confirm` gives `release`.
 // Keys typed into a text field (a child's name) are left alone.
 import { COMMANDS } from './commands.js';
@@ -36,6 +37,9 @@ export function attachKeyboardInput(target, { emit }) {
       emit({ type: COMMANDS.CONFIRM });
     } else if (event.code === 'Escape') {
       emit({ type: COMMANDS.BACK });
+    } else if (event.code === 'Backspace' || event.code === 'Delete') {
+      event.preventDefault();
+      emit({ type: COMMANDS.UNDO });
     }
   });
 

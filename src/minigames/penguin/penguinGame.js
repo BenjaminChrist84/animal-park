@@ -260,6 +260,10 @@ export function startPenguinGame(context) {
       if (variant === 'path') return select({ kind: 'arrow', value: directionFrom(command) });
       return view.moveFocus(command.x, command.z);
     }
+    if (command.type === COMMANDS.UNDO) {
+      if (variant === 'path') select({ kind: 'undo' });
+      return;
+    }
     if (command.type === COMMANDS.CONFIRM) {
       if (variant === 'path') return select({ kind: 'go' });
       const target = view.focusedTarget();

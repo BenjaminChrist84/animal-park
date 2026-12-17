@@ -6,6 +6,7 @@
 //                         (a stand picked by its picture on a signpost also has `signpost`, its index)
 //   confirm               accept the current choice
 //   back                  leave or cancel
+//   undo                  take back the last step (the penguin's last arrow card)
 //   release   { of }      the key or finger behind a `confirm` or `direction` was let go
 //                         (`of` names that command). Only games that care about holding,
 //                         such as the rabbit's higher jump, listen to it.
@@ -15,6 +16,7 @@ export const COMMANDS = Object.freeze({
   SELECT: 'select',
   CONFIRM: 'confirm',
   BACK: 'back',
+  UNDO: 'undo',
   RELEASE: 'release',
 });
 

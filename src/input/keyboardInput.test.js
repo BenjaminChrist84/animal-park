@@ -21,11 +21,13 @@ describe('attachKeyboardInput', () => {
     expect(emitted).toEqual([{ type: 'direction', x: 0, z: -1 }, { type: 'direction', x: 1, z: 0 }]);
   });
 
-  it('gives confirm and back', () => {
+  it('gives confirm, back and undo', () => {
     const { emitted, press } = setup();
     press('Enter');
     press('Escape');
-    expect(emitted.map((c) => c.type)).toEqual(['confirm', 'back']);
+    press('Backspace');
+    press('Delete');
+    expect(emitted.map((c) => c.type)).toEqual(['confirm', 'back', 'undo', 'undo']);
   });
 
   it('ignores typing in a text field, held-down keys and Enter on a button', () => {

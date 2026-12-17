@@ -194,7 +194,7 @@ export function renderPenguinView({ t, onRepeat, emit }) {
           targetButton({ kind: 'go' }, 'pg-go', [el('span', { text: t('penguin.path.go') })], { focusable: false }),
         ]),
       ]);
-      return [el('div', { className: 'pg-pond' }, [field]), el('div', { className: 'pg-program-box' }, [program]), controls];
+      return [el('div', { className: 'pg-pond' }, [field]), el('div', { className: 'pg-program-box' }, [el('span', { className: 'pg-program-label', text: t('penguin.path.cards'), attrs: { 'aria-hidden': 'true' } }), program]), controls];
     });
 
     let at = level.start;

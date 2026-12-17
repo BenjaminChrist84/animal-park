@@ -34,10 +34,11 @@ export function startBeaverGame(context) {
     timers.add(id);
   };
 
-  function prompt(text) {
-    promptText = text;
+  // `spoken` may say more than is shown (the box hint: the box picture shows it already).
+  function prompt(text, spoken = text) {
+    promptText = spoken;
     view.setPrompt(text);
-    speech.speak(text, language);
+    speech.speak(spoken, language);
   }
   const speakPrompt = () => promptText && speech.speak(promptText, language);
 
@@ -57,7 +58,7 @@ export function startBeaverGame(context) {
     show(view.node);
     showPuzzle();
     const intro = t('beaver.intro');
-    prompt(preview > 0 ? intro : `${intro} ${t('beaver.boxHint')}`);
+    prompt(intro, preview > 0 ? intro : `${intro} ${t('beaver.boxHint')}`);
   }
 
   function showPuzzle() {

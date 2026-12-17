@@ -64,22 +64,27 @@ export function createWhereTask(step, random = Math.random) {
     : shuffle(['penguin', pick(REFS.slice(1), random)], random).map((kind, i) => ({ kind, col: 1, row: 1 + i * 2 }));
   const isRefCell = (col, row) => refs.some((ref) => ref.col === col && ref.row === row);
   const inside = ({ col, row }) => col >= 0 && col < cols && row >= 0 && row < rows;
-  const useLayers = relations.includes('front');
 
   const ref = pick(refs, random);
   const relation = pick(relations, random);
+  // In front of / behind a reference mainly when that is what is asked: the one asked
+  // for and the other one to tell it apart. Otherwise the references stay clear, unless
+  // the step wants more things than there are clear places (one reference, step 4).
+  const askedLayer = Boolean(RELATION_OFFSETS[relation].layer);
+  const layersOpen = relations.includes('front');
   const thing = mixed ? pick(THINGS, random) : 'fish';
   const target = slotOf(ref, relation);
 
   // Places for the other things: first the other asked-for places around the same
   // reference (the ones to tell apart), then the other clear places around it and
-  // around the other reference. Layers (in front / behind) only when the step asks for them.
+  // around the other reference.
   const taken = new Set([slotKey(target)]);
   const candidates = [];
-  const add = (slot) => {
+  const add = (slot, spare = false) => {
     if (!inside(slot) || taken.has(slotKey(slot))) return;
     if (!slot.layer && isRefCell(slot.col, slot.row)) return;
-    if (slot.layer && !useLayers) return;
+    const onAsked = slot.col === ref.col && slot.row === ref.row;
+    if (slot.layer && !(layersOpen && onAsked && (askedLayer || spare))) return;
     taken.add(slotKey(slot));
     candidates.push(slot);
   };
@@ -88,6 +93,7 @@ export function createWhereTask(step, random = Math.random) {
   const clear = [...new Set([...SIDES, ...relations])];
   for (const each of shuffle(clear, random)) add(slotOf(ref, each));
   for (const other of refs.filter((r) => r !== ref)) for (const each of shuffle(clear, random)) add(slotOf(other, each));
+  if (candidates.length < itemCount - 1) for (const each of shuffle(['front', 'behind'], random)) add(slotOf(ref, each), true);
 
   // Mostly places near the asked reference, mixed with a few from elsewhere.
   const wanted = itemCount - 1;
