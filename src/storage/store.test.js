@@ -134,3 +134,32 @@ describe('progress', () => {
     expect(store.getCourses('a', 'rabbit')).toEqual({ 1: { done: true, bestCarrots: 2 } });
   });
 });
+
+describe('last played', () => {
+  it('remembers when each animal was last played and the latest of all', () => {
+    const storage = memoryStorage();
+    let time = new Date('2026-12-01T10:00:00');
+    const store = createStore(storage, () => time);
+    const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+
+    expect(store.getLastPlayed(id)).toBeNull();
+    store.markPlayed(id, 'fox');
+    time = new Date('2026-12-03T09:00:00');
+    store.markPlayed(id, 'owl');
+
+    const reloaded = createStore(storage);
+    expect(reloaded.getLastPlayed(id, 'fox')).toBe(new Date('2026-12-01T10:00:00').getTime());
+    expect(reloaded.getLastPlayed(id, 'bear')).toBeNull();
+    expect(reloaded.getLastPlayed(id)).toBe(new Date('2026-12-03T09:00:00').getTime());
+  });
+
+  it('reads profiles saved before "last played" existed as never played', () => {
+    const storage = memoryStorage();
+    storage.setItem('animal-park/v1', JSON.stringify({ profiles: [{ id: 'a', name: 'A', birthYear: 2019, avatar: 'boy', language: 'de', steps: { fox: 4 }, stars: {}, wornMedals: {} }] }));
+    const store = createStore(storage);
+    expect(store.getLastPlayed('a')).toBeNull();
+    expect(store.getLastPlayed('a', 'fox')).toBeNull();
+    store.markPlayed('a', 'fox');
+    expect(store.getLastPlayed('a', 'fox')).toEqual(expect.any(Number));
+  });
+});

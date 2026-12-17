@@ -1,0 +1,233 @@
+/* --- Parent area ---------------------------------------------------------
+   The view of src/ui/parentArea.js, in the look of the start screens
+   (start.css): a wooden sign, cream cards with wooden frames. Calmer and
+   denser than the children's screens, but big enough to tap on a phone. */
+
+/* The entry on the profile list: small and plain, for grown-ups. */
+.parents-entry {
+  position: relative;
+  z-index: 1;
+  margin-top: 36px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #5a4a3a;
+  background: rgb(255 250 240 / 0.72);
+  box-shadow: 0 0 0 2px rgb(138 90 47 / 0.35);
+}
+
+.parents-screen {
+  padding-bottom: max(36px, env(safe-area-inset-bottom));
+}
+
+.parents-title {
+  margin-top: 26px;
+  font-size: clamp(1.9rem, 6vw, 2.6rem);
+  animation: sign-drop 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.parents-tabs {
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 900px;
+}
+
+.parents-tab {
+  min-height: 52px;
+  padding: 0 18px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: rgb(255 250 240 / 0.85);
+  border: 3px solid rgb(138 90 47 / 0.35);
+  font-size: 1.1rem;
+}
+
+.parents-tab[aria-pressed='true'] {
+  background: var(--card);
+  border-color: var(--wood);
+  box-shadow: 0 4px 0 var(--wood-dark);
+}
+
+.parents-tab .parents-tab-badge {
+  width: 38px;
+  height: 38px;
+  font-size: 1.3rem;
+  border-width: 2px;
+  box-shadow: 0 0 0 2px var(--tint, var(--wood));
+}
+
+.parents-panel {
+  position: relative;
+  z-index: 1;
+  width: min(860px, 100%);
+  margin-top: 22px;
+  padding: 18px clamp(12px, 3vw, 26px) 22px;
+  border-radius: 24px;
+  background: var(--card);
+  border: 4px solid var(--wood);
+  box-shadow: 0 6px 0 var(--wood-dark), 0 12px 20px rgb(60 40 10 / 0.18);
+  text-align: left;
+  animation: card-pop 0.45s ease-out 0.3s both;
+}
+
+.parents-child {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.parents-child .avatar-badge {
+  width: 72px;
+  height: 72px;
+  font-size: 2.5rem;
+}
+
+.parents-child-text h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+.parents-child-text p {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  color: #5d6072;
+}
+
+.parents-hint {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: #5d6072;
+}
+
+.parents-message {
+  margin: 20px 0 4px;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.parents-animals {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parents-row {
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 2px dashed var(--card-edge);
+}
+
+.parents-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.9rem;
+  background: #fff1d6;
+}
+
+.parents-animal h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.parents-animal p {
+  margin: 3px 0 0;
+  font-size: 0.95rem;
+  color: #5d6072;
+}
+
+.parents-awards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.parents-stars {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.parents-medal.is-earned {
+  font-weight: 700;
+  color: #9a6c00;
+}
+
+.parents-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.parents-step-button {
+  width: 48px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--card);
+  background: var(--grain), linear-gradient(180deg, var(--wood-light), var(--wood));
+  box-shadow: 0 4px 0 var(--wood-dark);
+}
+
+.parents-step-button:disabled {
+  opacity: 0.3;
+}
+
+.parents-step-text {
+  min-width: 118px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.parents-step-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.parents-step-note {
+  font-size: 0.8rem;
+  color: #6b6f80;
+}
+
+/* Phones: the stepper moves under the animal's name. */
+@media (max-width: 560px) {
+  .parents-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .parents-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 1.6rem;
+  }
+
+  .parents-stepper {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .parents-step-text {
+    flex: 1;
+  }
+}

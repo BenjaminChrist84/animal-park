@@ -69,6 +69,7 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
         stars: {}, // avatar -> animal -> stars
         wornMedals: {}, // avatar -> animal whose medal the avatar wears
         courses: {}, // avatar -> animal -> course number -> { done, bestCarrots }
+        lastPlayed: {}, // animal -> when its last round ended, in ms since 1970
       };
       state.profiles.push(profile);
       save();
@@ -138,6 +139,22 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
       byAnimal[course] = { done: before.done || done, bestCarrots: Math.max(before.bestCarrots, carrots) };
       save();
       return { firstDone: done && !before.done, newBest: carrots > before.bestCarrots };
+    },
+
+    // Remembers that a round with `animal` just ended. Profiles stored before this
+    // existed have no `lastPlayed` and read as never played.
+    markPlayed(id, animal) {
+      (find(id).lastPlayed ??= {})[animal] = now().getTime();
+      save();
+    },
+
+    // When the profile last ended a round with `animal`, or with any animal when
+    // `animal` is left out; null if never (or not since this was recorded).
+    getLastPlayed(id, animal) {
+      const played = find(id).lastPlayed ?? {};
+      if (animal !== undefined) return played[animal] ?? null;
+      const times = Object.values(played);
+      return times.length > 0 ? Math.max(...times) : null;
     },
 
     getStep(id, animal) {

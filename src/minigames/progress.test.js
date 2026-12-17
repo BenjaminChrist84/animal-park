@@ -94,3 +94,12 @@ describe('encouragementKey', () => {
     expect(encouragementKey({ completed: mistakes === 0, mistakes, total })).toBe(key);
   });
 });
+
+describe('applyRoundResult and "last played"', () => {
+  it('remembers when the round with the animal ended', () => {
+    const { store, id, play } = setup();
+    expect(store.getLastPlayed(id, 'fox')).toBeNull();
+    play(false);
+    expect(store.getLastPlayed(id, 'fox')).toEqual(expect.any(Number));
+  });
+});

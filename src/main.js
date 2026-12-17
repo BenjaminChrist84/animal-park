@@ -1,6 +1,6 @@
 import './style.css';
 import { createStore } from './storage/store.js';
-import { detectLanguage, translate } from './i18n/index.js';
+import { detectLanguage, translate, SPEECH_LOCALES } from './i18n/index.js';
 import { createSpeech } from './speech.js';
 import { createSound } from './sound.js';
 import { createMusic } from './music/music.js';
@@ -9,6 +9,8 @@ import { attachPointerInput } from './input/pointerInput.js';
 import { attachKeyboardInput } from './input/keyboardInput.js';
 import { createWorld } from './world/world.js';
 import { renderTitle, renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
+import { renderParentArea } from './ui/parentArea.js';
+import { buildOverview, changeStep } from './parentArea/overview.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
 import { MINI_GAMES, loadMiniGame } from './minigames/registry.js';
 
@@ -109,8 +111,23 @@ function showProfileList() {
       },
       onChoose: enterIsland,
       onNew: () => showProfileForm(),
-      onDelete: showParentGate,
+      onDelete: (profile) =>
+        showParentGate({
+          message: t('parentGate.deleteProfile', { name: profile.name }),
+          confirmText: t('parentGate.confirm'),
+          danger: true,
+          onConfirm: () => {
+            store.deleteProfile(profile.id);
+            showProfileList();
+          },
+        }),
       onMedals: showMedalCollection,
+      onParents: () =>
+        showParentGate({
+          message: t('parentGate.openParents'),
+          confirmText: t('parentGate.open'),
+          onConfirm: () => showParentArea(profiles[0]),
+        }),
     }),
   );
 }
@@ -164,18 +181,54 @@ function showProfileForm(initial) {
   );
 }
 
-function showParentGate(profile) {
-  const gate = renderParentGate({
-    t,
-    profile,
-    onConfirm: () => {
-      store.deleteProfile(profile.id);
-      showProfileList();
-    },
-    onCancel: () => gate.node.remove(),
-  });
+function showParentGate({ message, confirmText, danger, onConfirm }) {
+  const gate = renderParentGate({ t, message, confirmText, danger, onConfirm, onCancel: () => gate.node.remove() });
   overlayRoot.append(gate.node);
   gate.focus();
+}
+
+// The parent area (GLOSSARY.md), one child at a time. It needs every mini-game's
+// steps, so it loads their code first; `games` keeps them for switching children.
+let parentGames = null;
+
+async function showParentArea(profile) {
+  const render = (overview) =>
+    show(
+      overlayRoot,
+      renderParentArea({
+        t,
+        language,
+        locale: SPEECH_LOCALES[language],
+        profiles: store.listProfiles(),
+        profile,
+        age: store.ageOf(profile),
+        overview,
+        muted: sound.muted,
+        onToggleSound: toggleSound,
+        onLanguage: (next) => {
+          setLanguage(next);
+          showParentArea(profile);
+        },
+        onChooseProfile: showParentArea,
+        onChangeStep: (row, delta) => changeStep(store, profile.id, row, delta),
+        onBack: showProfileList,
+      }),
+    );
+
+  if (!parentGames) {
+    render(null);
+    try {
+      const animals = Object.keys(MINI_GAMES);
+      const loaded = await Promise.all(animals.map((animal) => loadMiniGame(animal)));
+      parentGames = Object.fromEntries(animals.map((animal, i) => [animal, loaded[i]]));
+    } catch {
+      render(false);
+      return;
+    }
+    // The parent may have gone back while the games were loading.
+    if (!overlayRoot.querySelector('.parents-screen')) return;
+  }
+  render(buildOverview(store, profile, parentGames));
 }
 
 // --- Island -----------------------------------------------------------------

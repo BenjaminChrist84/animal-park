@@ -163,6 +163,8 @@ h2 {
 
 .backdrop {
   position: fixed;
+  /* Above the start screens' cards and signs, which have z-index 1 to 3. */
+  z-index: 10;
   inset: 0;
   display: grid;
   place-items: center;

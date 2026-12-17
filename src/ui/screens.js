@@ -1,4 +1,5 @@
 // Full-screen overlays: the title, choosing and creating a profile, the medal collection and the parent gate.
+// The parent area (parentArea.js) builds on the shared parts exported here.
 import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
 import { createSoundButton } from './soundButton.js';
@@ -64,7 +65,7 @@ function promptBubble(t, text, onSpeak, tag = 'h2') {
 
 // Sound and language on the right; on the left an optional wooden back button.
 // Without `onLanguage` the flags are left out.
-function topBar({ t, language, muted, onToggleSound, onLanguage, onBack, languageLabel = t('hud.language') }) {
+export function topBar({ t, language, muted, onToggleSound, onLanguage, onBack, languageLabel = t('hud.language') }) {
   return el('div', { className: 'start-top' }, [
     onBack
       ? el('button', { className: 'wood-button start-back', text: t('form.back'), attrs: { type: 'button' }, onClick: onBack })
@@ -76,12 +77,12 @@ function topBar({ t, language, muted, onToggleSound, onLanguage, onBack, languag
   ]);
 }
 
-function startScreen(className, children) {
+export function startScreen(className, children) {
   return el('div', { className: `screen start-screen ${className}` }, [pennants(), ...children]);
 }
 
 // The avatar on a round badge in its own colour (.avatar-girl, …).
-function avatarBadge(avatar, className = 'avatar-badge') {
+export function avatarBadge(avatar, className = 'avatar-badge') {
   return el('span', { className: `${className} avatar-${avatar}`, attrs: { 'aria-hidden': 'true' } }, [
     el('span', { text: AVATAR_ICONS[avatar] }),
   ]);
@@ -107,7 +108,7 @@ export function renderTitle({ t, language, muted, onToggleSound, onLanguage, onS
 
 // `hasMedals(profile)` decides whether the card offers the medal collection;
 // `statsOf(profile)` gives the stars and the worn medal of the current avatar.
-export function renderProfileList({ profiles, t, language, muted, hasMedals, statsOf, onToggleSound, onSpeak, onLanguage, onChoose, onNew, onDelete, onMedals }) {
+export function renderProfileList({ profiles, t, language, muted, hasMedals, statsOf, onToggleSound, onSpeak, onLanguage, onChoose, onNew, onDelete, onMedals, onParents }) {
   const cards = profiles.map((profile, i) => {
     const { stars, medal } = statsOf(profile);
     const card = el('div', { className: 'profile-card' }, [
@@ -149,6 +150,8 @@ export function renderProfileList({ profiles, t, language, muted, hasMedals, sta
     titleSign(t('app.title')),
     promptBubble(t, t('profiles.whoIsPlaying'), onSpeak),
     el('div', { className: 'profile-list' }, [...cards, newCard]),
+    // Small and plain at the bottom, behind the parent gate, so children pass it by.
+    el('button', { className: 'parents-entry', text: t('profiles.parents'), attrs: { type: 'button' }, onClick: onParents }),
   ]);
 }
 
@@ -277,8 +280,10 @@ export function renderProfileForm({ t, language, initial = {}, canGoBack, muted,
   return form;
 }
 
-// A multiplication task that young children cannot solve, guarding deletion.
-export function renderParentGate({ t, profile, onConfirm, onCancel, random = Math.random }) {
+// A multiplication task that young children cannot solve, guarding what is only for
+// grown-ups: deleting a profile and the parent area. `message` says what follows,
+// `confirmText` names the button; `danger` paints it red.
+export function renderParentGate({ t, message, confirmText, danger = false, onConfirm, onCancel, random = Math.random }) {
   const a = 6 + Math.floor(random() * 4);
   const b = 6 + Math.floor(random() * 4);
   const input = el('input', { attrs: { type: 'number', inputmode: 'numeric', id: 'parent-answer' } });
@@ -286,13 +291,13 @@ export function renderParentGate({ t, profile, onConfirm, onCancel, random = Mat
 
   const form = el('form', { className: 'modal' }, [
     el('h2', { text: t('parentGate.title') }),
-    el('p', { text: t('parentGate.deleteProfile', { name: profile.name }) }),
+    el('p', { text: message }),
     el('label', { text: t('parentGate.question', { a, b }), attrs: { for: 'parent-answer' } }),
     input,
     error,
     el('div', { className: 'actions' }, [
       el('button', { text: t('parentGate.cancel'), attrs: { type: 'button' }, onClick: onCancel }),
-      el('button', { className: 'danger', text: t('parentGate.confirm'), attrs: { type: 'submit' } }),
+      el('button', { className: danger ? 'danger' : 'primary', text: confirmText, attrs: { type: 'submit' } }),
     ]),
   ]);
 
