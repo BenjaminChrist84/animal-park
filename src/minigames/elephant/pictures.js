@@ -23,10 +23,12 @@ export function shuffle(list, random = Math.random) {
   return copy;
 }
 
-// `count` different pictures: of one random kind, or of all kinds mixed.
-export function drawPictures(count, { sameKind = false, random = Math.random } = {}) {
+// `count` different pictures: of one random kind, or of all kinds mixed. Pictures in
+// `avoid` are left out as long as enough others remain.
+export function drawPictures(count, { sameKind = false, avoid = [], random = Math.random } = {}) {
   const pool = sameKind ? KINDS[pick(Object.keys(KINDS), random)] : ALL_PICTURES;
-  return shuffle(pool, random).slice(0, count);
+  const fresh = pool.filter((id) => !avoid.includes(id));
+  return shuffle(fresh.length >= count ? fresh : pool, random).slice(0, count);
 }
 
 export const kindOf = (id) => Object.keys(KINDS).find((kind) => KINDS[kind].includes(id));

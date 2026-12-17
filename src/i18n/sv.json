@@ -502,6 +502,8 @@
   "elephant.card": "Kort {number}",
   "elephant.pair": "Ett par!",
   "elephant.noPair": "Inget par. Kom ihåg bilderna!",
+  "elephant.boardProgress": "Memory {current} av {total}",
+  "elephant.nextBoard": "Toppen! En till!",
   "elephant.mistake.seenCard": "Hoppsan! Det kortet har du redan sett.",
   "elephant.mistake.seenPartner": "Hoppsan! Den andra bilden har du redan sett.",
   "elephant.praise.1": "Bra kommet ihåg!",
