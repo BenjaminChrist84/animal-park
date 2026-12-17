@@ -43,7 +43,7 @@ const MAX_VOICE_WAIT_MS = 1500;
 
 export function createSpeech(win = window) {
   const synth = win.speechSynthesis;
-  if (!synth) return { unlock() {}, speak() {}, stop() {}, hasVoice: () => false, speaking: false };
+  if (!synth) return { unlock() {}, speak() {}, speakAll() {}, stop() {}, hasVoice: () => false, speaking: false };
 
   let unlocked = false;
   let pending = null;
@@ -65,6 +65,13 @@ export function createSpeech(win = window) {
     },
 
     speak(text, language) {
+      this.speakAll([{ text, language }]);
+    },
+
+    // Reads several texts one after the other, each in its own language, such as a
+    // German question and then a Swedish word. A part in a language the device has no
+    // voice for is left out.
+    speakAll(parts) {
       synth.cancel();
       clearTimeout(pending);
       const list = currentVoices();
@@ -72,18 +79,20 @@ export function createSpeech(win = window) {
       // (English) voice; wait briefly for them instead.
       if (!list.length && waited < MAX_VOICE_WAIT_MS) {
         waited += VOICE_POLL_MS;
-        pending = setTimeout(() => this.speak(text, language), VOICE_POLL_MS);
+        pending = setTimeout(() => this.speakAll(parts), VOICE_POLL_MS);
         return;
       }
-      const voice = pickVoice(list, language);
-      // Voices known but none in this language: stay silent instead of reading the
-      // text with a foreign voice.
-      if (list.length && !voice) return;
-      const utterance = new win.SpeechSynthesisUtterance(text);
-      utterance.lang = SPEECH_LOCALES[language];
-      if (voice) utterance.voice = voice;
-      utterance.rate = 0.9;
-      synth.speak(utterance);
+      for (const { text, language } of parts) {
+        const voice = pickVoice(list, language);
+        // Voices known but none in this language: stay silent instead of reading the
+        // text with a foreign voice.
+        if (list.length && !voice) continue;
+        const utterance = new win.SpeechSynthesisUtterance(text);
+        utterance.lang = SPEECH_LOCALES[language];
+        if (voice) utterance.voice = voice;
+        utterance.rate = 0.9;
+        synth.speak(utterance);
+      }
     },
 
     // Whether the device has a voice for the language (false while voices are loading).

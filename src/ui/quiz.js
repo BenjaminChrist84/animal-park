@@ -2,7 +2,7 @@
 // and the mini-game reacts to the commands (docs/adr/0001-input-as-generic-commands.md).
 // Each animal has its own look (`.quiz.is-fox`, `.quiz.is-owl`, see quiz.css): the fox a
 // warm autumn forest with wooden number blocks, the owl a cosy night classroom with a
-// chalkboard and letter blocks.
+// chalkboard and letter blocks. The parrot's sunny jungle is in parrot.css.
 import './quiz.css';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { COMMANDS } from '../input/commands.js';
@@ -16,6 +16,7 @@ const THEMES = {
   owl: { trail: '⭐', scenery: ['✨', '⭐', '✨', '🌟', '✨', '⭐'], ground: ['📚', '🕯️', '🪴', '🌍', '📚'], burst: ['⭐', '✨', '🌟'] },
   octopus: { trail: '🫧', scenery: ['🫧', '🐚', '🫧', '🐠', '🫧', '🐚'], ground: ['🪸', '🐚', '🌿', '⭐', '🪸'], burst: ['🫧', '⭐', '🐚'] },
   bear: { trail: '🍯', scenery: ['🌼', '🐝', '🌸', '🌼', '🐝', '🌸'], ground: ['🌻', '🍯', '🌷', '🪵', '🌻'], burst: ['🌼', '⭐', '🍯'] },
+  parrot: { trail: '🪶', scenery: ['🌺', '🦋', '🍃', '🌺', '🦋', '🍃'], ground: ['🌴', '🍍', '🌺', '🥥', '🌴'], burst: ['🪶', '⭐', '🌺'] },
   rabbit: { trail: '🥕', scenery: ['☁️', '🦋', '🌼', '☁️', '🦋', '🌸'], ground: ['🥕', '🌷', '🍀', '🥕', '🌼'], burst: ['🥕', '⭐', '🌼'] },
 };
 const CONFETTI_COLOURS = ['#ff8c42', '#f5c518', '#3fa34d', '#4aa3df', '#e8577e', '#9b6ad6'];
@@ -164,13 +165,22 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit }
         ]),
       ]),
       el('div', { className: 'quiz-stage' }, [
+        // A big speaker for tasks that are heard, such as the parrot's words: it repeats them.
+        task.listen && el('button', {
+          className: 'quiz-listen',
+          text: '🔊',
+          attrs: { type: 'button', 'aria-label': t('stand.repeat') },
+          onClick: onRepeat,
+        }),
         task.picture && picture(task.picture),
         task.text && word(task.text),
-        // Tasks with neither picture nor text are the fox's sums without pictures.
-        !task.picture && !task.text && equation(task, t),
+        // Tasks with nothing else on the stage are the fox's sums without pictures.
+        !task.picture && !task.text && !task.listen && equation(task, t),
         task.spell && slots(Array.from(task.answer).length),
       ]),
       el('div', { className: `quiz-options${task.spell ? ' is-tiles' : ''}` }, options),
+      // A short hint for parents, e.g. that the device cannot read a language aloud.
+      task.noteKey && el('p', { className: 'quiz-note', text: t(task.noteKey) }),
       el('p', { className: 'quiz-feedback', attrs: { 'aria-live': 'polite' } }),
     ]),
   ]);

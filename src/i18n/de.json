@@ -294,6 +294,12 @@
   "medal.elephant": "Elefanten-Medaille",
   "stand.parrot.greeting": "Hallo {name}! Ich bin der Papagei. Ich kann zwei Sprachen! Willst du mit mir Schwedisch lernen?",
   "medal.parrot": "Papageien-Medaille",
+  "parrot.task.listen": "Hör gut zu! Welches Bild ist das?",
+  "parrot.task.read": "Welches Bild passt zu diesem Wort?",
+  "parrot.task.pictureToWord": "Wie heißt {word} auf Schwedisch?",
+  "parrot.correct": "Super! Super!",
+  "parrot.wrong": "Das war {meaning}. Auf Schwedisch sagt man:",
+  "parrot.noVoice": "Für Eltern: Auf diesem Gerät gibt es keine schwedische Stimme. Lesen Sie das Wort gern vor.",
   "stand.frog.greeting": "Hallo {name}! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach!",
   "medal.frog": "Frosch-Medaille"
 }

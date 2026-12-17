@@ -1,7 +1,7 @@
 // Decoration that shows at a glance what a child does at each stand:
 // numbers at the fox, letters at the owl, a maze at the octopus, Connect Four
 // at the bear, colours at the chameleon, shapes at the bee, a clock at the
-// rooster and carrots and hurdles at the rabbit. Plus some love: fairy lights, bunting, lanterns, pots.
+// rooster, carrots and hurdles at the rabbit and two flags at the parrot. Plus some love: fairy lights, bunting, lanterns, pots.
 //
 // Signs, number and letter tiles are drawn once onto one canvas (the atlas), so
 // all of them share one material. "1 2 3" and "A B C" are symbols, not
@@ -12,7 +12,7 @@ import { mergeByMaterial } from './merge.js';
 // --- Atlas --------------------------------------------------------------------
 
 const ATLAS_WIDTH = 1024;
-const ATLAS_HEIGHT = 2048;
+const ATLAS_HEIGHT = 2560;
 const TILE = 128;
 const FONT = (size) => `bold ${size}px "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif`;
 
@@ -569,6 +569,102 @@ function drawWelcomeSign(context, x, y) {
   star(context, x + 712, y + 64, 26, '#ffc93c');
 }
 
+// --- Parrot sign, flags and word cards (atlas) --------------------------------------
+
+function drawGermanFlag(context, x, y, width, height) {
+  ['#1f1f1f', '#dd2b1f', '#ffce00'].forEach((color, i) => {
+    context.fillStyle = color;
+    context.fillRect(x, y + (i * height) / 3, width, height / 3 + 0.5);
+  });
+}
+
+// The Swedish flag: a yellow cross on blue, its upright towards the pole (5:2:9).
+function drawSwedishFlag(context, x, y, width, height) {
+  context.fillStyle = '#006aa7';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#fecc00';
+  context.fillRect(x + (width * 5) / 16, y, (width * 2) / 16, height);
+  context.fillRect(x, y + (height * 4) / 10, width, (height * 2) / 10);
+}
+
+// A white speech bubble whose tail points to (tailX, tailY).
+function speechBubble(context, x, y, width, height, tailX, tailY) {
+  context.fillStyle = '#ffffff';
+  roundRect(context, x, y, width, height, 28);
+  context.fill();
+  context.beginPath();
+  context.moveTo(x + width / 2 - 22, y + height - 2);
+  context.lineTo(tailX, tailY);
+  context.lineTo(x + width / 2 + 22, y + height - 2);
+  context.closePath();
+  context.fill();
+}
+
+// A parrot's head from the front: red with white cheeks and a hooked beak.
+function drawParrotHead(context, x, y, size) {
+  ellipse(context, x, y, size, size * 0.95, 0, '#e2362b');
+  for (const side of [-1, 1]) {
+    ellipse(context, x + side * size * 0.48, y + size * 0.05, size * 0.3, size * 0.38, 0, '#faf5ec');
+    ellipse(context, x + side * size * 0.42, y - size * 0.12, size * 0.15, size * 0.17, 0, '#ffffff');
+    ellipse(context, x + side * size * 0.4, y - size * 0.1, size * 0.09, size * 0.11, 0, '#1d1d1d');
+  }
+  context.beginPath();
+  context.moveTo(x - size * 0.22, y + size * 0.05);
+  context.quadraticCurveTo(x, y - size * 0.05, x + size * 0.22, y + size * 0.05);
+  context.quadraticCurveTo(x + size * 0.15, y + size * 0.55, x, y + size * 0.62);
+  context.quadraticCurveTo(x - size * 0.15, y + size * 0.55, x - size * 0.22, y + size * 0.05);
+  context.fillStyle = '#f2ead8';
+  context.fill();
+  ellipse(context, x, y + size * 0.52, size * 0.07, size * 0.1, 0, '#2a2a2a');
+  // Two blue and yellow feathers on top.
+  ellipse(context, x - size * 0.2, y - size * 0.95, size * 0.12, size * 0.3, -0.4, '#2f7fd8');
+  ellipse(context, x + size * 0.12, y - size * 0.98, size * 0.12, size * 0.3, 0.3, '#f7c531');
+}
+
+// The parrot's sign: it speaks two languages, a bubble with each flag.
+function drawParrotSign(context, x, y) {
+  signBoard(context, x, y, '#bfe9f7');
+  context.save();
+  roundRect(context, x + 20, y + 20, 472, 216, 24);
+  context.clip();
+  // Palm leaves in the corners.
+  ellipse(context, x + 30, y + 232, 70, 26, -0.5, '#3fae5a');
+  ellipse(context, x + 482, y + 232, 70, 26, 0.5, '#3fae5a');
+  speechBubble(context, x + 36, y + 34, 178, 120, x + 204, y + 182);
+  speechBubble(context, x + 298, y + 34, 178, 120, x + 308, y + 182);
+  drawGermanFlag(context, x + 62, y + 56, 126, 76);
+  drawSwedishFlag(context, x + 324, y + 56, 126, 76);
+  for (const [fx, fy, w, h] of [[x + 62, y + 56, 126, 76], [x + 324, y + 56, 126, 76]]) {
+    context.lineWidth = 4;
+    context.strokeStyle = 'rgba(50,30,20,0.35)';
+    context.strokeRect(fx, fy, w, h);
+  }
+  drawParrotHead(context, x + 256, y + 178, 46);
+  context.restore();
+  star(context, x + 256, y + 52, 18, '#ffc93c');
+}
+
+function drawFlagTile(context, x, y, drawFlag) {
+  tileBackground(context, x, y, '#fff3d6');
+  drawFlag(context, x + 16, y + 30, 96, 68);
+  context.lineWidth = 3;
+  context.strokeStyle = 'rgba(50,30,20,0.35)';
+  context.strokeRect(x + 16, y + 30, 96, 68);
+}
+
+// A word card: one of the owl's pictures, as in the parrot's game.
+function drawWordCard(context, x, y, emoji, background) {
+  tileBackground(context, x, y, background);
+  roundRect(context, x + 14, y + 14, TILE - 28, TILE - 28, 14);
+  context.fillStyle = '#ffffff';
+  context.fill();
+  context.font = EMOJI_FONT(66);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#000000';
+  context.fillText(emoji, x + TILE / 2, y + TILE / 2 + 4);
+}
+
 let atlas = null;
 
 function getAtlas() {
@@ -636,6 +732,19 @@ function getAtlas() {
   region('tile-finish', 768, 1664, TILE, TILE);
   drawWelcomeSign(context, 0, 1920);
   region('sign-welcome', 0, 1920, 768, 128);
+
+  // The parrot's band (y 2304 to 2560): flags and word cards on the left, its sign on the right.
+  // Rows 2048 to 2304 and x 0 to 512 at 2432 are still free.
+  drawFlagTile(context, 0, 2304, drawGermanFlag);
+  region('flag-de', 0, 2304, TILE, TILE);
+  drawFlagTile(context, 128, 2304, drawSwedishFlag);
+  region('flag-sv', 128, 2304, TILE, TILE);
+  drawWordCard(context, 256, 2304, '🐶', '#ffd6cf');
+  region('card-dog', 256, 2304, TILE, TILE);
+  drawWordCard(context, 384, 2304, '🍎', '#cfe9ff');
+  region('card-apple', 384, 2304, TILE, TILE);
+  drawParrotSign(context, 512, 2304);
+  region('sign-parrot', 512, 2304, 512, 256);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -1492,6 +1601,119 @@ function decorateRabbit(group) {
   return { strings, halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
 }
 
+// --- Parrot: words in the practice language ----------------------------------------
+
+// A flag that waves on a pole: the cloth turns a little around the pole.
+// `stripes` are [colour, y, height] across, `cross` an optional upright [colour, x, width].
+function wavingFlag([x, y, z], side, { background, stripes = [], cross = null }, phase) {
+  const flag = new THREE.Group();
+  const width = 0.54;
+  const height = 0.34;
+  const cloth = new THREE.Group();
+  cloth.add(box(width, height, 0.02, background, [(side * width) / 2, 0, 0], false));
+  for (const [color, top, size] of stripes) {
+    cloth.add(box(width, size, 0.026, color, [(side * width) / 2, height / 2 - top - size / 2, 0], false));
+  }
+  if (cross) {
+    const [color, left, size] = cross;
+    cloth.add(box(size, height, 0.03, color, [side * (left + size / 2), 0, 0], false));
+  }
+  const object = new THREE.Group();
+  for (const part of mergeByMaterial(cloth, { castShadow: true })) object.add(part);
+  flag.add(object);
+  flag.position.set(x, y, z);
+  return {
+    object: flag,
+    update(time) {
+      object.rotation.y = Math.sin(time * 1.8 + phase) * 0.25;
+      object.rotation.x = Math.sin(time * 2.6 + phase) * 0.05;
+    },
+  };
+}
+
+const GERMAN_FLAG = { background: 0x1f1f1f, stripes: [[0xdd2b1f, 0.113, 0.114], [0xffce00, 0.227, 0.113]] };
+const SWEDISH_FLAG = { background: 0x006aa7, stripes: [[0xfecc00, 0.136, 0.068]], cross: [0xfecc00, 0.17, 0.068] };
+
+// A word card lying on the counter, its picture on top.
+function wordCard(group, name, [x, y, z], rotationY) {
+  const card = new THREE.Group();
+  card.add(box(0.3, 0.02, 0.3, 0xfaf5ec, [0, 0.01, 0], false));
+  const face = picture(name, 0.28, 0.28, [0, 0.021, 0]);
+  face.rotation.x = -Math.PI / 2;
+  card.add(face);
+  card.position.set(x, y, z);
+  card.rotation.y = rotationY;
+  group.add(card);
+}
+
+// A banana for the parrot: a bent row of little yellow pieces.
+function banana(group, [x, y, z], rotationY) {
+  const bunch = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const angle = -0.6 + i * 0.4;
+    const piece = mesh(new THREE.CapsuleGeometry(0.035, 0.07, 2, 6), 0xf7d038, [Math.sin(angle) * 0.14, Math.cos(angle) * 0.06, 0], false);
+    piece.rotation.z = -angle - Math.PI / 2;
+    bunch.add(piece);
+  }
+  bunch.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), 0x6b4a2e, [Math.sin(-0.8) * 0.16, 0.02, 0], false));
+  bunch.position.set(x, y, z);
+  bunch.rotation.y = rotationY;
+  group.add(bunch);
+}
+
+// A palm in a pot, with big drooping leaves.
+function pottedPalm(group, [x, z]) {
+  group.add(mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.34, 8), 0xc8643c, [x, 0.17, z]));
+  group.add(mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 8), 0xd97a4e, [x, 0.34, z]));
+  for (let i = 0; i < 5; i++) {
+    group.add(mesh(new THREE.CylinderGeometry(0.06 - i * 0.006, 0.07 - i * 0.006, 0.26, 6), i % 2 ? 0x8a5a33 : 0x9e6b3f, [x + i * 0.02, 0.48 + i * 0.25, z]));
+  }
+  const top = [x + 0.1, 1.72, z];
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const leaf = mesh(new THREE.IcosahedronGeometry(0.2, 0), i % 2 ? 0x3fae5a : 0x2f9e57, [top[0] + Math.cos(angle) * 0.32, top[1] - 0.08, top[2] + Math.sin(angle) * 0.32]);
+    leaf.scale.set(2.2, 0.25, 0.7);
+    leaf.rotation.set(0, -angle, -0.45);
+    group.add(leaf);
+  }
+  group.add(ball(0.07, 0x6b4a2e, [top[0] - 0.05, top[1] - 0.12, top[2] + 0.08], true));
+  group.add(ball(0.07, 0x6b4a2e, [top[0] + 0.07, top[1] - 0.14, top[2] + 0.05], true));
+}
+
+function decorateParrot(group) {
+  signOnRoof(group, 'sign-parrot');
+  ['flag-de', 'card-dog', 'flag-sv'].forEach((name, i) => group.add(picture(name, 0.46, 0.46, [-0.66 + i * 0.66, 0.54, COUNTER_FRONT])));
+
+  // Word cards on the counter, a little pile on the left and one on the right.
+  wordCard(group, 'card-apple', [-0.98, COUNTER_TOP, 0.58], 0.25);
+  wordCard(group, 'card-dog', [-0.94, COUNTER_TOP + 0.02, 0.62], -0.2);
+  wordCard(group, 'card-apple', [0.62, COUNTER_TOP, 0.7], -0.15);
+  banana(group, [0.98, COUNTER_TOP + 0.05, 0.55], 0.4);
+
+  // A parrot's play stand on the right: a T-perch with a hanging ring.
+  const play = [2.15, -0.35];
+  group.add(mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.08, 10), WOOD_DARK, [play[0], 0.04, play[1]]));
+  group.add(rod(0.04, 1.7, WOOD, [play[0], 0.85, play[1]]));
+  group.add(rod(0.035, 0.9, WOOD, [play[0], 1.7, play[1]], 'x'));
+  group.add(rod(0.03, 0.55, WOOD, [play[0], 1.15, play[1]], 'x'));
+  for (const side of [-1, 1]) group.add(ball(0.05, side < 0 ? 0xe2362b : 0x2f7fd8, [play[0] + side * 0.45, 1.7, play[1]], true));
+  group.add(rod(0.008, 0.36, 0x9a9a9a, [play[0] + 0.3, 1.52, play[1]]));
+  const ring = mesh(new THREE.TorusGeometry(0.13, 0.018, 5, 16), 0xf7c531, [play[0] + 0.3, 1.21, play[1]]);
+  group.add(ring);
+  group.add(mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.08, 10), 0x2f7fd8, [play[0] - 0.25, 1.2, play[1]]));
+
+  pottedPalm(group, [-2.2, -0.3]);
+  flowerPot(group, [1.65, 1.15], [0xe2362b, 0xf7c531, 0x2f7fd8, 0xffffff, 0xe2362b]);
+
+  const strings = buntingPair(group, [0xe2362b, 0xf7c531, 0x2f7fd8, 0x3fae5a], 0xf2e8d5);
+  const flags = [
+    wavingFlag([-2.05, 1.98, 1.15], -1, GERMAN_FLAG, 0),
+    wavingFlag([2.05, 1.98, 1.15], 1, SWEDISH_FLAG, 1.3),
+  ];
+  const halos = fairyLights(group, [0xe2362b, 0xf7c531, 0x2f7fd8, 0x3fae5a]);
+  return { strings, movers: flags, halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+}
+
 const hourglassGlass = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
 
 // A stand whose animal has no decoration of its own yet: just fairy lights and a lantern.
@@ -1511,7 +1733,7 @@ const DECORATORS = {
   rabbit: decorateRabbit,
   elephant: decoratePlain,
   frog: decoratePlain,
-  parrot: decoratePlain,
+  parrot: decorateParrot,
 };
 
 // Adds the decoration of stand `id` to `group`. Returns the moving parts
