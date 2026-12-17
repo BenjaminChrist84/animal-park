@@ -12,8 +12,8 @@ import { mergeByMaterial } from './merge.js';
 // --- Atlas --------------------------------------------------------------------
 
 const ATLAS_WIDTH = 1024;
-// The frog's sign lies below the original 2048 rows, at (512, 2304); the row at
-// 2048 and the left half of the row at 2304 are free for more signs.
+// Rows from 2048 on: the elephant's sign and memory tiles on the right, the
+// frog's sign at (0, 2304); (0, 2048) is free for one more sign.
 const ATLAS_HEIGHT = 2560;
 const TILE = 128;
 const FONT = (size) => `bold ${size}px "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif`;
@@ -607,6 +607,65 @@ function drawFinishTile(context, x, y) {
   drawFinishFlag(context, x + 44, y + 112, 92);
 }
 
+// --- Elephant: memory -------------------------------------------------------------
+
+// The memory card motifs: each comes twice on the sign and the counter.
+const MEMORY_MOTIFS = ['star', 'heart', 'sun'];
+
+function drawMemoryMotif(context, motif, x, y, size) {
+  if (motif === 'star') star(context, x, y, size * 0.42, '#ffc93c');
+  if (motif === 'heart') heart(context, x, y + size * 0.05, size * 0.36, '#ff6fa8');
+  if (motif === 'sun') {
+    context.fillStyle = '#ff9f1c';
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      context.beginPath();
+      context.arc(x + Math.cos(angle) * size * 0.3, y + Math.sin(angle) * size * 0.3, size * 0.07, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.beginPath();
+    context.arc(x, y, size * 0.2, 0, Math.PI * 2);
+    context.fillStyle = '#ffd23f';
+    context.fill();
+  }
+}
+
+// A memory card, face down (blue-grey with a question mark) or face up with its motif.
+function drawMemoryCard(context, x, y, width, height, motif = null) {
+  roundRect(context, x, y, width, height, width * 0.16);
+  context.fillStyle = '#ffffff';
+  context.fill();
+  const inset = width * 0.08;
+  roundRect(context, x + inset, y + inset, width - inset * 2, height - inset * 2, width * 0.1);
+  context.fillStyle = motif ? '#fff6d8' : '#7d91b0';
+  context.fill();
+  if (motif) return drawMemoryMotif(context, motif, x + width / 2, y + height / 2, width);
+  glyph(context, '?', x + width / 2, y + height / 2, width * 0.62, '#ffffff', 'rgba(40,50,80,0.45)');
+}
+
+// The elephant's sign: the elephant beside a memory board where one pair is found.
+function drawElephantSign(context, x, y) {
+  signBoard(context, x, y, '#ffe9bf');
+  context.font = EMOJI_FONT(150);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#000000';
+  context.fillText('🐘', x + 130, y + 138);
+  const layout = [['star', 'back', 'back'], ['back', 'star', 'back']];
+  layout.forEach((row, r) => row.forEach((card, c) => {
+    drawMemoryCard(context, x + 258 + c * 74, y + 34 + r * 96, 64, 88, card === 'back' ? null : card);
+  }));
+  star(context, x + 52, y + 56, 16, '#ffc93c');
+  star(context, x + 470, y + 206, 14, '#ffc93c');
+}
+
+// A square card filling the whole tile (on white, so no corner stays see-through).
+function drawMemoryTile(context, x, y, motif) {
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y, TILE, TILE);
+  drawMemoryCard(context, x, y, TILE, TILE, motif);
+}
+
 // --- Park signs -------------------------------------------------------------------
 
 // The animals of the park as picture symbols, for signposts and the welcome arch.
@@ -724,8 +783,15 @@ function getAtlas() {
   region('tile-finish', 768, 1664, TILE, TILE);
   drawWelcomeSign(context, 0, 1920);
   region('sign-welcome', 0, 1920, 768, 128);
-  drawFrogSign(context, 512, 2304);
-  region('sign-frog', 512, 2304, 512, 256);
+  drawFrogSign(context, 0, 2304);
+  region('sign-frog', 0, 2304, 512, 256);
+  // The elephant's part of the atlas: the right half of the rows from 2048 on.
+  drawElephantSign(context, 512, 2048);
+  region('sign-elephant', 512, 2048, 512, 256);
+  [null, ...MEMORY_MOTIFS].forEach((motif, i) => {
+    drawMemoryTile(context, 512 + i * TILE, 2304, motif);
+    region(`memory-${motif ?? 'back'}`, 512 + i * TILE, 2304, TILE, TILE);
+  });
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -1679,6 +1745,72 @@ function decorateFrog(group) {
   const strings = buntingPair(group, [0x4fbf4a, 0xf5c518, 0x3b8beb, 0xe8553e], 0x2e9e6a);
   const halos = fairyLights(group, [0x4fbf4a, 0xf5c518, 0x3b8beb, 0xe8553e, 0x9b5de5]);
   return { strings, movers: notes, halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+// --- Elephant: memory ---------------------------------------------------------------
+
+// A memory card lying on the counter, face down or face up.
+function memoryCard(group, motif, [x, z], rotationY = 0) {
+  const card = new THREE.Group();
+  card.add(box(0.22, 0.012, 0.22, 0xffffff, [0, 0.006, 0], false));
+  const face = picture(`memory-${motif ?? 'back'}`, 0.22, 0.22, [0, 0.0125, 0]);
+  face.rotation.x = -Math.PI / 2;
+  card.add(face);
+  card.position.set(x, COUNTER_TOP, z);
+  card.rotation.y = rotationY;
+  group.add(card);
+}
+
+// A peanut: two little lumps.
+function peanut(group, [x, y, z], rotationY) {
+  const nut = new THREE.Group();
+  nut.add(ball(0.035, 0xd9a55b, [-0.028, 0, 0]));
+  nut.add(ball(0.032, 0xd9a55b, [0.028, 0.003, 0]));
+  nut.position.set(x, y, z);
+  nut.rotation.y = rotationY;
+  group.add(nut);
+}
+
+function decorateElephant(group) {
+  signOnRoof(group, 'sign-elephant');
+  ['back', 'star', 'back', 'star'].forEach((motif, i) => group.add(picture(`memory-${motif}`, 0.4, 0.4, [-0.75 + i * 0.5, 0.54, COUNTER_FRONT])));
+
+  // A little memory game on the counter: one pair found, the other cards face down.
+  memoryCard(group, 'heart', [-1.1, 0.5], 0.08);
+  memoryCard(group, null, [-0.84, 0.52], -0.05);
+  memoryCard(group, null, [-1.1, 0.78], -0.1);
+  memoryCard(group, 'heart', [-0.84, 0.8], 0.12);
+  memoryCard(group, null, [0.7, 0.5], -0.1);
+  memoryCard(group, 'sun', [0.96, 0.52], 0.06);
+  memoryCard(group, null, [0.84, 0.8], 0.15);
+
+  // A bowl of peanuts on the counter.
+  const bowl = mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.1, 12), 0x5aa9e6, [-0.5, COUNTER_TOP + 0.05, 0.62]);
+  group.add(bowl);
+  for (const [dx, dz, rotation] of [[-0.06, -0.03, 0.3], [0.05, 0.02, -0.6], [0, 0.07, 1.2], [-0.02, -0.08, 2], [0.07, -0.06, 0.9]]) {
+    peanut(group, [-0.5 + dx, COUNTER_TOP + 0.11, 0.62 + dz], rotation);
+  }
+
+  // A sack of peanuts beside the stand, some spilled on the ground.
+  const sack = [-1.9, 0.4];
+  const bag = mesh(new THREE.IcosahedronGeometry(0.34, 1), 0xc9a26b, [sack[0], 0.3, sack[1]]);
+  bag.scale.set(1, 1.15, 0.9);
+  group.add(bag);
+  group.add(mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.12, 8), 0xb38d58, [sack[0], 0.66, sack[1]]));
+  group.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 8), 0xd9a55b, [sack[0], 0.725, sack[1]], false));
+  for (const [dx, dz, rotation] of [[0.4, 0.25, 0.4], [0.5, 0.05, -1], [0.3, 0.45, 2.2], [0.62, 0.35, 0.8]]) {
+    peanut(group, [sack[0] + dx, 0.035, sack[1] + dz], rotation);
+  }
+
+  // A water tub on the right: elephants love a shower.
+  const tub = [1.9, 0.1];
+  group.add(mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.34, 14), 0x8a5a33, [tub[0], 0.17, tub[1]]));
+  for (const y of [0.08, 0.26]) group.add(mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.04, 14), 0x5c6670, [tub[0], y, tub[1]], false));
+  group.add(mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.02, 14), 0x5ec8f2, [tub[0], 0.33, tub[1]], false));
+  for (const [dx, dz, r] of [[0.12, 0.05, 0.05], [-0.1, -0.08, 0.04], [0.02, 0.15, 0.035]]) {
+    group.add(ball(r, 0xbfeaff, [tub[0] + dx, 0.37, tub[1] + dz]));
+  }
+
+  const halos = fairyLights(group, [0x9fb3d1, 0xffd23f, 0xff8fb8, 0x8dcf6a]);
+  return { halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
 }
 
 const hourglassGlass = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
@@ -1698,7 +1830,7 @@ const DECORATORS = {
   bee: decorateBee,
   rooster: decorateRooster,
   rabbit: decorateRabbit,
-  elephant: decoratePlain,
+  elephant: decorateElephant,
   frog: decorateFrog,
   parrot: decoratePlain,
 };

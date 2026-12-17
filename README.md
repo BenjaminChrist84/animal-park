@@ -14,8 +14,8 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - The difficulty step goes up after a perfect round and down after a round with mistakes
 - Rabbit mini-game: a jump-and-run in a 16-bit pixel look over five courses (meadow, forest, cave, beach, cloud peaks). Tap to jump, hold to jump higher; carrots are a bonus, each course gives one star, and older children race a timer
 - Frog mini-game: repeat a growing tune, like "Simon says". The big frog plays its little frogs on lily pads (each with its own pentatonic tone, and each lights up and hops, so it also works muted); the tune grows by one tone after every right repeat until the target length (3 to 17 tones) is reached. Mistakes only mean listening again
+- Elephant mini-game: memory games over 8 difficulty steps. Each round is either a memory board (find the pairs; a star with at most 3 mistakes, counting only cards the child had already seen) or "What is missing?" (look at pictures, one disappears, tap the missing one; a star without mistakes)
 - Short sound effects and calm island music (softer at night), both generated in code, with one mute button
-- The owl's mini-game is not built yet
 
 ## Getting started
 

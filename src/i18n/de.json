@@ -307,5 +307,20 @@
   "frog.progress": "Töne: {current} von {total}",
   "frog.frog": "Frosch {number}",
   "frog.result.perfect": "Perfekt, {name}! Die ganze Melodie ohne Fehler. Du bekommst einen Stern!",
-  "frog.result.done": "Super, {name}! Du hast die ganze Melodie geschafft und bekommst einen Stern!"
+  "frog.result.done": "Super, {name}! Du hast die ganze Melodie geschafft und bekommst einen Stern!",
+  "elephant.task.memory": "Finde die Paare! Dreh immer zwei Karten um.",
+  "elephant.task.look": "Schau dir die Bilder gut an und merk sie dir!",
+  "elephant.task.missing": "Was fehlt? Tippe auf das Bild, das weg ist.",
+  "elephant.ready": "Fertig!",
+  "elephant.card": "Karte {number}",
+  "elephant.pair": "Ein Paar!",
+  "elephant.noPair": "Kein Paar. Merk dir die Bilder!",
+  "elephant.mistake.seenCard": "Hoppla! Diese Karte kanntest du schon.",
+  "elephant.mistake.seenPartner": "Hoppla! Das andere Bild hattest du schon gesehen.",
+  "elephant.praise.1": "Toll gemerkt!",
+  "elephant.praise.2": "Super! Ein Elefant vergisst nie!",
+  "elephant.praise.3": "Richtig! Du hast ein Gedächtnis wie ein Elefant!",
+  "elephant.wrong": "Oh nein! Gefehlt hat das hier.",
+  "elephant.result.memoryStar": "Super, {name}! Alle Paare gefunden. Du bekommst einen Stern!",
+  "elephant.result.memoryTry": "Alle Paare gefunden! Mit weniger Fehlern gibt es beim nächsten Mal einen Stern."
 }
