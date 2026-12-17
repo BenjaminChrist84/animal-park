@@ -36,6 +36,27 @@ export function createSound(storage = globalThis.localStorage) {
     }
   }
 
+  // One soft, wooden tone like a marimba bar: a round fundamental with a quick
+  // attack and a short, bright overtone. Used for the frog's tunes.
+  function mallet(frequency, duration, volume = 0.28) {
+    if (muted) return;
+    const ctx = audio();
+    if (!ctx) return;
+    const at = ctx.currentTime + 0.01;
+    for (const [ratio, peak, decay] of [[1, volume, duration], [3.98, volume * 0.18, 0.09], [2, volume * 0.12, duration * 0.5]]) {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency * ratio;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(peak, at + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.006 + decay);
+      oscillator.connect(gain).connect(ctx.destination);
+      oscillator.start(at);
+      oscillator.stop(at + decay + 0.03);
+    }
+  }
+
   return {
     get muted() {
       return muted;
@@ -67,6 +88,8 @@ export function createSound(storage = globalThis.localStorage) {
     carrot: () => play([[988, 0, 0.06], [1319, 0.05, 0.12]], 'square', 0.05),
     checkpoint: () => play([[523, 0, 0.08], [659, 0.07, 0.08], [784, 0.14, 0.08], [1047, 0.21, 0.18]], 'square', 0.05),
     ouch: () => play([[440, 0, 0.08], [330, 0.07, 0.08], [220, 0.14, 0.18]], 'square', 0.06),
+    // A tone of the frog's tune game, at `frequency` Hz.
+    note: (frequency, duration = 0.6) => mallet(frequency, duration),
     goal: () => play([[523, 0, 0.1], [659, 0.1, 0.1], [784, 0.2, 0.1], [1047, 0.3, 0.12], [784, 0.42, 0.08], [1047, 0.5, 0.35]], 'square', 0.06),
   };
 }

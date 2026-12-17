@@ -1,7 +1,7 @@
 // Decoration that shows at a glance what a child does at each stand:
 // numbers at the fox, letters at the owl, a maze at the octopus, Connect Four
 // at the bear, colours at the chameleon, shapes at the bee, a clock at the
-// rooster and carrots and hurdles at the rabbit. Plus some love: fairy lights, bunting, lanterns, pots.
+// rooster, carrots and hurdles at the rabbit and music at the frog. Plus some love: fairy lights, bunting, lanterns, pots.
 //
 // Signs, number and letter tiles are drawn once onto one canvas (the atlas), so
 // all of them share one material. "1 2 3" and "A B C" are symbols, not
@@ -12,7 +12,9 @@ import { mergeByMaterial } from './merge.js';
 // --- Atlas --------------------------------------------------------------------
 
 const ATLAS_WIDTH = 1024;
-const ATLAS_HEIGHT = 2048;
+// The frog's sign lies below the original 2048 rows, at (512, 2304); the row at
+// 2048 and the left half of the row at 2304 are free for more signs.
+const ATLAS_HEIGHT = 2560;
 const TILE = 128;
 const FONT = (size) => `bold ${size}px "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif`;
 
@@ -488,6 +490,92 @@ function drawRabbitSign(context, x, y) {
   star(context, x + 52, y + 56, 16, '#ffc93c');
 }
 
+// --- Frog sign --------------------------------------------------------------------
+
+const FROG_SIGN_COLORS = ['#4fbf4a', '#f5c518', '#3b8beb', '#e8553e'];
+
+function musicNote(context, x, y, size, fill, double = false) {
+  context.fillStyle = fill;
+  context.strokeStyle = fill;
+  context.lineWidth = size * 0.12;
+  const heads = double ? [[x, y], [x + size * 0.8, y - size * 0.25]] : [[x, y]];
+  for (const [hx, hy] of heads) {
+    ellipse(context, hx, hy, size * 0.26, size * 0.19, -0.4, fill);
+    context.beginPath();
+    context.moveTo(hx + size * 0.22, hy - size * 0.05);
+    context.lineTo(hx + size * 0.22, hy - size * 0.95);
+    context.stroke();
+  }
+  context.beginPath();
+  if (double) {
+    context.lineWidth = size * 0.18;
+    context.moveTo(x + size * 0.22, y - size * 0.95);
+    context.lineTo(x + size * 1.02, y - size * 1.2);
+  } else {
+    context.moveTo(x + size * 0.22, y - size * 0.95);
+    context.quadraticCurveTo(x + size * 0.6, y - size * 0.7, x + size * 0.5, y - size * 0.35);
+  }
+  context.stroke();
+}
+
+// A little frog seen from the front, sitting at (x, y) = the middle of its bottom.
+function drawSignFrog(context, x, y, size, color) {
+  ellipse(context, x, y - size * 0.32, size * 0.5, size * 0.34, 0, color);
+  ellipse(context, x, y - size * 0.24, size * 0.3, size * 0.2, 0, '#f4f9d8');
+  for (const side of [-1, 1]) {
+    ellipse(context, x + side * size * 0.24, y - size * 0.66, size * 0.17, size * 0.17, 0, color);
+    ellipse(context, x + side * size * 0.24, y - size * 0.67, size * 0.12, size * 0.12, 0, '#ffffff');
+    ellipse(context, x + side * size * 0.22, y - size * 0.65, size * 0.065, size * 0.065, 0, '#1d1d1d');
+  }
+  context.strokeStyle = '#2a3a2a';
+  context.lineWidth = size * 0.04;
+  context.lineCap = 'round';
+  context.beginPath();
+  context.moveTo(x - size * 0.2, y - size * 0.42);
+  context.quadraticCurveTo(x, y - size * 0.3, x + size * 0.2, y - size * 0.42);
+  context.stroke();
+}
+
+function drawLilyPad(context, x, y, rx) {
+  context.beginPath();
+  context.ellipse(x, y, rx, rx * 0.34, 0, -Math.PI * 0.32, Math.PI * 1.45);
+  context.lineTo(x, y);
+  context.closePath();
+  context.fillStyle = '#4fae45';
+  context.fill();
+  context.lineWidth = 4;
+  context.strokeStyle = '#3a8a3a';
+  context.stroke();
+}
+
+// The frog's sign: little frogs of four colours on lily pads, singing notes.
+function drawFrogSign(context, x, y) {
+  signBoard(context, x, y, '#d8f1fb');
+  context.save();
+  roundRect(context, x + 20, y + 20, 472, 216, 24);
+  context.clip();
+  context.fillStyle = '#7cc8e0';
+  context.fillRect(x, y + 168, 512, 88);
+  context.strokeStyle = 'rgba(255,255,255,0.6)';
+  context.lineWidth = 4;
+  for (const [wx, wy] of [[70, 222], [300, 230], [440, 214]]) {
+    context.beginPath();
+    context.ellipse(x + wx, y + wy, 26, 6, 0, 0, Math.PI * 2);
+    context.stroke();
+  }
+  FROG_SIGN_COLORS.forEach((color, i) => {
+    const fx = x + 92 + i * 110;
+    drawLilyPad(context, fx, y + 196, 50);
+    drawSignFrog(context, fx, y + 196 - (i % 2) * 14, 84, color);
+  });
+  musicNote(context, x + 120, y + 78, 46, '#e8553e');
+  musicNote(context, x + 228, y + 64, 40, '#3b82f6', true);
+  musicNote(context, x + 360, y + 84, 46, '#8e5bd0');
+  context.restore();
+  star(context, x + 52, y + 56, 16, '#ffc93c');
+  star(context, x + 460, y + 56, 16, '#ffc93c');
+}
+
 function tileBackground(context, x, y, fill) {
   roundRect(context, x + 3, y + 3, TILE - 6, TILE - 6, 18);
   context.fillStyle = fill;
@@ -636,6 +724,8 @@ function getAtlas() {
   region('tile-finish', 768, 1664, TILE, TILE);
   drawWelcomeSign(context, 0, 1920);
   region('sign-welcome', 0, 1920, 768, 128);
+  drawFrogSign(context, 512, 2304);
+  region('sign-frog', 512, 2304, 512, 256);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -1492,6 +1582,105 @@ function decorateRabbit(group) {
   return { strings, halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
 }
 
+// --- Frog: repeating tunes ----------------------------------------------------------
+
+const XYLOPHONE_COLORS = [0x4fbf4a, 0xf5c518, 0x3b8beb, 0xe8553e, 0x9b5de5, 0xff9f1c];
+
+// A lily pad lying flat, with its notch; `y` is the height of its top.
+function lilyPad(group, [x, y, z], radius, rotationY = 0) {
+  const pad = mesh(new THREE.CylinderGeometry(radius, radius, 0.03, 14, 1, false, 0.3, Math.PI * 2 - 0.6), 0x4fae45, [x, y - 0.015, z], false);
+  pad.rotation.y = rotationY;
+  group.add(pad);
+}
+
+// A floating music note that bobs and sways; it is its own small mesh.
+function floatingNote(at, color, phase) {
+  const note = new THREE.Group();
+  const head = mesh(new THREE.SphereGeometry(0.07, 8, 6), color, [0, 0, 0], false);
+  head.scale.set(1.25, 0.9, 0.7);
+  note.add(head);
+  note.add(rod(0.014, 0.26, color, [0.07, 0.13, 0]));
+  const flag = box(0.09, 0.035, 0.025, color, [0.11, 0.24, 0], false);
+  flag.rotation.z = -0.6;
+  note.add(flag);
+  const object = new THREE.Group();
+  for (const part of mergeByMaterial(note, { castShadow: false })) object.add(part);
+  return {
+    object,
+    update(time) {
+      object.position.set(at.x + Math.sin(time * 0.8 + phase) * 0.06, at.y + Math.sin(time * 1.6 + phase) * 0.08, at.z);
+      object.rotation.z = Math.sin(time * 1.3 + phase) * 0.25;
+    },
+  };
+}
+
+function decorateFrog(group) {
+  signOnRoof(group, 'sign-frog');
+
+  // A little xylophone on the counter: one bar per frog colour, longest on the left.
+  const xylophone = new THREE.Group();
+  for (const side of [-1, 1]) xylophone.add(box(0.05, 0.05, 0.62, WOOD_DARK, [0, 0.025, side * 0.1]).rotateY(Math.PI / 2));
+  XYLOPHONE_COLORS.forEach((color, i) => {
+    const length = 0.3 - i * 0.025;
+    xylophone.add(box(0.075, 0.03, length, color, [-0.24 + i * 0.096, 0.065, 0]));
+  });
+  xylophone.position.set(-0.75, COUNTER_TOP, 0.62);
+  xylophone.rotation.y = 0.15;
+  group.add(xylophone);
+  for (const [dx, tilt] of [[-0.12, 0.5], [0.08, -0.4]]) {
+    const mallet = rod(0.012, 0.3, WOOD, [-0.55 + dx, COUNTER_TOP + 0.02, 0.85], 'x');
+    mallet.rotation.y = tilt;
+    group.add(mallet);
+    group.add(ball(0.035, 0xe8553e, [-0.55 + dx + Math.cos(tilt) * 0.15, COUNTER_TOP + 0.03, 0.85 - Math.sin(tilt) * 0.15], true));
+  }
+
+  // A small hand drum on the right of the counter.
+  group.add(mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.2, 12), 0xd63a3a, [0.85, COUNTER_TOP + 0.1, 0.6]));
+  group.add(mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.02, 12), 0xfff6e0, [0.85, COUNTER_TOP + 0.205, 0.6], false));
+  for (const y of [0.03, 0.17]) group.add(mesh(new THREE.TorusGeometry(0.15, 0.012, 4, 14), 0xffd23f, [0.85, COUNTER_TOP + y, 0.6], false).rotateX(Math.PI / 2));
+
+  // A little pond on the left, with lily pads, a water lily and reeds.
+  const pond = [-2.3, 0.45];
+  group.add(mesh(new THREE.CylinderGeometry(0.78, 0.82, 0.06, 18), 0x9aa3ad, [pond[0], 0.03, pond[1]]));
+  group.add(mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.04, 18), 0x52c7e0, [pond[0], 0.05, pond[1]], false));
+  lilyPad(group, [pond[0] - 0.25, 0.08, pond[1] + 0.2], 0.2, 0.4);
+  lilyPad(group, [pond[0] + 0.28, 0.08, pond[1] - 0.15], 0.24, 2.2);
+  lilyPad(group, [pond[0] + 0.05, 0.08, pond[1] + 0.45], 0.14, 4);
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const petal = ball(0.05, 0xffb3c7, [pond[0] + 0.28 + Math.cos(angle) * 0.06, 0.11, pond[1] - 0.15 + Math.sin(angle) * 0.06]);
+    petal.scale.set(1, 0.6, 1);
+    group.add(petal);
+  }
+  group.add(ball(0.035, 0xffd23f, [pond[0] + 0.28, 0.13, pond[1] - 0.15]));
+  for (const [dx, dz, height] of [[-0.55, -0.45, 0.8], [-0.4, -0.6, 0.62], [-0.68, -0.25, 0.55]]) {
+    group.add(rod(0.018, height, 0x3f9a3c, [pond[0] + dx, height / 2, pond[1] + dz]));
+    group.add(mesh(new THREE.CapsuleGeometry(0.04, 0.14, 2, 6), 0x8a5a33, [pond[0] + dx, height - 0.05, pond[1] + dz]));
+  }
+
+  // A big drum on the right, with two sticks on top.
+  const drum = [2.2, 0.2];
+  group.add(mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.5, 14), 0x2b55a8, [drum[0], 0.25, drum[1]]));
+  group.add(mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.025, 14), 0xfff6e0, [drum[0], 0.51, drum[1]], false));
+  for (const y of [0.03, 0.47]) group.add(mesh(new THREE.TorusGeometry(0.385, 0.022, 4, 16), 0xffd23f, [drum[0], y, drum[1]], false).rotateX(Math.PI / 2));
+  for (const [dz, turn] of [[-0.08, 0.3], [0.08, -0.25]]) {
+    const stick = rod(0.016, 0.5, WOOD, [drum[0], 0.55, drum[1] + dz], 'x');
+    stick.rotation.y = turn;
+    group.add(stick);
+  }
+  lilyPad(group, [1.7, 0.02, 1.15], 0.22, 1);
+  flowerPot(group, [2.45, 1.2], [0xffb3c7, 0xffffff, 0xffd23f, 0xffb3c7, 0xffffff]);
+
+  const notes = [
+    floatingNote(new THREE.Vector3(-0.75, COUNTER_TOP + 0.55, 0.6), 0xe8553e, 0),
+    floatingNote(new THREE.Vector3(-2.0, 1.05, 0.3), 0x3b82f6, 2.1),
+    floatingNote(new THREE.Vector3(2.2, 1.15, 0.2), 0x8e5bd0, 4.2),
+  ];
+  const strings = buntingPair(group, [0x4fbf4a, 0xf5c518, 0x3b8beb, 0xe8553e], 0x2e9e6a);
+  const halos = fairyLights(group, [0x4fbf4a, 0xf5c518, 0x3b8beb, 0xe8553e, 0x9b5de5]);
+  return { strings, movers: notes, halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+}
+
 const hourglassGlass = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
 
 // A stand whose animal has no decoration of its own yet: just fairy lights and a lantern.
@@ -1510,7 +1699,7 @@ const DECORATORS = {
   rooster: decorateRooster,
   rabbit: decorateRabbit,
   elephant: decoratePlain,
-  frog: decoratePlain,
+  frog: decorateFrog,
   parrot: decoratePlain,
 };
 

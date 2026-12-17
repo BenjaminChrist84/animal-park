@@ -2,7 +2,7 @@
 
 Third-party files in `public/models/`. All of them are CC0 (public domain); crediting is voluntary, and we do it here.
 The rabbit's jump-and-run (its sprites, traps, backgrounds and ground) is pixel art painted in code at runtime (`src/minigames/rabbit/art/`), without image files.
-Everything else in the 3D world (owl, octopus, chameleon, rooster, stands with their signs and decoration, lamp posts, jetty, water, sky, sun, moon, stars, clouds, paths, plaza, fountain, benches, flower beds, signposts, welcome arch) is built in code in `src/world/`. Signs, tiles and clock faces are drawn at runtime onto a canvas (`src/world/standDecor.js`), without font files; the animal pictures on the signposts and the welcome arch are the system's emoji.
+Everything else in the 3D world (owl, octopus, chameleon, rooster, frog (Cube Pets has no frog), stands with their signs and decoration, lamp posts, jetty, water, sky, sun, moon, stars, clouds, paths, plaza, fountain, benches, flower beds, signposts, welcome arch) is built in code in `src/world/`. Signs, tiles and clock faces are drawn at runtime onto a canvas (`src/world/standDecor.js`), without font files; the animal pictures on the signposts and the welcome arch are the system's emoji.
 
 | File(s) | Used for | Source | Licence |
 | --- | --- | --- | --- |

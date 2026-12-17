@@ -17,6 +17,7 @@ const THEMES = {
   octopus: { trail: '🫧', scenery: ['🫧', '🐚', '🫧', '🐠', '🫧', '🐚'], ground: ['🪸', '🐚', '🌿', '⭐', '🪸'], burst: ['🫧', '⭐', '🐚'] },
   bear: { trail: '🍯', scenery: ['🌼', '🐝', '🌸', '🌼', '🐝', '🌸'], ground: ['🌻', '🍯', '🌷', '🪵', '🌻'], burst: ['🌼', '⭐', '🍯'] },
   rabbit: { trail: '🥕', scenery: ['☁️', '🦋', '🌼', '☁️', '🦋', '🌸'], ground: ['🥕', '🌷', '🍀', '🥕', '🌼'], burst: ['🥕', '⭐', '🌼'] },
+  frog: { trail: '🎵', scenery: ['🎵', '🫧', '🎶', '🪷', '🎵', '🫧'], ground: ['🪷', '🌿', '🐸', '🪷', '🌿'], burst: ['🎵', '⭐', '🎶'] },
 };
 const CONFETTI_COLOURS = ['#ff8c42', '#f5c518', '#3fa34d', '#4aa3df', '#e8577e', '#9b6ad6'];
 

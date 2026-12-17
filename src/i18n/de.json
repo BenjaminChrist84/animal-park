@@ -295,5 +295,17 @@
   "stand.parrot.greeting": "Hallo {name}! Ich bin der Papagei. Ich kann zwei Sprachen! Willst du mit mir Schwedisch lernen?",
   "medal.parrot": "Papageien-Medaille",
   "stand.frog.greeting": "Hallo {name}! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach!",
-  "medal.frog": "Frosch-Medaille"
+  "medal.frog": "Frosch-Medaille",
+  "frog.intro": "Hör gut zu und tippe die Frösche in der gleichen Reihenfolge an!",
+  "frog.listen": "Hör gut zu!",
+  "frog.yourTurn": "Jetzt du!",
+  "frog.wrong": "Hoppla! Hör nochmal zu.",
+  "frog.grown": "Super! Noch ein Ton dazu!",
+  "frog.done": "Du hast die ganze Melodie geschafft!",
+  "frog.listenAgain": "Nochmal hören",
+  "frog.mutedHint": "Mit Ton macht es mehr Spaß",
+  "frog.progress": "Töne: {current} von {total}",
+  "frog.frog": "Frosch {number}",
+  "frog.result.perfect": "Perfekt, {name}! Die ganze Melodie ohne Fehler. Du bekommst einen Stern!",
+  "frog.result.done": "Super, {name}! Du hast die ganze Melodie geschafft und bekommst einen Stern!"
 }
