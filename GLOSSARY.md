@@ -38,6 +38,9 @@ _Avoid: level (that means the difficulty step), track._
 **Difficulty step** (`step`): How hard the tasks are for one profile with one animal. The starting step comes from the age. It goes up one after a completed round and down one after a failed round. The age sets no upper limit. The rabbit has its own rule: up after a finished course with at most one mistake, the same with more mistakes, down when the timer runs out or the child stops in the middle of a course. The frog and the beaver follow it too (down when the child stops after its first tap), and so does the penguin's "lay a path" (down when the child stops after its first run); there a round played to the end gives the star, and each missed run counts as a mistake.
 _Avoid: level, difficulty._
 
+**Parent area** (`parentArea`): The screen for grown-ups, German "Elternbereich", opened from the profile list behind the parent gate (the multiplication task that also guards deleting a profile). Per profile it shows each animal's stars, medal, difficulty step and when the child last played; the only thing it changes is the difficulty step.
+_Avoid: settings, admin area._
+
 **Language** (`language`): German or Swedish. It decides all texts, the read-aloud voice and the content of language-dependent mini-games (such as the owl's words). Each profile remembers its language. The child switches it with a flag, but only on the island, not during a running mini-game.
 
 **Practice language** (`practiceLanguage`): The language the parrot's mini-game practises: always the one of German and Swedish that the profile has not set as its language. German "Übungssprache".

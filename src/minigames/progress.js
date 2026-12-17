@@ -13,6 +13,8 @@ export function applyRoundResult(store, { profileId, animal, result, startStep, 
   const change = result.stepChange ?? (result.keepStep ? 0 : result.completed ? 1 : -1);
   const step = Math.min(maxStep, Math.max(minStep, previousStep + change));
   store.setStep(profileId, animal, step);
+  // For the parent area's "last played". Optional, as test doubles of the store may lack it.
+  store.markPlayed?.(profileId, animal);
   return {
     starEarned,
     stars,
