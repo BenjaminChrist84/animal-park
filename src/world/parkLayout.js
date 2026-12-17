@@ -157,6 +157,7 @@ export function onJetty(across, along) {
 }
 
 const SIGNPOST_DISTANCE = LOOP_RADIUS + 1.25;
+const OUTER_SIGNPOST_DISTANCE = OUTER_LOOP_RADIUS - 1.25;
 const SIGNPOST_SIDEWAYS = 1.9;
 const BENCH_ANGLES = [45, 135, 225, 315];
 const FLOWER_BED_DISTANCE = 6.6;
@@ -164,19 +165,27 @@ const FLOWER_BED_DISTANCE = 6.6;
 // Where the park's furniture stands: signposts, benches, flower beds, the
 // welcome arch and the lamp posts. `stands` come from placeStands.
 //
-// Each signpost has two arrow boards. Seen from the plaza, the left board
-// (side -1, the upper one) shows the next two stands to the left, the right
-// board (side 1) the next two to the right, the nearer one first.
+// Each signpost has up to two arrow boards. Seen from the plaza, the left
+// board (side -1, the upper one) shows the next two stands to the left, the
+// right board (side 1) the next two to the right, the nearer one first. The
+// signposts by the inner round path show the inner stands; those by the outer
+// round path show the outer stands to the sides (the one straight ahead is in
+// plain view). A signpost without any stand to show is left out.
 export function placeFurniture(stands = placeStands()) {
-  const standAt = (angle) => stands.find((stand) => Math.abs(stand.angle - ((angle + 360) % 360)) < 1)?.id;
-  const signposts = SPOKE_ANGLES.map((angle) => ({
+  const standAt = (angle, outer) =>
+    stands.find((stand) => Boolean(stand.outer) === outer && Math.abs(stand.angle - ((angle + 360) % 360)) < 1)?.id;
+  const signpost = (angle, distance, outer, near, far) => ({
     angle,
-    ...facingPlaza(angle, SIGNPOST_DISTANCE, SIGNPOST_SIDEWAYS),
+    ...facingPlaza(angle, distance, SIGNPOST_SIDEWAYS),
     boards: [
-      { side: -1, y: 1.8, standIds: [-22.5, -67.5].map((offset) => standAt(angle + offset)).filter(Boolean) },
-      { side: 1, y: 1.4, standIds: [22.5, 67.5].map((offset) => standAt(angle + offset)).filter(Boolean) },
-    ],
-  }));
+      { side: -1, y: 1.8, standIds: [-near, -far].map((offset) => standAt(angle + offset, outer)).filter(Boolean) },
+      { side: 1, y: 1.4, standIds: [near, far].map((offset) => standAt(angle + offset, outer)).filter(Boolean) },
+    ].filter((board) => board.standIds.length > 0),
+  });
+  const signposts = [
+    ...SPOKE_ANGLES.map((angle) => signpost(angle, SIGNPOST_DISTANCE, false, 22.5, 67.5)),
+    ...SPOKE_ANGLES.map((angle) => signpost(angle, OUTER_SIGNPOST_DISTANCE, true, 45, 90)),
+  ].filter((post) => post.boards.length > 0);
 
   // Lamp posts beside each stand's path, beside each bench, along the way to
   // the jetty and on the jetty itself (`y` is the height of their foot).

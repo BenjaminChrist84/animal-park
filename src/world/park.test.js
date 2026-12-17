@@ -11,6 +11,7 @@ import {
   STAND_LAYOUT,
   compass,
   createPathGraph,
+  placeFurniture,
   placeStands,
 } from './parkLayout.js';
 import { nearestOnPaths, planRoute, routeLength, shortestPath } from './pathfinding.js';
@@ -258,5 +259,30 @@ describe('screenToGround', () => {
     const ground = screenToGround({ x: 0, z: 1 }, heading);
     expect(ground.x).toBeCloseTo(-Math.sin(heading));
     expect(ground.z).toBeCloseTo(-Math.cos(heading));
+  });
+});
+
+describe('signposts', () => {
+  const { signposts } = placeFurniture(stands);
+  const shown = signposts.flatMap((post) => post.boards.flatMap((board) => board.standIds));
+
+  it('point to every stand, except the outer one straight ahead of a fork', () => {
+    for (const stand of stands.filter((s) => !s.outer)) expect(shown).toContain(stand.id);
+    expect(shown).toEqual(expect.arrayContaining(['frog', 'parrot']));
+  });
+
+  it('show outer stands only on the posts by the outer round path', () => {
+    const outerIds = new Set(stands.filter((s) => s.outer).map((s) => s.id));
+    for (const post of signposts) {
+      const outerPost = radius(post) > OUTER_LOOP_RADIUS - 2;
+      for (const id of post.boards.flatMap((board) => board.standIds)) expect(outerIds.has(id)).toBe(outerPost);
+    }
+  });
+
+  it('have no empty arrow boards', () => {
+    for (const post of signposts) {
+      expect(post.boards.length).toBeGreaterThan(0);
+      for (const board of post.boards) expect(board.standIds.length).toBeGreaterThan(0);
+    }
   });
 });

@@ -39,3 +39,6 @@ _Avoid: level (that means the difficulty step), track._
 _Avoid: level, difficulty._
 
 **Language** (`language`): German or Swedish. It decides all texts, the read-aloud voice and the content of language-dependent mini-games (such as the owl's words). Each profile remembers its language. The child switches it with a flag, but only on the island, not during a running mini-game.
+
+**Practice language** (`practiceLanguage`): The language the parrot's mini-game practises: always the one of German and Swedish that the profile has not set as its language. German "Übungssprache".
+_Avoid: foreign language (Fremdsprache), target language._

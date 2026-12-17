@@ -53,7 +53,8 @@ describe('footprints from the park layout', () => {
     expect(ofKind('fountain')).toEqual([expect.objectContaining({ x: 0, z: 0, radius: FOUNTAIN_RADIUS + 0.1 })]);
     expect(ofKind('bench')).toHaveLength(furniture.benches.length);
     expect(ofKind('flowerBed')).toHaveLength(furniture.flowerBeds.length);
-    expect(ofKind('signpost')).toHaveLength(4);
+    expect(ofKind('signpost')).toHaveLength(furniture.signposts.length);
+    expect(furniture.signposts.length).toBeGreaterThan(4);
     expect(ofKind('arch')).toHaveLength(2);
     expect(ofKind('lampPost')).toHaveLength(furniture.lampPosts.length);
     const map = createObstacleMap(footprints);
