@@ -1,0 +1,512 @@
+/* The penguin's directions mini-game: an icy bay with snow, around a white card. */
+
+#game:has(.pg) {
+  background:
+    radial-gradient(circle at 15% 6%, #ffffff 0 10%, transparent 30%),
+    linear-gradient(#d9f1ff, #b6e1fb 60%, #8fcdf2);
+  backdrop-filter: none;
+}
+
+.pg {
+  position: relative;
+  min-height: 100%;
+  padding: max(16px, env(safe-area-inset-top)) 16px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* --- Snow and icebergs in the background ------------------------------------ */
+
+.pg-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pg-flake {
+  position: absolute;
+  top: -40px;
+  color: #fff;
+  font-size: 1.3rem;
+  opacity: 0.85;
+  animation: pg-fall linear infinite;
+}
+
+.pg-flake-1 { left: 4%; animation-duration: 11s; }
+.pg-flake-2 { left: 14%; animation-duration: 14s; animation-delay: -6s; font-size: 0.9rem; }
+.pg-flake-3 { left: 26%; animation-duration: 12s; animation-delay: -3s; }
+.pg-flake-4 { left: 38%; animation-duration: 16s; animation-delay: -9s; font-size: 0.8rem; }
+.pg-flake-5 { left: 50%; animation-duration: 13s; animation-delay: -1s; }
+.pg-flake-6 { left: 62%; animation-duration: 15s; animation-delay: -7s; font-size: 1rem; }
+.pg-flake-7 { left: 72%; animation-duration: 12s; animation-delay: -4s; }
+.pg-flake-8 { left: 82%; animation-duration: 17s; animation-delay: -11s; font-size: 0.9rem; }
+.pg-flake-9 { left: 90%; animation-duration: 13s; animation-delay: -2s; }
+.pg-flake-10 { left: 96%; animation-duration: 15s; animation-delay: -8s; font-size: 0.8rem; }
+
+.pg-berg {
+  position: absolute;
+  bottom: -40px;
+  width: 46vw;
+  height: 200px;
+  background: linear-gradient(#ffffff, #d4eefc);
+  clip-path: polygon(0 100%, 18% 40%, 30% 52%, 46% 8%, 62% 46%, 76% 30%, 100% 100%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.pg-berg.is-a { left: -8vw; }
+.pg-berg.is-b { right: -10vw; height: 150px; transform: scaleX(-1); }
+
+/* --- Header and card -------------------------------------------------------- */
+
+.pg-header {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 64px; /* room for the sound button */
+}
+
+.pg-icon {
+  font-size: 2.4rem;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.12));
+}
+
+.pg-progress {
+  flex: 1;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #1d5a8a;
+}
+
+.pg-quit {
+  background: #fff;
+  box-shadow: 0 4px 0 rgb(29 90 138 / 0.2);
+}
+
+.pg-card {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  margin: 12px 0 auto;
+  padding: 16px 20px 12px;
+  border: 4px solid #fff;
+  border-radius: 32px;
+  background: #f7fcff;
+  box-shadow: 0 10px 0 rgb(29 90 138 / 0.18);
+  text-align: center;
+}
+
+.pg-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pg-prompt p {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pg-guide {
+  flex: none;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.pg-guide.is-cheer { animation: pg-cheer 0.7s; }
+.pg-guide.is-wiggle { animation: pg-wiggle 0.5s; }
+
+.pg-repeat {
+  flex: none;
+  min-height: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  background: #dff1fd;
+}
+
+.pg-feedback {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1d5a8a;
+}
+
+.pg-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.pg button.is-focused {
+  outline: 5px solid #ff8c42;
+  outline-offset: 3px;
+}
+
+/* --- Where is ...? ------------------------------------------------------------ */
+
+.pg-scene {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 6px;
+  /* As wide as possible, but low enough that all rows fit on the screen. */
+  width: min(100%, calc(var(--cols) * 130px), calc((100dvh - 260px) / var(--rows) * var(--cols)));
+  padding: 10px;
+  border-radius: 28px;
+  background: linear-gradient(#cfeafd, #e8f6ff 60%, #ffffff);
+  box-shadow: inset 0 -6px 0 rgb(29 90 138 / 0.08);
+}
+
+.pg-cell {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+
+.pg-cell.is-ref::after {
+  /* A snowy floe under the reference thing, for depth. */
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 4%;
+  height: 22%;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 4px 0 #b8dcf3;
+  z-index: 0;
+}
+
+.pg-ref {
+  position: relative;
+  left: -8%;
+  z-index: 2;
+  font-size: 80cqi;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.pg-item {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  width: 82%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 4px solid #fff;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.65);
+  box-shadow: 0 4px 0 rgb(29 90 138 / 0.16);
+}
+
+.pg-pic {
+  display: block;
+  font-size: 44cqi;
+  line-height: 1;
+}
+
+/* Behind: smaller, peeking out behind the reference thing; in front: over its feet.
+   Without a box, so they look like they stand there. */
+.pg-item.is-behind,
+.pg-item.is-front {
+  position: absolute;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pg-item.is-behind {
+  z-index: 1;
+  right: -12%;
+  top: -12%;
+  width: 66%;
+}
+
+.pg-item.is-behind .pg-pic { font-size: 44cqi; }
+
+.pg-item.is-front {
+  z-index: 3;
+  left: 10%;
+  bottom: -14%;
+  width: 70%;
+}
+
+.pg-item.is-front .pg-pic { font-size: 50cqi; filter: drop-shadow(0 3px 0 rgb(29 90 138 / 0.25)); }
+
+.pg-item:disabled { opacity: 0.45; }
+.pg-item.is-right { opacity: 1; background: #d9f2c6; border-color: #8dcf6a; animation: pg-pop 0.45s; }
+.pg-item.is-wrong { opacity: 1; background: #ffd9d2; border-color: #f08a7a; animation: pg-shake 0.45s; }
+
+/* --- Lay a path ---------------------------------------------------------------- */
+
+.pg-pond {
+  padding: 12px;
+  border-radius: 26px;
+  background:
+    repeating-linear-gradient(160deg, rgb(255 255 255 / 0.12) 0 10px, transparent 10px 26px),
+    #3f9ad8;
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.5);
+}
+
+.pg-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  width: min(calc(100vw - 88px), calc(var(--cols) * 96px), calc((100dvh - 470px) / var(--rows) * var(--cols)));
+  min-width: calc(var(--cols) * 44px);
+  container-type: inline-size;
+}
+
+.pg-floe {
+  aspect-ratio: 1;
+  margin: 4%;
+  border-radius: 28% 34% 30% 36%;
+  background: linear-gradient(#ffffff, #e2f3fd);
+  box-shadow: 0 5px 0 #a9d6f2;
+}
+
+.pg-floe:nth-child(3n) { border-radius: 36% 26% 34% 28%; }
+.pg-floe:nth-child(4n + 1) { border-radius: 30% 38% 26% 32%; }
+
+.pg-floe.is-hole {
+  position: relative;
+  background: none;
+  box-shadow: none;
+}
+
+.pg-ripple {
+  position: absolute;
+  inset: 22%;
+  border: 3px solid rgb(255 255 255 / 0.55);
+  border-radius: 50%;
+  animation: pg-ripple 2.4s ease-out infinite;
+}
+
+.pg-token {
+  position: absolute;
+  left: calc(100% / var(--cols) * var(--x));
+  top: calc(100% / var(--rows) * var(--y));
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  display: grid;
+  place-items: center;
+  font-size: calc(62cqi / var(--cols));
+  line-height: 1;
+  pointer-events: none;
+}
+
+.pg-walker {
+  z-index: 3;
+  transition: left 0.38s ease-in-out, top 0.38s ease-in-out, transform 0.3s;
+}
+
+.pg-walker.is-left { transform: scaleX(-1); }
+.pg-walker.is-step { animation: pg-waddle 0.38s; }
+.pg-walker.is-splash { animation: pg-sink 0.9s forwards; }
+.pg-walker.is-puzzled { animation: pg-wiggle 0.5s 2; }
+.pg-walker.is-happy { animation: pg-cheer 0.7s 2; }
+
+.pg-goal {
+  z-index: 2;
+  animation: pg-bob 1.6s ease-in-out infinite;
+}
+
+.pg-goal.is-eaten { animation: pg-eaten 0.6s forwards; }
+
+.pg-print {
+  z-index: 1;
+  font-size: calc(36cqi / var(--cols));
+  opacity: 0.55;
+  animation: pg-pop 0.4s;
+}
+
+.pg-drops {
+  z-index: 4;
+  animation: pg-drops 1.2s forwards;
+}
+
+.pg-program {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.pg-slot {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 8vw, 50px);
+  aspect-ratio: 1;
+  border: 3px dashed #9cc9e8;
+  border-radius: 12px;
+  font-size: clamp(1.4rem, 4.6vw, 2rem);
+  font-weight: 900;
+  color: #fff;
+}
+
+.pg-slot.is-card { border: 3px solid #fff; box-shadow: 0 3px 0 rgb(29 90 138 / 0.25); }
+.pg-slot.is-new { animation: pg-pop 0.3s; }
+.pg-slot.is-active { transform: translateY(-6px) scale(1.12); box-shadow: 0 0 0 4px #ffd23f; }
+.pg-slot.is-wrong { box-shadow: 0 0 0 4px #f05a4a; animation: pg-shake 0.45s; }
+
+/* Each direction has its colour, on the buttons and on the cards. */
+.is-left { --arrow: #ff8c42; }
+.is-up { --arrow: #3b82f6; }
+.is-down { --arrow: #8e5bd0; }
+.is-right { --arrow: #2bb673; }
+.pg-slot.is-card,
+.pg-arrow { background: var(--arrow); }
+
+.pg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.pg-arrows,
+.pg-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pg-arrow,
+.pg-undo {
+  min-height: 0;
+  width: clamp(54px, 14vw, 68px);
+  height: clamp(54px, 14vw, 68px);
+  padding: 0;
+  border: 4px solid #fff;
+  border-radius: 18px;
+  color: #fff;
+  font-size: clamp(1.8rem, 6vw, 2.4rem);
+  font-weight: 900;
+  box-shadow: 0 5px 0 rgb(29 90 138 / 0.25);
+}
+
+.pg-undo {
+  background: #dff1fd;
+  color: #1d5a8a;
+  font-size: clamp(1.4rem, 5vw, 1.8rem);
+}
+
+.pg-go {
+  min-height: clamp(54px, 14vw, 68px);
+  padding: 0 26px;
+  border: 4px solid #fff;
+  border-radius: 18px;
+  background: #ffd23f;
+  font-size: 1.5rem;
+  box-shadow: 0 5px 0 rgb(29 90 138 / 0.25);
+}
+
+.pg.is-running .pg-arrow,
+.pg.is-running .pg-undo,
+.pg.is-running .pg-go {
+  opacity: 0.5;
+}
+
+/* Phones held upright: a smaller prompt leaves more room for the ice. */
+@media (max-width: 520px) {
+  .pg-card { padding: 12px 10px 10px; }
+  .pg-prompt { gap: 8px; }
+  .pg-prompt p { font-size: 1.15rem; }
+  .pg-guide { font-size: 2.2rem; }
+  .pg-repeat { width: 44px; height: 44px; }
+  .pg-feedback { font-size: 1.1rem; }
+  .pg-field { width: min(calc(100vw - 72px), calc((100dvh - 430px) / var(--rows) * var(--cols))); }
+}
+
+/* --- Sparks and animations ------------------------------------------------------ */
+
+.pg-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  color: #ffb703;
+  font-size: 1.2rem;
+  pointer-events: none;
+  animation: pg-spark 0.8s ease-out forwards;
+}
+
+@keyframes pg-spark {
+  from { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1); opacity: 0; }
+}
+
+@keyframes pg-fall {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translateY(110vh) rotate(360deg); }
+}
+
+@keyframes pg-ripple {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1.3); opacity: 0; }
+}
+
+@keyframes pg-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6%; }
+}
+
+@keyframes pg-eaten {
+  to { transform: scale(0.2); opacity: 0; }
+}
+
+@keyframes pg-waddle {
+  0%, 100% { rotate: 0deg; }
+  30% { rotate: -10deg; }
+  70% { rotate: 10deg; }
+}
+
+@keyframes pg-sink {
+  to { scale: 0.2; translate: 0 30%; opacity: 0; }
+}
+
+@keyframes pg-drops {
+  0% { scale: 0.4; opacity: 0; }
+  30% { scale: 1.2; opacity: 1; }
+  100% { scale: 1; translate: 0 -30%; opacity: 0; }
+}
+
+@keyframes pg-pop {
+  0% { transform: scale(0.6); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pg-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px) rotate(-3deg); }
+  75% { transform: translateX(8px) rotate(3deg); }
+}
+
+@keyframes pg-cheer {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  40% { translate: 0 -14px; rotate: -8deg; }
+  70% { translate: 0 -4px; rotate: 6deg; }
+}
+
+@keyframes pg-wiggle {
+  0%, 100% { rotate: 0deg; }
+  30% { rotate: -12deg; }
+  70% { rotate: 10deg; }
+}
