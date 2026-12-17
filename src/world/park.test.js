@@ -4,6 +4,7 @@ import {
   ISLAND_RADIUS,
   JETTY_ANGLE,
   LOOP_RADIUS,
+  OUTER_LOOP_RADIUS,
   PLAZA_RADIUS,
   START_HEADING,
   START_POSITION,
@@ -22,11 +23,20 @@ const radius = (p) => Math.hypot(p.x, p.z);
 const STAND_FOOTPRINT = 3.2; // half the width of a stand with its decoration, generously
 
 describe('park layout', () => {
-  it('has eight stands, each animal once, including the rabbit', () => {
+  it('has eight inner stands and the outer ones, each animal once', () => {
     const ids = stands.map((s) => s.id);
-    expect(ids).toHaveLength(8);
-    expect(new Set(ids).size).toBe(8);
-    expect(ids).toEqual(expect.arrayContaining(['fox', 'owl', 'octopus', 'bear', 'chameleon', 'bee', 'rooster', 'rabbit']));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(stands.filter((s) => !s.outer).map((s) => s.id)).toEqual(
+      expect.arrayContaining(['fox', 'owl', 'octopus', 'bear', 'chameleon', 'bee', 'rooster', 'rabbit']),
+    );
+    expect(stands.filter((s) => s.outer).map((s) => s.id)).toEqual(expect.arrayContaining(['elephant', 'frog', 'parrot']));
+  });
+
+  it('puts the outer stands beyond the outer round path, never on the way to the jetty', () => {
+    for (const stand of stands.filter((s) => s.outer)) {
+      expect(radius(stand.visitPoint)).toBeGreaterThan(OUTER_LOOP_RADIUS);
+      expect(stand.angle).not.toBe(JETTY_ANGLE);
+    }
   });
 
   it('spreads the stands all around the island, also behind the start', () => {
@@ -60,7 +70,7 @@ describe('park layout', () => {
     }
   });
 
-  it('puts the octopus by the beach, next to the jetty', () => {
+  it('puts the octopus between the round paths, next to the way to the jetty', () => {
     const octopus = stands.find((s) => s.id === 'octopus');
     expect(radius(octopus.position)).toBeGreaterThan(15);
     expect(Math.abs(octopus.angle - JETTY_ANGLE)).toBeLessThanOrEqual(45);

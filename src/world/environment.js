@@ -85,7 +85,7 @@ export function createLights(scene) {
   sun.shadow.radius = 3;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 70 });
+  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 100 });
   scene.add(hemisphere, sun);
 
   // The point lights stay in the scene by day with intensity 0, so the
@@ -132,7 +132,7 @@ const NIGHT_FOAM = new THREE.Color(0x7586b8);
 
 export function createEnvironment(scene, { shoreRadius, random }) {
   scene.background = new THREE.Color();
-  scene.fog = new THREE.Fog(0xffffff, 35, 90);
+  scene.fog = new THREE.Fog(0xffffff, 50, 125);
   const sky = createSky(scene);
 
   const { water, uniforms } = createWater(shoreRadius);

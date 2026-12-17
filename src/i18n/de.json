@@ -289,5 +289,11 @@
   "rabbit.result.timeUp": "Die Zeit ist um. Versuch es gleich nochmal!",
   "rabbit.result.record": "Neuer Rekord!",
   "rabbit.result.golden": "Alle Karotten! Du bekommst die goldene Karotte!",
-  "rabbit.toMap": "Weiter"
+  "rabbit.toMap": "Weiter",
+  "stand.elephant.greeting": "Hallo {name}! Ich bin der Elefant. Ein Elefant vergisst nie etwas! Spielst du mit mir Merkspiele?",
+  "medal.elephant": "Elefanten-Medaille",
+  "stand.parrot.greeting": "Hallo {name}! Ich bin der Papagei. Ich kann zwei Sprachen! Willst du mit mir Schwedisch lernen?",
+  "medal.parrot": "Papageien-Medaille",
+  "stand.frog.greeting": "Hallo {name}! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach!",
+  "medal.frog": "Frosch-Medaille"
 }

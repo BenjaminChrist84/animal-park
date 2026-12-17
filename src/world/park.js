@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeByMaterial } from './merge.js';
 import { bunting, picture } from './standDecor.js';
-import { FOUNTAIN_RADIUS, LOOP_RADIUS, PATH_WIDTH, PLAZA_RADIUS, compass } from './parkLayout.js';
+import { FOUNTAIN_RADIUS, LOOP_RADIUS, OUTER_LOOP_RADIUS, PATH_WIDTH, PLAZA_RADIUS, compass } from './parkLayout.js';
 
 const PATH_COLOR = 0xecd9ae;
 const PATH_EDGE = 0xcdb488;
@@ -52,10 +52,12 @@ function addPaths(root, graph) {
   // The sand sits just above the grass patches; its edge a little lower.
   const top = 0.028;
   const edge = 0.02;
-  root.add(flat(new THREE.RingGeometry(LOOP_RADIUS - PATH_WIDTH / 2, LOOP_RADIUS + PATH_WIDTH / 2, 128), PATH_COLOR, 0, top, 0));
-  root.add(flat(new THREE.RingGeometry(LOOP_RADIUS - PATH_WIDTH / 2 - 0.15, LOOP_RADIUS + PATH_WIDTH / 2 + 0.15, 128), PATH_EDGE, 0, edge, 0));
+  for (const radius of [LOOP_RADIUS, OUTER_LOOP_RADIUS]) {
+    root.add(flat(new THREE.RingGeometry(radius - PATH_WIDTH / 2, radius + PATH_WIDTH / 2, 160), PATH_COLOR, 0, top, 0));
+    root.add(flat(new THREE.RingGeometry(radius - PATH_WIDTH / 2 - 0.15, radius + PATH_WIDTH / 2 + 0.15, 160), PATH_EDGE, 0, edge, 0));
+  }
   for (const { a, b, kind } of graph.edges) {
-    if (kind === 'ring' || kind === 'loop') continue;
+    if (kind === 'ring' || kind === 'loop' || kind === 'outerLoop') continue;
     const from = graph.nodes[a];
     const to = graph.nodes[b];
     pathStrip(root, from, to, PATH_WIDTH, PATH_COLOR, top);

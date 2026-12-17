@@ -658,7 +658,19 @@ export function createAvatarModel(kind) {
   return build();
 }
 
+// A stand-in for an animal whose model is not built yet: a round body in its colour.
+function placeholderCritter(color) {
+  const group = new THREE.Group();
+  group.add(part(new THREE.SphereGeometry(0.42, 12, 10), color, [0, 0.5, 0]));
+  group.add(part(new THREE.SphereGeometry(0.3, 12, 10), color, [0, 1.05, 0.1]));
+  eyes(group, { y: 1.12, z: 0.37, spread: 0.11 });
+  return { object: group, update() {} };
+}
+
 const GROWN_UP_BUILDERS = {
+  elephant: () => placeholderCritter(0x9aa5b4),
+  frog: () => placeholderCritter(0x4fae45),
+  parrot: () => placeholderCritter(0xe2362b),
   fox: () => pet('fox', GROWN_UP_SCALE),
   bear: () => pet('bear', GROWN_UP_SCALE * 1.15),
   rabbit: () => {

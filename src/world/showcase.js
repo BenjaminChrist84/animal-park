@@ -5,9 +5,9 @@
 const ORBIT_SECONDS = 150;
 // Distance from the centre and height in landscape; portrait screens are
 // narrower, so the camera moves further out to keep the island in view.
-const ORBIT_RADIUS = 31;
-const ORBIT_HEIGHT = 15;
-const PORTRAIT_EXTRA = 12;
+const ORBIT_RADIUS = 44;
+const ORBIT_HEIGHT = 21;
+const PORTRAIT_EXTRA = 17;
 // The camera looks a little below the centre, so the island sits in the lower
 // half and the sky stays free above it for the title sign.
 const LOOK_HEIGHT = -3;

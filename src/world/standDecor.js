@@ -522,7 +522,16 @@ function drawFinishTile(context, x, y) {
 // --- Park signs -------------------------------------------------------------------
 
 // The animals of the park as picture symbols, for signposts and the welcome arch.
-const PARK_ICONS = { fox: '🦊', owl: '🦉', octopus: '🐙', bear: '🐻', rabbit: '🐰', rooster: '🐓', chameleon: '🦎', bee: '🐝' };
+const PARK_ICONS = { fox: '🦊', owl: '🦉', octopus: '🐙', bear: '🐻', rabbit: '🐰', rooster: '🐓', chameleon: '🦎', bee: '🐝', elephant: '🐘', frog: '🐸', parrot: '🦜' };
+// Where the icon tiles lie in the atlas: a full row, then the free corners
+// beside the rabbit's sign and the welcome sign (room for 15 animals).
+const ICON_SLOTS = [
+  ...Array.from({ length: 8 }, (_, i) => [i * TILE, 1536]),
+  ...Array.from({ length: 4 }, (_, i) => [512 + i * TILE, 1792]),
+  [896, 1664],
+  [768, 1920],
+  [896, 1920],
+];
 const EMOJI_FONT = (size) => `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
 
 function drawIconTile(context, x, y, icon) {
@@ -552,7 +561,10 @@ function drawWelcomeSign(context, x, y) {
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillStyle = '#000000';
-  Object.values(PARK_ICONS).forEach((icon, i) => context.fillText(icon, x + 128 + i * 73, y + 68));
+  const icons = Object.values(PARK_ICONS);
+  const spacing = 548 / (icons.length - 1);
+  context.font = EMOJI_FONT(Math.min(62, Math.floor(spacing * 0.9)));
+  icons.forEach((icon, i) => context.fillText(icon, x + 110 + i * spacing, y + 68));
   star(context, x + 56, y + 64, 26, '#ffc93c');
   star(context, x + 712, y + 64, 26, '#ffc93c');
 }
@@ -610,8 +622,9 @@ function getAtlas() {
   region('moon', 640, 1408, TILE, TILE);
 
   Object.entries(PARK_ICONS).forEach(([animal, icon], i) => {
-    drawIconTile(context, i * TILE, 1536, icon);
-    region(`icon-${animal}`, i * TILE, 1536, TILE, TILE);
+    const [x, y] = ICON_SLOTS[i];
+    drawIconTile(context, x, y, icon);
+    region(`icon-${animal}`, x, y, TILE, TILE);
   });
   drawRabbitSign(context, 0, 1664);
   region('sign-rabbit', 0, 1664, 512, 256);
@@ -1481,6 +1494,12 @@ function decorateRabbit(group) {
 
 const hourglassGlass = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
 
+// A stand whose animal has no decoration of its own yet: just fairy lights and a lantern.
+function decoratePlain(group) {
+  const halos = fairyLights(group, [0xff5a5a, 0xffd23f, 0x5ad66b, 0x4ab0ff, 0xff7ad0]);
+  return { halos, lanterns: [hangingLantern(group, [-1.25, 2.38, 1.08])] };
+}
+
 const DECORATORS = {
   fox: decorateFox,
   owl: decorateOwl,
@@ -1490,6 +1509,9 @@ const DECORATORS = {
   bee: decorateBee,
   rooster: decorateRooster,
   rabbit: decorateRabbit,
+  elephant: decoratePlain,
+  frog: decoratePlain,
+  parrot: decoratePlain,
 };
 
 // Adds the decoration of stand `id` to `group`. Returns the moving parts

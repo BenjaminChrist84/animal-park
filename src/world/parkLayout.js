@@ -5,7 +5,7 @@
 // Directions are compass angles in degrees, seen from above: 0 = north (-z,
 // straight ahead in the start view), 90 = east (+x), 180 = south (+z).
 
-export const ISLAND_RADIUS = 19;
+export const ISLAND_RADIUS = 27;
 export const BEACH_RADIUS = ISLAND_RADIUS + 2;
 // How far from the centre the avatar may walk on the grass.
 export const WALK_RADIUS = ISLAND_RADIUS - 1;
@@ -15,17 +15,20 @@ export const PLAZA_RADIUS = 3.6;
 export const FOUNTAIN_RADIUS = 1.5;
 // The walking ring around the fountain.
 const PLAZA_RING_RADIUS = 2.5;
-// The round path that leads past all stands.
+// The inner round path that leads past the first eight stands.
 export const LOOP_RADIUS = 9.5;
 const LOOP_NODES = 32;
+// The outer round path, further out, for the stands added later.
+export const OUTER_LOOP_RADIUS = 19.5;
+const OUTER_LOOP_NODES = 48;
 export const PATH_WIDTH = 1.3;
 
-// Straight paths from the plaza out to the round path.
+// Straight paths from the plaza out to the inner round path, and on to the outer one.
 export const SPOKE_ANGLES = [0, 90, 180, 270];
 // The east spoke goes on to the beach, through the welcome arch to the jetty.
 export const JETTY_ANGLE = 90;
 export const BOULEVARD_END = ISLAND_RADIUS + 0.6;
-export const ARCH_DISTANCE = 16.5;
+export const ARCH_DISTANCE = ISLAND_RADIUS - 2.5;
 // The wooden jetty starts on the beach and leads out into the sea.
 export const JETTY_START = BEACH_RADIUS - 1.2;
 export const JETTY_PLANKS = 14;
@@ -36,9 +39,13 @@ export const JETTY_HEIGHT = -0.05;
 // How far in front of the counter the avatar stops.
 const VISIT_DISTANCE = 2.2;
 const STAND_DISTANCE = 14;
+const OUTER_STAND_DISTANCE = OUTER_LOOP_RADIUS + 4.5;
 
-// Eight stands all around the round path, between the spokes, each facing the
-// plaza. The octopus stands further out, by the beach and the jetty.
+// Eight stands all around the inner round path, between the spokes, each facing
+// the plaza. The octopus stands further out, towards the jetty.
+// The stands on the outer round path (`outer: true`) stand on the spokes'
+// lines and between them, but never on the way to the jetty (east). Free
+// places for further animals: 135, 180, 225 and 270.
 export const STAND_LAYOUT = [
   { id: 'bear', angle: 22.5, roofColor: 0xc0392b },
   { id: 'octopus', angle: 67.5, distance: 15.5, roofColor: 0x8e5bd0, pool: true, animalHeight: 0.5 },
@@ -48,6 +55,9 @@ export const STAND_LAYOUT = [
   { id: 'bee', angle: 247.5, roofColor: 0xf4b400, animalHeight: 0.85 },
   { id: 'chameleon', angle: 292.5, roofColor: 0xe85d9a, animalHeight: 1.06 },
   { id: 'fox', angle: 337.5, roofColor: 0xe8742a, animalHeight: 0.5 },
+  { id: 'elephant', angle: 0, outer: true, roofColor: 0x7d8fa8, animalHeight: 0.5 },
+  { id: 'frog', angle: 45, outer: true, roofColor: 0x2e9e6a, animalHeight: 0.5 },
+  { id: 'parrot', angle: 315, outer: true, roofColor: 0xd63a3a, stripeColor: 0x2f7fd8, animalHeight: 0.5 },
 ];
 
 // Where the avatar starts: on the plaza, south of the fountain, looking north.
@@ -70,7 +80,7 @@ export function headingOf(direction) {
 // Position, facing and visit point of each stand. Every stand faces the plaza.
 export function placeStands(layout = STAND_LAYOUT) {
   return layout.map((stand) => {
-    const distance = stand.distance ?? STAND_DISTANCE;
+    const distance = stand.distance ?? (stand.outer ? OUTER_STAND_DISTANCE : STAND_DISTANCE);
     const position = compass(stand.angle, distance);
     return {
       ...stand,
@@ -85,7 +95,8 @@ export function placeStands(layout = STAND_LAYOUT) {
 
 // The path network as a graph. Nodes are points; each edge has a kind that
 // says how it is drawn: 'ring' (around the fountain, on the paved plaza),
-// 'loop' (the round path), 'spoke', 'branch' (to a stand) or 'boulevard',
+// 'loop' (the inner round path), 'outerLoop', 'spoke' (plaza to inner path),
+// 'avenue' (inner to outer path), 'branch' (to a stand) or 'boulevard',
 // and a weight that makes it count longer for finding the way.
 // `standNodes` maps a stand id to the node at its visit point.
 export function createPathGraph(stands = placeStands()) {
@@ -95,24 +106,34 @@ export function createPathGraph(stands = placeStands()) {
   // Going over the plaza counts a little longer than it is, so the avatar
   // prefers the round path past the stands (and the camera turns calmly).
   const addEdge = (a, b, kind) => edges.push({ a, b, kind, weight: kind === 'ring' || kind === 'spoke' ? 1.25 : 1 });
+  const roundPath = (radius, count, kind) => {
+    const step = 360 / count;
+    const ring = Array.from({ length: count }, (_, i) => addNode(compass(i * step, radius)));
+    ring.forEach((node, i) => addEdge(node, ring[(i + 1) % ring.length], kind));
+    return (angle) => ring[Math.round(angle / step) % count];
+  };
 
   const ring = Array.from({ length: 8 }, (_, i) => addNode(compass(i * 45, PLAZA_RING_RADIUS)));
   ring.forEach((node, i) => addEdge(node, ring[(i + 1) % ring.length], 'ring'));
 
-  const loopStep = 360 / LOOP_NODES;
-  const loop = Array.from({ length: LOOP_NODES }, (_, i) => addNode(compass(i * loopStep, LOOP_RADIUS)));
-  loop.forEach((node, i) => addEdge(node, loop[(i + 1) % loop.length], 'loop'));
-  const loopNodeAt = (angle) => loop[Math.round(angle / loopStep) % LOOP_NODES];
+  const loopNodeAt = roundPath(LOOP_RADIUS, LOOP_NODES, 'loop');
+  const outerNodeAt = roundPath(OUTER_LOOP_RADIUS, OUTER_LOOP_NODES, 'outerLoop');
 
-  for (const angle of SPOKE_ANGLES) addEdge(ring[angle / 45], loopNodeAt(angle), 'spoke');
+  for (const angle of SPOKE_ANGLES) {
+    addEdge(ring[angle / 45], loopNodeAt(angle), 'spoke');
+    addEdge(loopNodeAt(angle), outerNodeAt(angle), 'avenue');
+  }
 
   const boulevard = addNode(compass(JETTY_ANGLE, BOULEVARD_END));
-  addEdge(loopNodeAt(JETTY_ANGLE), boulevard, 'boulevard');
+  addEdge(outerNodeAt(JETTY_ANGLE), boulevard, 'boulevard');
 
   const standNodes = {};
   for (const stand of stands) {
     standNodes[stand.id] = addNode(stand.visitPoint);
-    addEdge(loopNodeAt(stand.angle), standNodes[stand.id], 'branch');
+    // A stand beyond the inner path but short of the outer one (the octopus)
+    // is reached from the inner path.
+    const fromOuter = stand.visitPoint && Math.hypot(stand.visitPoint.x, stand.visitPoint.z) > OUTER_LOOP_RADIUS;
+    addEdge(fromOuter ? outerNodeAt(stand.angle) : loopNodeAt(stand.angle), standNodes[stand.id], 'branch');
   }
   return { nodes, edges, standNodes, junctions: SPOKE_ANGLES.map(loopNodeAt) };
 }
@@ -160,9 +181,9 @@ export function placeFurniture(stands = placeStands()) {
   // Lamp posts beside each stand's path, beside each bench, along the way to
   // the jetty and on the jetty itself (`y` is the height of their foot).
   const lampPosts = [
-    ...stands.map((stand) => ({ ...facingPlaza(stand.angle, LOOP_RADIUS + 1.15, 1.05), y: 0 })),
+    ...stands.map((stand) => ({ ...facingPlaza(stand.angle, (stand.outer ? OUTER_LOOP_RADIUS : LOOP_RADIUS) + 1.15, 1.05), y: 0 })),
     ...BENCH_ANGLES.map((angle) => ({ ...facingPlaza(angle + 17, PLAZA_RADIUS + 0.7), y: 0 })),
-    ...[-1, 1].map((side) => ({ ...facingPlaza(JETTY_ANGLE, 13.2, side * 1.1), y: 0 })),
+    ...[-1, 1].map((side) => ({ ...facingPlaza(JETTY_ANGLE, ARCH_DISTANCE - 3.3, side * 1.1), y: 0 })),
     { ...onJetty(0.6, 0.3), y: JETTY_HEIGHT + 0.09 },
     { ...onJetty(-0.6, 5.3), y: JETTY_HEIGHT + 0.09 },
   ].map(({ x, z, y }) => ({ x, z, y }));

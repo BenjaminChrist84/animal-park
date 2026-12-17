@@ -8,6 +8,7 @@ import {
   JETTY_HEIGHT,
   JETTY_START,
   LOOP_RADIUS,
+  OUTER_LOOP_RADIUS,
   PATH_WIDTH,
   PLAZA_RADIUS,
   compass,
@@ -73,7 +74,7 @@ export function planDecoration(random, { stands, graph, keepClear, jetty, lampPo
   // Keep the stands, the space in front of them and the paths clear.
   const segments = graph.edges.map(({ a, b }) => [graph.nodes[a], graph.nodes[b]]);
   const nearPath = (p, gap) => segments.some(([a, b]) => distanceToSegment(p, a, b) < PATH_WIDTH / 2 + gap);
-  const nearLoop = (p, gap) => Math.abs(Math.hypot(p.x, p.z) - LOOP_RADIUS) < PATH_WIDTH / 2 + gap;
+  const nearLoop = (p, gap) => [LOOP_RADIUS, OUTER_LOOP_RADIUS].some((radius) => Math.abs(Math.hypot(p.x, p.z) - radius) < PATH_WIDTH / 2 + gap);
   const free = (p, gap, pathGap = 0.6) =>
     !standSpots.some((s) => distance3(s.centre, p) < 3.8 || distance3(s.visit, p) < 2.2) &&
     !nearPath(p, pathGap) &&
@@ -91,7 +92,7 @@ export function planDecoration(random, { stands, graph, keepClear, jetty, lampPo
   // the stands. Inside the round path the meadow stays open, so the camera
   // always sees across it.
   let tries = 0;
-  while (items.length < 24 && tries++ < 800) {
+  while (items.length < 44 && tries++ < 800) {
     const p = polar(random() * Math.PI * 2, LOOP_RADIUS + 2.4 + random() * (ISLAND_RADIUS - LOOP_RADIUS - 3.2));
     if (!free(p, 3, 1.4)) continue;
     add(TREES[Math.floor(random() * TREES.length)], p, 2.3 + random() * 0.7);
@@ -102,22 +103,22 @@ export function planDecoration(random, { stands, graph, keepClear, jetty, lampPo
 
   // Palms on the beach. They stand beyond where the avatar can walk, so they
   // never hide it and are merged with the rest.
-  for (let i = 0; i < 7; i++) {
-    const p = polar((i / 7) * Math.PI * 2 + 0.4 + random() * 0.3, ISLAND_RADIUS + 0.6);
+  for (let i = 0; i < 10; i++) {
+    const p = polar((i / 10) * Math.PI * 2 + 0.4 + random() * 0.3, ISLAND_RADIUS + 0.6);
     if (free(p, 2)) add(random() < 0.5 ? 'tree_palmDetailedTall' : 'tree_palmShort', p, 2.6 + random() * 0.4);
   }
 
   // Bushes, stumps and mushrooms between the trees, a few on the meadow too.
   const extras = ['plant_bushDetailed', 'plant_bushDetailed', 'plant_bushLarge', 'mushroom_redGroup', 'stump_round', 'log'];
   tries = 0;
-  while (items.length < trees + 26 && tries++ < 800) {
+  while (items.length < trees + 46 && tries++ < 800) {
     const p = polar(random() * Math.PI * 2, PLAZA_RADIUS + 2 + random() * (ISLAND_RADIUS - PLAZA_RADIUS - 2.5));
     if (!free(p, 1.6)) continue;
     add(extras[Math.floor(random() * extras.length)], p, 1.5 + random() * 0.6);
   }
 
   // Flower patches, also on the open meadow: small and walkable.
-  for (let patch = 0; patch < 34; patch++) {
+  for (let patch = 0; patch < 60; patch++) {
     const centre = polar(random() * Math.PI * 2, PLAZA_RADIUS + 1 + random() * (ISLAND_RADIUS - PLAZA_RADIUS - 2));
     if (!free(centre, 1, 0.9)) continue;
     const name = FLOWERS[patch % FLOWERS.length];
@@ -129,7 +130,7 @@ export function planDecoration(random, { stands, graph, keepClear, jetty, lampPo
   }
 
   // Stones on the beach and lily pads on the water.
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 18; i++) {
     const p = polar(random() * Math.PI * 2, ISLAND_RADIUS + 0.5 + random() * 1.2);
     if (!free(p, 1)) continue;
     add(random() < 0.4 ? 'stone_largeA' : random() < 0.5 ? 'stone_smallA' : 'stone_smallC', p, 1.2 + random() * 0.8);

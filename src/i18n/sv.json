@@ -289,5 +289,11 @@
   "rabbit.result.timeUp": "Tiden är slut. Försök igen!",
   "rabbit.result.record": "Nytt rekord!",
   "rabbit.result.golden": "Alla morötter! Du får guldmoroten!",
-  "rabbit.toMap": "Vidare"
+  "rabbit.toMap": "Vidare",
+  "stand.elephant.greeting": "Hej {name}! Jag är elefanten. En elefant glömmer aldrig! Vill du spela minnesspel med mig?",
+  "medal.elephant": "elefantmedaljen",
+  "stand.parrot.greeting": "Hej {name}! Jag är papegojan. Jag kan två språk! Vill du lära dig tyska med mig?",
+  "medal.parrot": "papegojmedaljen",
+  "stand.frog.greeting": "Hej {name}! Jag är grodan. Kvack! Lyssna noga och spela mina toner!",
+  "medal.frog": "grodmedaljen"
 }
