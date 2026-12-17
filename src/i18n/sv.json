@@ -295,5 +295,17 @@
   "stand.parrot.greeting": "Hej {name}! Jag är papegojan. Jag kan två språk! Vill du lära dig tyska med mig?",
   "medal.parrot": "papegojmedaljen",
   "stand.frog.greeting": "Hej {name}! Jag är grodan. Kvack! Lyssna noga och spela mina toner!",
-  "medal.frog": "grodmedaljen"
+  "medal.frog": "grodmedaljen",
+  "frog.intro": "Lyssna noga och tryck på grodorna i samma ordning!",
+  "frog.listen": "Lyssna noga!",
+  "frog.yourTurn": "Nu är det din tur!",
+  "frog.wrong": "Hoppsan! Lyssna en gång till.",
+  "frog.grown": "Jättebra! En ton till!",
+  "frog.done": "Du klarade hela melodin!",
+  "frog.listenAgain": "Lyssna igen",
+  "frog.mutedHint": "Med ljud är det roligare",
+  "frog.progress": "Toner: {current} av {total}",
+  "frog.frog": "Groda {number}",
+  "frog.result.perfect": "Perfekt, {name}! Hela melodin utan fel. Du får en stjärna!",
+  "frog.result.done": "Bra gjort, {name}! Du klarade hela melodin och får en stjärna!"
 }

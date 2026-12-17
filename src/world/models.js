@@ -1,7 +1,7 @@
 // Avatars and grown-up animals. Most of them are CC0 glTF models (see
 // docs/ASSETS.md); the primitive models in this file are their placeholders
-// until the glTF model has loaded. The owl, the octopus, the chameleon and the
-// rooster have no matching CC0 model, so they are built here in the same
+// until the glTF model has loaded. The owl, the octopus, the chameleon, the
+// rooster and the frog have no matching CC0 model, so they are built here in the same
 // chunky, cute style.
 // All models face +z.
 //
@@ -518,6 +518,106 @@ function createRooster() {
   };
 }
 
+// The frog sits on a stump with a lily pad, so it looks over the counter. Now and
+// then it croaks: its throat puffs up twice and it gives a little bob.
+function createFrog() {
+  const group = new THREE.Group();
+  const green = 0x4fae45;
+  const dark = 0x3a8a3a;
+  const belly = 0xdff2b0;
+  const pad = 0x5cbf4a;
+
+  // The seat: a stump with a lily pad on top (the notch faces the back).
+  group.add(part(new THREE.CylinderGeometry(0.36, 0.42, 0.32, 10), 0x8a5a33, [0, 0.16, 0]));
+  const lily = part(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 16, 1, false, Math.PI * 0.12, Math.PI * 1.76), pad, [0, 0.34, 0]);
+  group.add(lily);
+
+  // Everything above the seat: it bobs when the frog croaks.
+  const body = new THREE.Group();
+  body.position.y = 0.36;
+  group.add(body);
+
+  // Folded back legs on both sides, with big flat feet pointing forward.
+  for (const side of [-1, 1]) {
+    const haunch = part(new THREE.SphereGeometry(0.2, 10, 8), dark, [side * 0.3, 0.16, -0.06]);
+    haunch.scale.set(0.8, 0.85, 1.25);
+    body.add(haunch);
+    const foot = part(roundedBox(0.16, 0.05, 0.3, 0.025), dark, [side * 0.36, 0.03, 0.16]);
+    foot.rotation.y = side * 0.25;
+    body.add(foot);
+    // Front arms with little round toes.
+    body.add(part(new THREE.CylinderGeometry(0.05, 0.06, 0.3, 6), green, [side * 0.18, 0.15, 0.22]));
+    for (const toe of [-1, 0, 1]) body.add(part(new THREE.SphereGeometry(0.035, 6, 4), dark, [side * 0.18 + toe * 0.045, 0.02, 0.3]));
+  }
+  const torso = part(new THREE.SphereGeometry(0.4, 14, 10), green, [0, 0.38, 0]);
+  torso.scale.set(1.05, 0.95, 0.9);
+  body.add(torso);
+  const tummy = part(new THREE.SphereGeometry(0.3, 12, 8), belly, [0, 0.33, 0.13]);
+  tummy.scale.set(0.95, 0.95, 0.8);
+  body.add(tummy);
+
+  // The head: wide, with the eyes on bumps on top.
+  const head = new THREE.Group();
+  head.position.set(0, 0.72, 0.04);
+  body.add(head);
+  head.add(part(roundedBox(0.8, 0.36, 0.58, 0.17), green, [0, 0.08, 0]));
+  const lids = [];
+  for (const side of [-1, 1]) {
+    head.add(part(new THREE.SphereGeometry(0.15, 12, 8), green, [side * 0.22, 0.28, 0.06]));
+    const eye = cartoonEye(0.11);
+    eye.position.set(side * 0.22, 0.3, 0.14);
+    head.add(eye);
+    const lid = part(new THREE.SphereGeometry(0.118, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), green, [side * 0.22, 0.3, 0.14]);
+    lid.rotation.x = 0.25;
+    lid.scale.y = 0.01;
+    head.add(lid);
+    lids.push(lid);
+    head.add(part(new THREE.SphereGeometry(0.05, 6, 4), 0xff8fa3, [side * 0.3, 0.02, 0.27]));
+  }
+  // A wide smile.
+  const smile = part(new THREE.TorusGeometry(0.2, 0.018, 4, 16, Math.PI * 0.8), 0x2a3a2a, [0, 0.1, 0.29]);
+  smile.rotation.z = Math.PI + Math.PI * 0.1;
+  head.add(smile);
+  // A red bow tie: the frog is the park's musician.
+  body.add(part(new THREE.SphereGeometry(0.035, 6, 4), 0xd63a3a, [0, 0.5, 0.36]));
+  for (const side of [-1, 1]) {
+    const wing = part(new THREE.ConeGeometry(0.07, 0.13, 4), 0xe2362b, [side * 0.075, 0.5, 0.35]);
+    wing.rotation.z = (side * Math.PI) / 2;
+    body.add(wing);
+  }
+
+  // The throat sac, small until the frog croaks.
+  const throat = part(new THREE.SphereGeometry(0.13, 12, 8), 0xf1f8cf, [0, 0.62, 0.26]);
+  throat.scale.set(1, 0.6, 0.5);
+  body.add(throat);
+
+  bakeStatic(head, lids);
+  bakeStatic(body, [head, throat]);
+  bakeStatic(group, [body]);
+
+  let nextCroak = 2;
+  let nextBlink = 1.5;
+  return {
+    object: group,
+    update(dt, time) {
+      if (time > nextCroak + 1.4) nextCroak = time + 4 + Math.random() * 4;
+      const since = time - nextCroak;
+      // Two puffs in 1.2 s.
+      const puff = since > 0 && since < 1.2 ? Math.abs(Math.sin((since / 1.2) * Math.PI * 2)) : 0;
+      throat.scale.set(1 + puff * 0.9, 0.6 + puff * 0.9, 0.5 + puff * 0.9);
+      body.position.y = 0.36 + puff * 0.04;
+      body.scale.y = 1 + Math.sin(time * 2.2) * 0.012;
+      head.rotation.x = -puff * 0.12;
+      head.rotation.y = (1 - puff) * Math.sin(time * 0.5) * 0.25;
+
+      if (time > nextBlink) nextBlink = time + 2.5 + Math.random() * 3;
+      const sinceBlink = nextBlink - time;
+      const closed = sinceBlink > 0 && sinceBlink < 0.15;
+      for (const lid of lids) lid.scale.y = closed ? 1 : 0.01;
+    },
+  };
+}
+
 // The bee is Kenney's Cube Pets bee; this chunky bee stands in until it has loaded.
 function placeholderBee() {
   const group = new THREE.Group();
@@ -669,7 +769,7 @@ function placeholderCritter(color) {
 
 const GROWN_UP_BUILDERS = {
   elephant: () => placeholderCritter(0x9aa5b4),
-  frog: () => placeholderCritter(0x4fae45),
+  frog: createFrog,
   parrot: () => placeholderCritter(0xe2362b),
   fox: () => pet('fox', GROWN_UP_SCALE),
   bear: () => pet('bear', GROWN_UP_SCALE * 1.15),

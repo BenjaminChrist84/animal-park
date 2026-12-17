@@ -13,6 +13,7 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 - Fox mini-game: maths in 10 difficulty steps, from counting to division. Rounds have 5, 10 or 15 tasks depending on age; a round without mistakes earns a star, and 5 stars earn the fox medal, which the avatar wears
 - The difficulty step goes up after a perfect round and down after a round with mistakes
 - Rabbit mini-game: a jump-and-run in a 16-bit pixel look over five courses (meadow, forest, cave, beach, cloud peaks). Tap to jump, hold to jump higher; carrots are a bonus, each course gives one star, and older children race a timer
+- Frog mini-game: repeat a growing tune, like "Simon says". The big frog plays its little frogs on lily pads (each with its own pentatonic tone, and each lights up and hops, so it also works muted); the tune grows by one tone after every right repeat until the target length (3 to 17 tones) is reached. Mistakes only mean listening again
 - Short sound effects and calm island music (softer at night), both generated in code, with one mute button
 - The owl's mini-game is not built yet
 
