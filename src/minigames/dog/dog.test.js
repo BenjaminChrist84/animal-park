@@ -169,6 +169,6 @@ describe('texts of a task', () => {
 
   it('speaks of the situation, not the dog, after a situation', () => {
     const task = withTexts({ kind: 'situation', situation: 'thunder', options: ['happy', 'scared'], answer: 'scared' }, t('sv'));
-    expect(translate('sv', task.feedback.wrongKey, task.feedback.params)).toBe('Hm, jag tror att man blir rädd då.');
+    expect(translate('sv', task.feedback.wrongKey, task.feedback.params)).toBe('Jag tror att man blir rädd då.');
   });
 });
