@@ -157,25 +157,30 @@ export function renderProfileList({ profiles, t, language, muted, hasMedals, sta
 
 // The medal collection of a profile's current avatar (GLOSSARY.md: "Medal").
 // Earned medals can be tapped to wear; the others show the stars still missing.
-export function renderMedalCollection({ t, profile, animals, starsOf, worn, muted, onToggleSound, onSpeak, onWear, onBack }) {
+// `isClosed(animal)` tells whether the animal's stand is still closed in challenge
+// mode: its medal shows a small lock instead of the missing stars.
+export function renderMedalCollection({ t, profile, animals, starsOf, isClosed = () => false, worn, muted, onToggleSound, onSpeak, onWear, onBack }) {
   const medals = animals.map((animal, i) => {
     const stars = Math.min(starsOf(animal), MEDAL_STARS);
     const earned = stars >= MEDAL_STARS;
     const isWorn = earned && animal === worn;
+    const locked = !earned && isClosed(animal);
     const card = el(
       'button',
       {
-        className: `medal-card${earned ? ' is-earned' : ''}${isWorn ? ' is-worn' : ''}`,
+        className: `medal-card${earned ? ' is-earned' : ''}${isWorn ? ' is-worn' : ''}${locked ? ' is-locked' : ''}`,
         attrs: { type: 'button', 'aria-pressed': String(isWorn), ...(earned ? {} : { disabled: '' }) },
         onClick: () => onWear(animal),
       },
       [
         el('span', { className: 'medal-disc', attrs: { 'aria-hidden': 'true' }, text: ANIMAL_ICONS[animal] }),
         el('span', { className: 'medal-name', text: t(`medal.${animal}`) }),
-        el('span', {
-          className: 'medal-status',
-          text: isWorn ? t('medals.worn') : earned ? t('medals.wear') : t('medals.missing', { stars, total: MEDAL_STARS }),
-        }),
+        locked
+          ? el('span', { className: 'medal-status medal-lock', text: '🔒', attrs: { role: 'img', 'aria-label': t('medals.closed') } })
+          : el('span', {
+              className: 'medal-status',
+              text: isWorn ? t('medals.worn') : earned ? t('medals.wear') : t('medals.missing', { stars, total: MEDAL_STARS }),
+            }),
       ],
     );
     card.style.setProperty('--i', String(i));

@@ -231,3 +231,60 @@
     flex: 1;
   }
 }
+
+/* Challenge mode: do the stands open one by one or all at once? */
+.parents-stands {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fff7e6;
+  border: 2px solid var(--card-edge);
+}
+
+.parents-stands h3 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.parents-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.parents-choice {
+  flex: 1 1 220px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-size: 1rem;
+  background: rgb(255 250 240 / 0.85);
+  border: 3px solid rgb(138 90 47 / 0.35);
+}
+
+.parents-choice[aria-pressed='true'] {
+  background: var(--card);
+  border-color: var(--wood);
+  box-shadow: 0 4px 0 var(--wood-dark);
+}
+
+.parents-choice[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+.parents-stands-open {
+  margin: 10px 0 0;
+  font-weight: 700;
+}
+
+.parents-stands-hint {
+  margin: 6px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #5d6072;
+}
+
+.parents-closed {
+  color: #8a5a33;
+  font-weight: 600;
+}

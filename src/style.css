@@ -276,6 +276,62 @@ h2 {
   }
 }
 
+.hud-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.hud-left > * {
+  pointer-events: auto;
+}
+
+/* Challenge mode: the next stand that opens and the stars still missing. */
+.hud-next-stand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px 14px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--paper);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.08);
+}
+
+.hud-next-animal {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* At a closed stand the animal sleeps. */
+.dialog-animal {
+  position: relative;
+}
+
+.dialog.is-sleeping .dialog-animal {
+  filter: saturate(0.7);
+}
+
+.dialog-zzz {
+  position: absolute;
+  top: -0.2em;
+  right: -0.6em;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #3d5a9e;
+  letter-spacing: 1px;
+  animation: dialog-zzz 2.4s ease-in-out infinite;
+}
+
+@keyframes dialog-zzz {
+  0%, 100% { transform: translateY(4px); opacity: 0.5; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+
 .hud-right {
   display: flex;
   gap: 8px;

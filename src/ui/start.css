@@ -739,6 +739,12 @@
   color: #6b6f80;
 }
 
+/* Challenge mode: the animal's stand is still closed. */
+.medal-status.medal-lock {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
 .medal-card.is-worn .medal-status {
   color: var(--ink);
   font-weight: 700;

@@ -6,6 +6,8 @@ import { loadModel } from './assets.js';
 import { mergeByMaterial } from './merge.js';
 import { decorateStand, setStandGlow } from './standDecor.js';
 import { createLamps } from './lamps.js';
+import { FIREWORKS_DELAY, createStandLock } from './closedStand.js';
+import { createFireworks } from './fireworks.js';
 import { createPark } from './park.js';
 import {
   BEACH_RADIUS,
@@ -121,7 +123,8 @@ function createStandFrame({ roofColor, stripeColor = 0xfff8ec, pool }) {
 
 const STAND_HIT_BOX = new THREE.BoxGeometry(2.8, 3.2, 2.2);
 
-function createStand(stand, now) {
+// `effects` makes the sparkles and fireworks when a closed stand opens.
+function createStand(stand, now, effects) {
   const { id } = stand;
   const position = new THREE.Vector3(stand.position.x, 0, stand.position.z);
   const object = new THREE.Group();
@@ -144,11 +147,26 @@ function createStand(stand, now) {
   hitArea.visible = false;
   object.add(hitArea);
 
+  // The animal sits in a holder that nods and breathes while it sleeps (closedStand.js).
   const animal = createGrownUpAnimal(id);
-  animal.object.position.set(0, stand.animalHeight ?? 0.35, -0.3);
-  object.add(animal.object);
+  const sleeper = new THREE.Group();
+  sleeper.position.set(0, stand.animalHeight ?? 0.35, -0.3);
+  sleeper.add(animal.object);
+  object.add(sleeper);
 
   object.updateMatrixWorld(true);
+  const colors = [stand.roofColor, stand.stripeColor ?? 0xfff8ec];
+  const lock = createStandLock({
+    object,
+    sleeper,
+    animal,
+    animalHeight: stand.animalHeight ?? 0.35,
+    effects: {
+      sparkle: (position) => effects.sparkle(position),
+      fireworks: (position) => effects.fireworks(position, colors),
+    },
+  });
+
   const toWorld = (point) => point.clone().applyMatrix4(object.matrixWorld);
   const lights = {
     lanterns: decor.lanterns.map(toWorld),
@@ -162,6 +180,7 @@ function createStand(stand, now) {
     angle: stand.angle,
     object,
     animal,
+    lock,
     decor,
     lights,
     // Where the avatar stops: in front of the counter.
@@ -355,7 +374,14 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
   const layout = placeStands();
   const graph = createPathGraph(layout);
   const furniture = placeFurniture(layout);
-  const stands = layout.map((stand) => createStand(stand, now));
+  // Sparkles and fireworks for a stand that opens; `onFirework` plays the sound.
+  const fireworks = createFireworks(scene);
+  let onFirework = null;
+  const effects = {
+    sparkle: (position) => fireworks.sparkle(position),
+    fireworks: (position, colors) => fireworks.launch(position, colors, { delay: FIREWORKS_DELAY, onLaunch: () => onFirework?.() }),
+  };
+  const stands = layout.map((stand) => createStand(stand, now, effects));
   for (const stand of stands) scene.add(stand.object);
 
   const park = createPark({ graph, furniture, random });
@@ -412,11 +438,32 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
       for (const awning of awningMaterials.values()) awning.emissiveIntensity = amount * 0.3;
       setStandGlow(amount);
     },
+    // Closes or opens stand `id` (challenge mode). With `celebrate`, a closed stand
+    // opens with sparkles, a waking animal and fireworks; otherwise it changes at once.
+    setStandOpen(id, open, { celebrate = false } = {}) {
+      const stand = stands.find((s) => s.id === id);
+      if (!stand || stand.lock.closed === !open) return;
+      if (open && celebrate) stand.lock.celebrateOpening();
+      else stand.lock.setClosed(!open);
+    },
+    isStandClosed(id) {
+      return Boolean(stands.find((s) => s.id === id)?.lock.closed);
+    },
+    // Called as each firework rocket goes up.
+    setOnFirework(callback) {
+      onFirework = callback;
+    },
+    // How many pixels one world unit at distance 1 takes up (for the firework's points).
+    setPointScale(pixels) {
+      fireworks.setPointScale(pixels);
+    },
     update(dt, time, { cameraPosition, avatarPosition }) {
       for (const stand of stands) {
-        stand.animal.update(dt, time);
+        // The lock runs the animal: asleep while closed, awake when open.
+        stand.lock.update(dt, time);
         stand.decor.update(time);
       }
+      fireworks.update(dt, time);
       park.update(time);
       fadeTrees(trees, cameraPosition, avatarPosition, dt);
     },

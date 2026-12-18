@@ -264,7 +264,9 @@ export function showAnswer(node, { value, answer, correct, message }) {
   if (correct) burst(node, slotNodes.length > 0 ? node.querySelector('.quiz-slots') : rightButton, animal);
 }
 
-export function renderQuizResult({ t, animal, message, stars, starEarned = false, medalText, detail = null, againText, emit }) {
+// `newStand` names the animal whose stand the star just opened (challenge mode), and
+// `newStandText` says so.
+export function renderQuizResult({ t, animal, message, stars, starEarned = false, medalText, newStand = null, newStandText, detail = null, againText, emit }) {
   const shown = Math.min(stars, MEDAL_STARS);
   const newStar = starEarned && stars <= MEDAL_STARS ? stars - 1 : -1;
   const starNodes = Array.from({ length: MEDAL_STARS }, (_, i) =>
@@ -293,6 +295,10 @@ export function renderQuizResult({ t, animal, message, stars, starEarned = false
           el('span', { className: 'quiz-medal-icon', text: '🏅' }),
         ]),
         el('span', { className: 'quiz-medal-text', text: medalText }),
+      ]),
+      newStand && el('div', { className: 'quiz-new-stand' }, [
+        el('span', { className: 'quiz-new-stand-animal', text: ANIMAL_ICONS[newStand], attrs: { 'aria-hidden': 'true' } }),
+        el('span', { className: 'quiz-new-stand-text', text: newStandText }),
       ]),
       el('div', { className: 'actions' }, [
         el('button', { className: 'quiz-action', text: t('game.done'), attrs: { type: 'button' }, onClick: action('done') }),

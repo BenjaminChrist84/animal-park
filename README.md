@@ -8,7 +8,8 @@ The app runs entirely in the browser. Profiles and progress are stored in `local
 
 - Profiles with name, age, avatar (girl, boy, cat, fox) and language, several per device
 - Deleting a profile is guarded by a parent gate (a multiplication task)
-- A parent area ("Für Eltern" on the profile list, behind the same gate): per child each animal's stars, medal, difficulty step and when it was last played; parents can raise or lower the step with − and +
+- A parent area ("Für Eltern" on the profile list, behind the same gate): per child each animal's stars, medal, difficulty step and when it was last played; parents can raise or lower the step with − and +, and choose whether the stands open one by one or are all open
+- Challenge mode, on by default for every profile: at first only the chameleon and the bee are open; every 2 stars (of all the child's avatars together) open the next stand, easy games first. A closed stand is covered, roped off and locked, and its animal sleeps. A star that opens a stand says so on the result screen, and back on the island the stand opens with fireworks. Parents can switch it off per profile in the parent area ("Stände: Alle Stände offen"); opening is computed from the stars, so no stand closes again
 - German and Swedish, switchable with a flag while on the island; texts are read aloud
 - A low-poly island laid out like a small theme park: eight stands around a round path, a plaza with a fountain, signposts and a welcome arch by the jetty. Tap a stand and the avatar walks there along the paths; tap the ground or use the arrow keys to walk freely. The camera turns slowly so each stand is seen from the front
 - Fox mini-game: maths in 10 difficulty steps, from counting to division. Rounds have 5, 10 or 15 tasks depending on age; a round without mistakes earns a star, and 5 stars earn the fox medal, which the avatar wears
@@ -42,6 +43,7 @@ To try it on a tablet in the same network, run `npm run dev -- --host` and open 
 ```
 src/
   main.js          app flow: profile screens, island, stand dialogs
+  progress/        challenge mode: which stands the stars open (no DOM)
   storage/         profiles and progress in localStorage
   parentArea/      what the parent area shows and changes (no DOM)
   i18n/            child-facing texts (de.json, sv.json)

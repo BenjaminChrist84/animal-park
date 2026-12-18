@@ -1,6 +1,7 @@
 // The parent area (GLOSSARY.md: "Parent area"), reached from the profile list
 // through the parent gate. One child at a time: per animal its stars, medal,
-// difficulty step (changeable with − and +) and when it was last played.
+// difficulty step (changeable with − and +) and when it was last played. Above the
+// list, the choice whether the stands open one by one (challenge mode) or all at once.
 import { el, ANIMAL_ICONS } from './dom.js';
 import { startScreen, topBar, avatarBadge } from './screens.js';
 import { formatLastPlayed } from '../parentArea/lastPlayed.js';
@@ -8,8 +9,10 @@ import './parentArea.css';
 
 // `overview` comes from buildOverview (null while the games are loading, false if
 // they failed to load). `onChangeStep(row, delta)` stores and returns the new step.
+// `stands` is { challengeMode, open, total, isClosed(animal) }; `onChallengeMode(on)`
+// stores the choice.
 export function renderParentArea({
-  t, language, locale, profiles, profile, age, overview, muted, onToggleSound, onLanguage, onChooseProfile, onChangeStep, onBack,
+  t, language, locale, profiles, profile, age, overview, stands, muted, onToggleSound, onLanguage, onChooseProfile, onChangeStep, onChallengeMode, onBack,
 }) {
   const when = (timestamp) => formatLastPlayed(timestamp, { t, locale });
 
@@ -38,6 +41,25 @@ export function renderParentArea({
       el('p', { text: t('parents.age', { age }) }),
       overview && el('p', { text: t('parents.lastPlayed', { when: when(overview.lastPlayed) }) }),
     ]),
+  ]);
+
+  const standChoice = (on, text) =>
+    el('button', {
+      className: 'parents-choice',
+      text,
+      attrs: { type: 'button', 'aria-pressed': String(stands.challengeMode === on) },
+      onClick: () => {
+        if (stands.challengeMode !== on) onChallengeMode(on);
+      },
+    });
+  const standsSection = el('section', { className: 'parents-stands', attrs: { 'aria-labelledby': 'parents-stands-title' } }, [
+    el('h3', { text: t('parents.standsTitle'), attrs: { id: 'parents-stands-title' } }),
+    el('div', { className: 'parents-choices', attrs: { role: 'group', 'aria-labelledby': 'parents-stands-title' } }, [
+      standChoice(true, t('parents.standsGradual')),
+      standChoice(false, t('parents.standsAll')),
+    ]),
+    stands.challengeMode && el('p', { className: 'parents-stands-open', text: t('parents.standsOpen', { open: stands.open, total: stands.total }) }),
+    el('p', { className: 'parents-stands-hint', text: t('parents.standsHint') }),
   ]);
 
   let body;
@@ -80,6 +102,7 @@ export function renderParentArea({
         el('p', { className: 'parents-awards' }, [
           el('span', { className: 'parents-stars', text: t('parents.stars', { stars: row.stars }), attrs: { 'aria-label': t('parents.starsLabel', { stars: row.stars }) } }),
           el('span', { className: `parents-medal${row.medal ? ' is-earned' : ''}`, text: row.medal ? `🏅 ${t('parents.medal')}` : t('parents.noMedal') }),
+          stands.isClosed(row.animal) && el('span', { className: 'parents-closed', text: t('parents.standClosed') }),
         ]),
       ]),
       el('div', { className: 'parents-stepper' }, [down, el('div', { className: 'parents-step-text' }, [stepText, startNote]), up]),
@@ -92,6 +115,7 @@ export function renderParentArea({
     tabs,
     el('section', { className: 'parents-panel' }, [
       head,
+      standsSection,
       el('p', { className: 'parents-hint', text: t('parents.hint', { avatar: t(`avatar.${profile.avatar}`) }) }),
       body,
     ]),

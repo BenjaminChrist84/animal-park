@@ -2,6 +2,8 @@
 // Stars belong to profile + avatar + animal, the difficulty step to profile + animal
 // (docs/adr/0002-progress-per-avatar-step-per-profile.md). Course records of a
 // mini-game with courses (the rabbit) belong to profile + avatar + animal, like stars.
+// Challenge mode (GLOSSARY.md) is a setting per profile; which stands it opens is
+// never stored but computed from the stars of all avatars (src/progress/stands.js).
 
 const STORAGE_KEY = 'animal-park/v1';
 
@@ -70,6 +72,7 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
         wornMedals: {}, // avatar -> animal whose medal the avatar wears
         courses: {}, // avatar -> animal -> course number -> { done, bestCarrots }
         lastPlayed: {}, // animal -> when its last round ended, in ms since 1970
+        challengeMode: true, // stands open one by one with stars (GLOSSARY.md)
       };
       state.profiles.push(profile);
       save();
@@ -105,6 +108,26 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
       byAnimal[animal] = (byAnimal[animal] ?? 0) + 1;
       save();
       return byAnimal[animal];
+    },
+
+    // The stars of all the profile's avatars and all animals together: they open
+    // the stands in challenge mode (docs/adr/0002, addendum).
+    getTotalStars(id) {
+      let total = 0;
+      for (const byAnimal of Object.values(find(id).stars ?? {})) {
+        for (const stars of Object.values(byAnimal ?? {})) total += Number(stars) || 0;
+      }
+      return total;
+    },
+
+    // Profiles stored before challenge mode existed have no setting: it is on.
+    isChallengeMode(id) {
+      return find(id).challengeMode !== false;
+    },
+
+    setChallengeMode(id, on) {
+      find(id).challengeMode = Boolean(on);
+      save();
     },
 
     hasMedal(id, animal) {

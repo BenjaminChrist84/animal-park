@@ -1,5 +1,6 @@
 // Applies a finished round to the stored stars and difficulty step (GLOSSARY.md, docs/adr/0002).
 import { MEDAL_STARS } from '../storage/store.js';
+import { standOpenedBy } from '../progress/stands.js';
 
 export function applyRoundResult(store, { profileId, animal, result, startStep, maxStep, minStep = 1 }) {
   const previousStep = store.getStep(profileId, animal) ?? startStep;
@@ -7,6 +8,8 @@ export function applyRoundResult(store, { profileId, animal, result, startStep, 
   // `star` overrides whether a completed round earns a star, e.g. no second star
   // for a rabbit course that was already finished.
   const starEarned = result.star ?? result.completed;
+  // Optional, as test doubles of the store may lack it.
+  const totalBefore = store.getTotalStars?.(profileId) ?? 0;
   const stars = starEarned ? store.addStar(profileId, animal) : starsBefore;
   // `keepStep` leaves the step alone, e.g. after a draw in Connect Four;
   // `stepChange` sets the change itself, e.g. the rabbit's rule (-1, 0 or +1).
@@ -15,8 +18,12 @@ export function applyRoundResult(store, { profileId, animal, result, startStep, 
   store.setStep(profileId, animal, step);
   // For the parent area's "last played". Optional, as test doubles of the store may lack it.
   store.markPlayed?.(profileId, animal);
+  // In challenge mode a star may open the next stand (GLOSSARY.md).
+  const standOpened =
+    starEarned && store.isChallengeMode?.(profileId) ? standOpenedBy(totalBefore, store.getTotalStars(profileId)) : null;
   return {
     starEarned,
+    standOpened,
     stars,
     medalEarned: starsBefore === MEDAL_STARS - 1 && stars === MEDAL_STARS,
     previousStep,

@@ -103,6 +103,7 @@ export function createWorld(canvas) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    island.setPointScale(renderer.getPixelRatio() * height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
   }
   window.addEventListener('resize', resize);
   resize();
@@ -192,6 +193,19 @@ export function createWorld(canvas) {
     // Evening and night, when the lamps are on (for the softer night music).
     isNight() {
       return dayNight.state.lightsOn > 0.5;
+    },
+
+    // Challenge mode: `open` is the set of open stand ids; the stands in `celebrate`
+    // open with sparkles and fireworks, all others change at once.
+    setOpenStands(open, { celebrate = [] } = {}) {
+      for (const stand of island.stands) {
+        island.setStandOpen(stand.id, open.has(stand.id), { celebrate: celebrate.includes(stand.id) });
+      }
+    },
+
+    // `callback` runs as each firework rocket goes up (for its sound).
+    onFirework(callback) {
+      island.setOnFirework(callback);
     },
 
     getStand(id) {

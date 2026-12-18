@@ -4,16 +4,31 @@ import { createLanguagePicker } from './languagePicker.js';
 import { createSoundButton } from './soundButton.js';
 
 // During a mini-game only the sound button is shown: the language may not change then.
-export function renderHud({ profile, t, inGame, muted, onSwitchProfile, onLanguage, onToggleSound }) {
+// `next` is the next stand that opens in challenge mode and the stars still missing
+// for it ({ animal, stars }), or null when nothing is closed; a tap reads it out.
+export function renderHud({ profile, t, inGame, next = null, muted, onSwitchProfile, onLanguage, onToggleSound, onSpeakNext }) {
   const soundButton = createSoundButton({ t, muted, onToggle: onToggleSound });
   if (inGame) return el('div', { className: 'hud hud-in-game' }, [soundButton]);
 
+  const nextText = next && t('hud.nextStand', { stars: next.stars });
   return el('div', { className: 'hud' }, [
-    el(
-      'button',
-      { className: 'hud-profile', attrs: { type: 'button', title: t('hud.switchProfile') }, onClick: onSwitchProfile },
-      [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
-    ),
+    el('div', { className: 'hud-left' }, [
+      el(
+        'button',
+        { className: 'hud-profile', attrs: { type: 'button', title: t('hud.switchProfile') }, onClick: onSwitchProfile },
+        [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
+      ),
+      next &&
+        el(
+          'button',
+          {
+            className: 'hud-next-stand',
+            attrs: { type: 'button', 'aria-label': `${t(`animal.${next.animal}`)}: ${nextText}` },
+            onClick: () => onSpeakNext(next),
+          },
+          [el('span', { className: 'hud-next-animal', text: ANIMAL_ICONS[next.animal], attrs: { 'aria-hidden': 'true' } }), el('span', { text: nextText })],
+        ),
+    ]),
     el('div', { className: 'hud-right' }, [
       soundButton,
       createLanguagePicker({ current: profile.language, onChange: onLanguage, label: t('hud.language') }),
@@ -21,14 +36,16 @@ export function renderHud({ profile, t, inGame, muted, onSwitchProfile, onLangua
   ]);
 }
 
-export function renderStandDialog({ animal, text, t, onRepeat, onPlay, onBye }) {
-  return el('div', { className: 'dialog', attrs: { role: 'dialog', 'aria-live': 'polite' } }, [
-    el('div', { className: 'dialog-animal', text: ANIMAL_ICONS[animal] }),
+// At a closed stand (`sleeping`) the animal sleeps and there is no "Play" button
+// (`onPlay` is null).
+export function renderStandDialog({ animal, text, t, sleeping = false, onRepeat, onPlay, onBye }) {
+  return el('div', { className: `dialog${sleeping ? ' is-sleeping' : ''}`, attrs: { role: 'dialog', 'aria-live': 'polite' } }, [
+    el('div', { className: 'dialog-animal', text: ANIMAL_ICONS[animal] }, sleeping ? [el('span', { className: 'dialog-zzz', text: 'z z z', attrs: { 'aria-hidden': 'true' } })] : []),
     el('p', { className: 'dialog-text', text }),
     el('div', { className: 'actions' }, [
       el('button', { text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      el('button', { text: t('stand.bye'), attrs: { type: 'button' }, onClick: onBye }),
-      el('button', { className: 'primary', text: t('stand.play'), attrs: { type: 'button' }, onClick: onPlay }),
+      el('button', { className: onPlay ? '' : 'primary', text: t('stand.bye'), attrs: { type: 'button' }, onClick: onBye }),
+      onPlay && el('button', { className: 'primary', text: t('stand.play'), attrs: { type: 'button' }, onClick: onPlay }),
     ]),
   ]);
 }

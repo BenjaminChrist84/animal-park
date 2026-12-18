@@ -13,6 +13,7 @@ import { renderParentArea } from './ui/parentArea.js';
 import { buildOverview, changeStep } from './parentArea/overview.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
 import { MINI_GAMES, loadMiniGame } from './minigames/registry.js';
+import { STAND_ORDER, nextStand, openStands, starsMissing } from './progress/stands.js';
 
 const canvas = document.getElementById('scene');
 const overlayRoot = document.getElementById('overlay');
@@ -33,6 +34,26 @@ let openStandId = null;
 let activeGame = null;
 
 const t = (key, params) => translate(language, key, params);
+
+// --- Challenge mode (GLOSSARY.md) ---------------------------------------------
+// Which stands are open is computed from the stars every time, never stored.
+
+const ALL_STANDS = new Set(STAND_ORDER);
+
+function standsOf(profile) {
+  return { challengeMode: store.isChallengeMode(profile.id), totalStars: store.getTotalStars(profile.id) };
+}
+
+function isClosed(id) {
+  return Boolean(activeProfile) && starsMissing(id, standsOf(activeProfile)) > 0;
+}
+
+// Shows the island's stands open or closed for the active profile; behind the
+// start screens all are open. The stands in `celebrate` open with fireworks.
+function showOpenStands(celebrate = []) {
+  world.setOpenStands(activeProfile ? openStands(standsOf(activeProfile)) : ALL_STANDS, { celebrate });
+}
+world.onFirework(() => sound.firework());
 
 // The music plays on the island and, more softly, on the start screens; not during a mini-game.
 function updateMusic() {
@@ -61,6 +82,7 @@ function show(root, node) {
 // and the voice (see unlockAudio below); then the park greets the child.
 function showTitle() {
   world.setShowcase(true);
+  showOpenStands();
   updateMusic();
   const title = renderTitle({
     t,
@@ -87,6 +109,7 @@ function showProfileList() {
   closeStand();
   show(hudRoot, null);
   world.setShowcase(true);
+  showOpenStands();
 
   const profiles = store.listProfiles();
   if (profiles.length === 0) return showProfileForm();
@@ -145,6 +168,7 @@ function showMedalCollection(profile) {
       profile,
       animals: MEDAL_ANIMALS,
       starsOf: (animal) => store.getStars(profile.id, animal),
+      isClosed: (animal) => starsMissing(animal, standsOf(profile)) > 0,
       worn: store.getWornMedal(profile.id),
       muted: sound.muted,
       onToggleSound: toggleSound,
@@ -203,6 +227,12 @@ async function showParentArea(profile) {
         profile,
         age: store.ageOf(profile),
         overview,
+        stands: {
+          challengeMode: store.isChallengeMode(profile.id),
+          open: openStands(standsOf(profile)).size,
+          total: STAND_ORDER.length,
+          isClosed: (animal) => starsMissing(animal, standsOf(profile)) > 0,
+        },
         muted: sound.muted,
         onToggleSound: toggleSound,
         onLanguage: (next) => {
@@ -211,6 +241,11 @@ async function showParentArea(profile) {
         },
         onChooseProfile: showParentArea,
         onChangeStep: (row, delta) => changeStep(store, profile.id, row, delta),
+        // Switching keeps every stand the stars have opened: nothing is stored about them.
+        onChallengeMode: (on) => {
+          store.setChallengeMode(profile.id, on);
+          render(parentGames ? buildOverview(store, profile, parentGames) : overview);
+        },
         onBack: showProfileList,
       }),
     );
@@ -241,6 +276,9 @@ function enterIsland(profile) {
   world.player.setAvatar(profile.avatar);
   world.player.setMedal(store.getWornMedal(profile.id));
   world.resetPlayer();
+  // Stands opened by stars from before (or while challenge mode was off) open
+  // at once, without a celebration.
+  showOpenStands();
   showHud();
   updateMusic();
 }
@@ -252,6 +290,13 @@ function showHud() {
       profile: activeProfile,
       t,
       inGame: Boolean(activeGame),
+      next: nextStand(standsOf(activeProfile)),
+      onSpeakNext: (next) =>
+        say(
+          next.stars === 1
+            ? t('hud.nextStandSayOne', { animal: t(`animal.definite.${next.animal}`) })
+            : t('hud.nextStandSay', { stars: next.stars, animal: t(`animal.definite.${next.animal}`) }),
+        ),
       muted: sound.muted,
       onToggleSound: () => {
         sound.toggleMuted();
@@ -269,18 +314,30 @@ function showHud() {
   );
 }
 
-function openStand(id, text = t(`stand.${id}.greeting`, { name: activeProfile.name })) {
+// What the animal says when the avatar arrives: hello, or at a closed stand that
+// it still sleeps and how many stars are missing.
+function standGreeting(id) {
+  const missing = starsMissing(id, standsOf(activeProfile));
+  if (missing === 1) return t('stand.closedOne');
+  if (missing > 1) return t('stand.closed', { stars: missing });
+  return t(`stand.${id}.greeting`, { name: activeProfile.name });
+}
+
+function openStand(id, text = standGreeting(id)) {
   openStandId = id;
+  const closed = isClosed(id);
   // Fetch the game's code while the animal says hello, so "Play" starts at once.
-  loadMiniGame(id).catch(() => {});
+  if (!closed) loadMiniGame(id).catch(() => {});
   show(
     dialogRoot,
     renderStandDialog({
       animal: id,
       text,
       t,
+      sleeping: closed,
       onRepeat: () => speech.speak(text, language),
-      onPlay: () => playAt(id),
+      // A closed stand has no "Play" button.
+      onPlay: closed ? null : () => playAt(id),
       onBye: closeStand,
     }),
   );
@@ -288,6 +345,7 @@ function openStand(id, text = t(`stand.${id}.greeting`, { name: activeProfile.na
 }
 
 async function playAt(id) {
+  if (isClosed(id)) return;
   let game;
   try {
     game = await loadMiniGame(id);
@@ -304,6 +362,9 @@ async function playAt(id) {
 
 function startGame(animal, game) {
   closeStand();
+  // A star earned in the game may open stands: they open with fireworks when the
+  // child is back on the island.
+  const openBefore = openStands(standsOf(activeProfile));
   world.setPaused(true);
   music.setActive(false);
   activeGame = game.start({
@@ -323,6 +384,8 @@ function startGame(animal, game) {
       world.setPaused(false);
       activeGame = null;
       show(gameRoot, null);
+      const openNow = openStands(standsOf(activeProfile));
+      showOpenStands([...openNow].filter((id) => !openBefore.has(id)));
       showHud();
       updateMusic();
     },

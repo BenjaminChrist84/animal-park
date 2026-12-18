@@ -47,14 +47,14 @@ describe('applyRoundResult', () => {
 
   it('starts from the start step and goes up with a star after a completed round', () => {
     const { store, id, play } = setup();
-    expect(play(true)).toEqual({ starEarned: true, stars: 1, medalEarned: false, previousStep: 3, step: 4 });
+    expect(play(true)).toEqual({ starEarned: true, standOpened: null, stars: 1, medalEarned: false, previousStep: 3, step: 4 });
     expect(store.getStep(id, 'fox')).toBe(4);
   });
 
   it('goes down without a star after a failed round', () => {
     const { store, id, play } = setup();
     play(true);
-    expect(play(false)).toEqual({ starEarned: false, stars: 1, medalEarned: false, previousStep: 4, step: 3 });
+    expect(play(false)).toEqual({ starEarned: false, standOpened: null, stars: 1, medalEarned: false, previousStep: 4, step: 3 });
     expect(store.getStars(id, 'fox')).toBe(1);
   });
 
@@ -101,5 +101,23 @@ describe('applyRoundResult and "last played"', () => {
     expect(store.getLastPlayed(id, 'fox')).toBeNull();
     play(false);
     expect(store.getLastPlayed(id, 'fox')).toEqual(expect.any(Number));
+  });
+});
+
+describe('applyRoundResult in challenge mode', () => {
+  it('names the stand that the second star opens', () => {
+    const { play } = setup();
+    expect(play(true).standOpened).toBeNull();
+    expect(play(true).standOpened).toBe('fox');
+    expect(play(false).standOpened).toBeNull();
+    expect(play(true).standOpened).toBeNull();
+    expect(play(true).standOpened).toBe('owl');
+  });
+
+  it('opens nothing new when challenge mode is off', () => {
+    const { store, id, play } = setup();
+    store.setChallengeMode(id, false);
+    play(true);
+    expect(play(true).standOpened).toBeNull();
   });
 });

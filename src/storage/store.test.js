@@ -163,3 +163,39 @@ describe('last played', () => {
     expect(store.getLastPlayed('a', 'fox')).toEqual(expect.any(Number));
   });
 });
+
+describe('challenge mode', () => {
+  it('is on for new profiles and can be switched per profile', () => {
+    const storage = memoryStorage();
+    const store = createStore(storage);
+    const lina = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+    const ella = store.createProfile({ name: 'Ella', age: 8, avatar: 'girl', language: 'sv' });
+    expect(store.isChallengeMode(lina.id)).toBe(true);
+
+    store.setChallengeMode(lina.id, false);
+    const again = createStore(storage);
+    expect(again.isChallengeMode(lina.id)).toBe(false);
+    expect(again.isChallengeMode(ella.id)).toBe(true);
+  });
+
+  it('is on for profiles stored before the setting existed', () => {
+    const storage = memoryStorage();
+    const old = { id: 'old', name: 'Mo', birthYear: 2019, avatar: 'boy', language: 'de', steps: {}, stars: { boy: { fox: 3 } } };
+    storage.setItem('animal-park/v1', JSON.stringify({ profiles: [old] }));
+    const store = createStore(storage);
+    expect(store.isChallengeMode('old')).toBe(true);
+    expect(store.getTotalStars('old')).toBe(3);
+  });
+
+  it('counts the stars of all avatars and animals together', () => {
+    const store = createStore(memoryStorage());
+    const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+    expect(store.getTotalStars(id)).toBe(0);
+    store.addStar(id, 'fox');
+    store.addStar(id, 'bee');
+    store.updateProfile(id, { avatar: 'girl' });
+    store.addStar(id, 'fox');
+    expect(store.getStars(id, 'fox')).toBe(1);
+    expect(store.getTotalStars(id)).toBe(3);
+  });
+});

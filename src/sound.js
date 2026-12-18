@@ -57,6 +57,47 @@ export function createSound(storage = globalThis.localStorage) {
     }
   }
 
+  // A firework rocket: a soft rising "pfff" of filtered noise, then a round
+  // "plopp" as it bursts after `rise` seconds (fireworks.js).
+  let noise = null;
+  function firework(rise = 0.6, volume = 0.12) {
+    if (muted) return;
+    const ctx = audio();
+    if (!ctx) return;
+    if (!noise) {
+      noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.8), ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const at = ctx.currentTime + 0.01;
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(500, at);
+    filter.frequency.exponentialRampToValueAtTime(2600, at + rise);
+    const hissGain = ctx.createGain();
+    hissGain.gain.setValueAtTime(0.0001, at);
+    hissGain.gain.exponentialRampToValueAtTime(volume * 0.7, at + rise * 0.6);
+    hissGain.gain.exponentialRampToValueAtTime(0.0001, at + rise);
+    hiss.connect(filter).connect(hissGain).connect(ctx.destination);
+    hiss.start(at);
+    hiss.stop(at + rise + 0.02);
+
+    const pop = ctx.createOscillator();
+    const popGain = ctx.createGain();
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(520, at + rise);
+    pop.frequency.exponentialRampToValueAtTime(140, at + rise + 0.14);
+    popGain.gain.setValueAtTime(0.0001, at + rise);
+    popGain.gain.linearRampToValueAtTime(volume * 2, at + rise + 0.008);
+    popGain.gain.exponentialRampToValueAtTime(0.0001, at + rise + 0.22);
+    pop.connect(popGain).connect(ctx.destination);
+    pop.start(at + rise);
+    pop.stop(at + rise + 0.25);
+  }
+
   return {
     get muted() {
       return muted;
@@ -90,6 +131,8 @@ export function createSound(storage = globalThis.localStorage) {
     ouch: () => play([[440, 0, 0.08], [330, 0.07, 0.08], [220, 0.14, 0.18]], 'square', 0.06),
     // A tone of the frog's tune game, at `frequency` Hz.
     note: (frequency, duration = 0.6) => mallet(frequency, duration),
+    // A small firework rocket going up and bursting.
+    firework: () => firework(),
     goal: () => play([[523, 0, 0.1], [659, 0.1, 0.1], [784, 0.2, 0.1], [1047, 0.3, 0.12], [784, 0.42, 0.08], [1047, 0.5, 0.35]], 'square', 0.06),
   };
 }
