@@ -384,6 +384,7 @@ function showHud() {
         showHud();
       },
       onSwitchAvatar: () => showAvatarChooser(activeProfile, { fromIsland: true }),
+      onSwitchProfile: () => showProfileList(),
       // Switching the language is allowed on the island, not during a mini-game.
       onLanguage: (next) => {
         store.updateProfile(activeProfile.id, { language: next });

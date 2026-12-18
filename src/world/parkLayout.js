@@ -48,7 +48,7 @@ const OUTER_STAND_DISTANCE = OUTER_LOOP_RADIUS + 4.5;
 // seven places are taken.
 export const STAND_LAYOUT = [
   { id: 'bear', angle: 22.5, roofColor: 0xc0392b },
-  { id: 'octopus', angle: 67.5, distance: 15.5, roofColor: 0x8e5bd0, pool: true, animalHeight: 0.5 },
+  { id: 'octopus', angle: 67.5, distance: 15.5, roofColor: 0x8e5bd0, animalHeight: 0.5 },
   { id: 'owl', angle: 112.5, roofColor: 0x6b8e4e, animalHeight: 0.5 },
   { id: 'rabbit', angle: 157.5, roofColor: 0xf28c28, stripeColor: 0x5cb85c, animalHeight: 0.65 },
   { id: 'rooster', angle: 202.5, roofColor: 0x3b82c4, animalHeight: 0.5 },

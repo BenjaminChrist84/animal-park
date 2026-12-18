@@ -63,7 +63,7 @@ const WOOD = 0xc08850;
 const WOOD_LIGHT = 0xe2b27a;
 const WOOD_DARK = 0x8a5a33;
 
-function createStandFrame({ roofColor, stripeColor = 0xfff8ec, pool }) {
+function createStandFrame({ roofColor, stripeColor = 0xfff8ec }) {
   const frame = new THREE.Group();
 
   // Counter with a coloured stripe on the front.
@@ -99,25 +99,8 @@ function createStandFrame({ roofColor, stripeColor = 0xfff8ec, pool }) {
 
   // The sign on the roof comes with the decoration (standDecor.js).
 
-  if (pool) {
-    // A wooden tub of sea water for the octopus.
-    const tub = shaded(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.75, 1.05, 12), material(WOOD)));
-    tub.position.set(0, 0.525, -0.35);
-    frame.add(tub);
-    for (const y of [0.25, 0.85]) {
-      const hoop = shaded(new THREE.Mesh(new THREE.TorusGeometry(0.8 - y * 0.05, 0.035, 4, 16), material(WOOD_DARK)));
-      hoop.rotation.x = Math.PI / 2;
-      hoop.position.set(0, y, -0.35);
-      frame.add(hoop);
-    }
-    const water = new THREE.Mesh(new THREE.CircleGeometry(0.75, 12), material(0x52c7e0));
-    water.rotation.x = -Math.PI / 2;
-    water.position.set(0, 1.06, -0.35);
-    frame.add(water);
-  } else {
-    // A small step, so the animal looks over the counter.
-    frame.add(box(1.6, 0.35, 1.1, WOOD_DARK, [0, 0.175, -0.3]));
-  }
+  // A small step, so the animal looks over the counter.
+  frame.add(box(1.6, 0.35, 1.1, WOOD_DARK, [0, 0.175, -0.3]));
   return frame;
 }
 

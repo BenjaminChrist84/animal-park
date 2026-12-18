@@ -1,8 +1,8 @@
-// The grown-up octopus in the pool of its stand, built in code in the chunky style
+// The grown-up octopus behind the counter of its stand, built in code in the chunky style
 // of Kenney's Cube Pets (see modelKit.js). Faces +z.
 // A big block head with spots, big eyes and a smile, and eight tentacles (children
 // like to count them) of tapering blocks with suckers, which curl and wave. It
-// bobs in the water and its head breathes.
+// bobs gently and its head breathes.
 // Returns a controller: { object, update(dt, time) }.
 import * as THREE from 'three';
 import { bakeStatic } from '../merge.js';

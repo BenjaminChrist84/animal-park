@@ -228,6 +228,17 @@ h2 {
   font-size: 1.8rem;
 }
 
+/* The small round button next to the name badge: back to the list of children. */
+.hud-switch-profile {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px;
+  font-size: 1.4rem;
+  line-height: 1;
+  background: var(--paper);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.08);
+}
+
 #dialog {
   position: fixed;
   left: 50%;

@@ -7,7 +7,7 @@ import { createSoundButton } from './soundButton.js';
 // `next` is the next stand that opens in challenge mode and the stars still missing
 // for it ({ animal, stars }), or null when nothing is closed; a tap reads it out.
 // A tap on the name badge opens the avatar chooser, which also leads to the profile list.
-export function renderHud({ profile, t, inGame, next = null, muted, onSwitchAvatar, onLanguage, onToggleSound, onSpeakNext }) {
+export function renderHud({ profile, t, inGame, next = null, muted, onSwitchAvatar, onSwitchProfile, onLanguage, onToggleSound, onSpeakNext }) {
   const soundButton = createSoundButton({ t, muted, onToggle: onToggleSound });
   if (inGame) return el('div', { className: 'hud hud-in-game' }, [soundButton]);
 
@@ -19,6 +19,13 @@ export function renderHud({ profile, t, inGame, next = null, muted, onSwitchAvat
         { className: 'hud-profile', attrs: { type: 'button', title: t('profiles.switchAvatar'), 'aria-label': `${t('profiles.switchAvatar')}: ${profile.name}` }, onClick: onSwitchAvatar },
         [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
       ),
+      // Back to the list of children, e.g. when a brother or sister takes a turn.
+      el('button', {
+        className: 'hud-switch-profile',
+        text: '👥',
+        attrs: { type: 'button', title: t('hud.switchProfile'), 'aria-label': t('hud.switchProfile') },
+        onClick: onSwitchProfile,
+      }),
       next &&
         el(
           'button',
