@@ -6,7 +6,8 @@ import { createSoundButton } from './soundButton.js';
 // During a mini-game only the sound button is shown: the language may not change then.
 // `next` is the next stand that opens in challenge mode and the stars still missing
 // for it ({ animal, stars }), or null when nothing is closed; a tap reads it out.
-export function renderHud({ profile, t, inGame, next = null, muted, onSwitchProfile, onLanguage, onToggleSound, onSpeakNext }) {
+// A tap on the name badge opens the avatar chooser, which also leads to the profile list.
+export function renderHud({ profile, t, inGame, next = null, muted, onSwitchAvatar, onLanguage, onToggleSound, onSpeakNext }) {
   const soundButton = createSoundButton({ t, muted, onToggle: onToggleSound });
   if (inGame) return el('div', { className: 'hud hud-in-game' }, [soundButton]);
 
@@ -15,7 +16,7 @@ export function renderHud({ profile, t, inGame, next = null, muted, onSwitchProf
     el('div', { className: 'hud-left' }, [
       el(
         'button',
-        { className: 'hud-profile', attrs: { type: 'button', title: t('hud.switchProfile') }, onClick: onSwitchProfile },
+        { className: 'hud-profile', attrs: { type: 'button', title: t('profiles.switchAvatar'), 'aria-label': `${t('profiles.switchAvatar')}: ${profile.name}` }, onClick: onSwitchAvatar },
         [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
       ),
       next &&

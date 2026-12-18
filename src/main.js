@@ -8,7 +8,7 @@ import { COMMANDS, createCommandBus } from './input/commands.js';
 import { attachPointerInput } from './input/pointerInput.js';
 import { attachKeyboardInput } from './input/keyboardInput.js';
 import { createWorld } from './world/world.js';
-import { renderTitle, renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection } from './ui/screens.js';
+import { renderTitle, renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection, renderAvatarChooser, renderAvatarConfirm } from './ui/screens.js';
 import { renderParentArea } from './ui/parentArea.js';
 import { buildOverview, changeStep } from './parentArea/overview.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
@@ -32,6 +32,8 @@ let language = detectLanguage(navigator.language);
 let activeProfile = null;
 let openStandId = null;
 let activeGame = null;
+// While the avatar chooser is open: { back } closes its topmost part.
+let avatarChooser = null;
 
 const t = (key, params) => translate(language, key, params);
 
@@ -145,6 +147,7 @@ function showProfileList() {
           },
         }),
       onMedals: showMedalCollection,
+      onSwitchAvatar: (profile) => showAvatarChooser(profile),
       onParents: () =>
         showParentGate({
           message: t('parentGate.openParents'),
@@ -182,6 +185,75 @@ function showMedalCollection(profile) {
       onBack: showProfileList,
     }),
   );
+}
+
+// Choosing another avatar (docs/adr/0002): stars and medals stay with each avatar,
+// so a new one starts at 0 and the chooser says so first. The open stands and the
+// difficulty steps belong to the profile and stay. From the island (`fromIsland`)
+// it goes back to the same spot there, otherwise back to the profile list.
+function showAvatarChooser(profile, { fromIsland = false } = {}) {
+  if (fromIsland) {
+    closeStand();
+    world.player.stop();
+    show(hudRoot, null);
+  } else {
+    setLanguage(profile.language);
+  }
+  let confirm = null;
+
+  const leave = () => {
+    avatarChooser = null;
+    if (fromIsland) returnToIsland();
+    else showProfileList();
+  };
+  const closeConfirm = () => {
+    confirm.node.remove();
+    confirm = null;
+    speech.stop();
+    chooser.focus();
+  };
+  const switchTo = (avatar, line) => {
+    store.setAvatar(profile.id, avatar);
+    sound.star();
+    leave();
+    say(line);
+  };
+  const choose = (avatar) => {
+    if (avatar === profile.avatar) return leave();
+    const { stars } = store.getAvatarProgress(profile.id, avatar);
+    if (stars > 0) {
+      return switchTo(avatar, stars === 1 ? t('avatars.welcomeBackOne') : t('avatars.welcomeBack', { stars }));
+    }
+    const fresh = t(`avatars.startFresh.${avatar}`);
+    const text = store.getAvatarProgress(profile.id, profile.avatar).stars > 0
+      ? t('avatars.confirm', { fresh, keeps: t(`avatars.keeps.${profile.avatar}`) })
+      : t('avatars.confirmNoStars', { fresh });
+    confirm = renderAvatarConfirm({ t, avatar, text, onSpeak: say, onConfirm: () => switchTo(avatar, t('avatars.newStart')), onCancel: closeConfirm });
+    overlayRoot.append(confirm.node);
+    confirm.focus();
+    say(text);
+  };
+
+  const chooser = renderAvatarChooser({
+    t,
+    profile,
+    progressOf: (avatar) => store.getAvatarProgress(profile.id, avatar),
+    muted: sound.muted,
+    onToggleSound: toggleSound,
+    onSpeak: say,
+    onChoose: choose,
+    onBack: leave,
+    onSwitchProfile: fromIsland
+      ? () => {
+          avatarChooser = null;
+          showProfileList();
+        }
+      : null,
+  });
+  avatarChooser = { back: () => (confirm ? closeConfirm() : leave()) };
+  show(overlayRoot, chooser.node);
+  chooser.focus();
+  say(chooser.prompt);
 }
 
 function showProfileForm(initial) {
@@ -283,6 +355,15 @@ function enterIsland(profile) {
   updateMusic();
 }
 
+// Back from the avatar chooser to where the avatar stood, now perhaps another one
+// with its own worn medal.
+function returnToIsland() {
+  show(overlayRoot, null);
+  world.player.setAvatar(activeProfile.avatar);
+  world.player.setMedal(store.getWornMedal(activeProfile.id));
+  showHud();
+}
+
 function showHud() {
   show(
     hudRoot,
@@ -302,7 +383,7 @@ function showHud() {
         sound.toggleMuted();
         showHud();
       },
-      onSwitchProfile: showProfileList,
+      onSwitchAvatar: () => showAvatarChooser(activeProfile, { fromIsland: true }),
       // Switching the language is allowed on the island, not during a mini-game.
       onLanguage: (next) => {
         store.updateProfile(activeProfile.id, { language: next });
@@ -413,6 +494,12 @@ commands.subscribe((command) => {
   if (command.type === COMMANDS.DIRECTION) heldDirections.push({ x: command.x, z: command.z });
   if (command.type === COMMANDS.RELEASE && command.of === COMMANDS.DIRECTION) {
     heldDirections = heldDirections.filter((held) => held.x !== command.x || held.z !== command.z);
+  }
+  // The avatar chooser lies over everything: Escape (`back`) closes it.
+  if (avatarChooser) {
+    heldDirections = [];
+    if (command.type === COMMANDS.BACK) avatarChooser.back();
+    return;
   }
   // A running mini-game handles commands itself.
   if (!activeProfile || activeGame) {

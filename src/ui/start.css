@@ -460,6 +460,23 @@
   font-size: 1.5rem;
 }
 
+/* Below the ticket: the child picks another avatar. */
+.profile-avatar {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  background: white;
+  box-shadow: 0 0 0 3px var(--wood), 0 4px 0 3px var(--wood-dark);
+}
+
 /* --- Creating a profile ------------------------------------------------- */
 
 .form-cards {
@@ -748,6 +765,120 @@
 .medal-card.is-worn .medal-status {
   color: var(--ink);
   font-weight: 700;
+}
+
+/* --- Switching the avatar ---------------------------------------------- */
+
+.avatars-hint {
+  margin-top: 2px !important;
+}
+
+.avatar-list {
+  position: relative;
+  z-index: 1;
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
+  max-width: 980px;
+}
+
+.avatar-card {
+  position: relative;
+  width: 180px;
+  padding: 18px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border-radius: 24px;
+  background: var(--card);
+  border: 4px solid var(--wood);
+  box-shadow: 0 6px 0 var(--wood-dark), 0 12px 20px rgb(60 40 10 / 0.18);
+  animation: card-pop 0.45s ease-out both;
+  animation-delay: calc(0.3s + var(--i) * 0.06s);
+}
+
+.avatar-card .avatar-badge {
+  width: 96px;
+  height: 96px;
+  font-size: 3.3rem;
+}
+
+.avatar-card.is-current {
+  border-color: #e0ae0c;
+  background: #fff8d6;
+  box-shadow: 0 6px 0 #b8890a, 0 0 0 6px rgb(255 214 102 / 0.6), 0 12px 20px rgb(60 40 10 / 0.18);
+}
+
+.avatar-card.is-current .avatar-badge {
+  box-shadow: 0 0 0 4px var(--tint), 0 0 0 9px var(--card), 0 0 22px 8px rgb(255 214 102 / 0.9);
+}
+
+.avatar-current {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: white;
+  background: var(--accent);
+  box-shadow: 0 3px 0 var(--accent-dark);
+}
+
+.avatar-medals {
+  background: #fde7c2;
+}
+
+.avatars-screen .parents-entry {
+  margin-top: 28px;
+}
+
+.avatar-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar-confirm .avatar-badge {
+  width: 110px;
+  height: 110px;
+  font-size: 3.8rem;
+}
+
+.avatar-confirm-text {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.avatar-confirm .actions {
+  justify-content: center;
+}
+
+/* Phones: two avatars per row. */
+@media (max-width: 500px) {
+  .avatar-list {
+    gap: 22px 14px;
+  }
+
+  .avatar-card {
+    width: 150px;
+    padding: 16px 8px 16px;
+  }
+
+  .avatar-card .avatar-badge {
+    width: 80px;
+    height: 80px;
+    font-size: 2.8rem;
+  }
 }
 
 /* --- Entrances ---------------------------------------------------------- */

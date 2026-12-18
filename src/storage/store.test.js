@@ -199,3 +199,59 @@ describe('challenge mode', () => {
     expect(store.getTotalStars(id)).toBe(3);
   });
 });
+
+describe('switching the avatar', () => {
+  function setup() {
+    const storage = memoryStorage();
+    const store = createStore(storage);
+    const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+    return { storage, store, id };
+  }
+
+  it('starts the new avatar at 0 stars and brings the old ones back on return', () => {
+    const { storage, store, id } = setup();
+    for (let i = 0; i < MEDAL_STARS; i += 1) store.addStar(id, 'fox');
+    store.addStar(id, 'owl');
+    store.setWornMedal(id, 'fox');
+    store.setStep(id, 'fox', 4);
+
+    store.setAvatar(id, 'girl');
+    expect(store.getProfile(id).avatar).toBe('girl');
+    expect(store.getStars(id, 'fox')).toBe(0);
+    expect(store.getWornMedal(id)).toBeNull();
+    // The difficulty step belongs to the profile, and all avatars' stars still count.
+    expect(store.getStep(id, 'fox')).toBe(4);
+    expect(store.getTotalStars(id)).toBe(MEDAL_STARS + 1);
+
+    const reloaded = createStore(storage);
+    reloaded.setAvatar(id, 'cat');
+    expect(reloaded.getStars(id, 'fox')).toBe(MEDAL_STARS);
+    expect(reloaded.getWornMedal(id)).toBe('fox');
+  });
+
+  it('counts the stars and medals of each avatar over all animals', () => {
+    const { store, id } = setup();
+    for (let i = 0; i < MEDAL_STARS; i += 1) store.addStar(id, 'fox');
+    store.addStar(id, 'owl');
+    store.addStar(id, 'owl');
+
+    expect(store.getAvatarProgress(id, 'cat')).toEqual({ stars: MEDAL_STARS + 2, medals: 1 });
+    expect(store.getAvatarProgress(id, 'fox')).toEqual({ stars: 0, medals: 0 });
+  });
+
+  it('reads profiles stored without stars as 0', () => {
+    const storage = memoryStorage();
+    storage.setItem('animal-park/v1', JSON.stringify({ profiles: [{ id: 'a', name: 'A', birthYear: 2019, avatar: 'boy', language: 'de', steps: {} }] }));
+    const store = createStore(storage);
+
+    expect(store.getAvatarProgress('a', 'boy')).toEqual({ stars: 0, medals: 0 });
+    store.setAvatar('a', 'fox');
+    expect(store.getProfile('a').avatar).toBe('fox');
+  });
+
+  it('refuses an unknown avatar', () => {
+    const { store, id } = setup();
+    expect(() => store.setAvatar(id, 'dragon')).toThrow();
+    expect(store.getProfile(id).avatar).toBe('cat');
+  });
+});

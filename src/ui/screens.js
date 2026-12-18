@@ -1,4 +1,5 @@
-// Full-screen overlays: the title, choosing and creating a profile, the medal collection and the parent gate.
+// Full-screen overlays: the title, choosing and creating a profile, the medal collection,
+// switching the avatar and the parent gate.
 // The parent area (parentArea.js) builds on the shared parts exported here.
 import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
@@ -108,7 +109,7 @@ export function renderTitle({ t, language, muted, onToggleSound, onLanguage, onS
 
 // `hasMedals(profile)` decides whether the card offers the medal collection;
 // `statsOf(profile)` gives the stars and the worn medal of the current avatar.
-export function renderProfileList({ profiles, t, language, muted, hasMedals, statsOf, onToggleSound, onSpeak, onLanguage, onChoose, onNew, onDelete, onMedals, onParents }) {
+export function renderProfileList({ profiles, t, language, muted, hasMedals, statsOf, onToggleSound, onSpeak, onLanguage, onChoose, onNew, onDelete, onMedals, onSwitchAvatar, onParents }) {
   const cards = profiles.map((profile, i) => {
     const { stars, medal } = statsOf(profile);
     const card = el('div', { className: 'profile-card' }, [
@@ -128,6 +129,11 @@ export function renderProfileList({ profiles, t, language, muted, hasMedals, sta
           attrs: { type: 'button', 'aria-label': `${t('medals.title')}: ${profile.name}` },
           onClick: () => onMedals(profile),
         }),
+      el('button', {
+        className: 'profile-avatar',
+        attrs: { type: 'button', 'aria-label': `${t('profiles.switchAvatar')}: ${profile.name}` },
+        onClick: () => onSwitchAvatar(profile),
+      }, [el('span', { text: '🔄', attrs: { 'aria-hidden': 'true' } }), el('span', { text: t('profiles.switchAvatar') })]),
       el('button', {
         className: 'profile-delete',
         text: '🗑',
@@ -193,6 +199,67 @@ export function renderMedalCollection({ t, profile, animals, starsOf, isClosed =
     promptBubble(t, t('medals.hint', { name: profile.name }), onSpeak, 'p'),
     el('div', { className: 'medal-list' }, medals),
   ]);
+}
+
+// Choosing another avatar (GLOSSARY.md: "Avatar"). Each avatar shows what it has
+// collected for this profile, `progressOf(avatar)` -> { stars, medals }; the
+// current one is marked. `onSwitchProfile`, when given, adds a small button to
+// the profile list (from the island the name badge leads here instead).
+export function renderAvatarChooser({ t, profile, progressOf, muted, onToggleSound, onSpeak, onChoose, onBack, onSwitchProfile = null }) {
+  const prompt = `${t('form.avatar')} ${t('avatars.hint')}`;
+  let currentButton = null;
+  const cards = AVATARS.map((avatar, i) => {
+    const { stars, medals } = progressOf(avatar);
+    const isCurrent = avatar === profile.avatar;
+    const label = [t(`avatar.${avatar}`), isCurrent && t('avatars.current'), t('avatars.starsLabel', { stars }), t('avatars.medalsLabel', { medals })];
+    const card = el(
+      'button',
+      {
+        className: `avatar-card${isCurrent ? ' is-current' : ''}`,
+        attrs: { type: 'button', 'aria-pressed': String(isCurrent), 'aria-label': label.filter(Boolean).join(', ') },
+        onClick: () => onChoose(avatar),
+      },
+      [
+        avatarBadge(avatar),
+        el('span', { className: 'avatar-name', text: t(`avatar.${avatar}`) }),
+        el('span', { className: 'ticket-stats' }, [
+          el('span', { className: 'ticket-stars', text: `⭐ ${stars}` }),
+          el('span', { className: 'ticket-stars avatar-medals', text: `🏅 ${medals}` }),
+        ]),
+        isCurrent && el('span', { className: 'avatar-current', text: t('avatars.current') }),
+      ],
+    );
+    card.style.setProperty('--i', String(i));
+    if (isCurrent) currentButton = card;
+    return card;
+  });
+
+  const screen = startScreen('avatars-screen', [
+    topBar({ t, muted, onToggleSound, onBack }),
+    el('div', { className: 'medals-heading' }, [avatarBadge(profile.avatar), el('h1', { className: 'title-plank', text: profile.name })]),
+    el('div', { className: 'start-prompt' }, [
+      el('div', {}, [el('h2', { text: t('form.avatar') }), el('p', { className: 'avatars-hint', text: t('avatars.hint') })]),
+      speakButton(t, prompt, onSpeak),
+    ]),
+    el('div', { className: 'avatar-list' }, cards),
+    onSwitchProfile && el('button', { className: 'parents-entry', text: t('hud.switchProfile'), attrs: { type: 'button' }, onClick: onSwitchProfile }),
+  ]);
+  return { node: screen, prompt, focus: () => currentButton?.focus({ focusVisible: false }) };
+}
+
+// Before switching to an avatar that starts at 0 stars: says so, with its picture.
+export function renderAvatarConfirm({ t, avatar, text, onSpeak, onConfirm, onCancel }) {
+  const yes = el('button', { className: 'primary', text: t('avatars.yes'), attrs: { type: 'button' }, onClick: onConfirm });
+  const box = el('div', { className: 'modal avatar-confirm', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-live': 'polite' } }, [
+    avatarBadge(avatar),
+    el('p', { className: 'avatar-confirm-text', text }),
+    el('div', { className: 'actions' }, [
+      el('button', { text: '🔊', attrs: { type: 'button', 'aria-label': t('start.readAloud') }, onClick: () => onSpeak(text) }),
+      el('button', { text: t('form.back'), attrs: { type: 'button' }, onClick: onCancel }),
+      yes,
+    ]),
+  ]);
+  return { node: el('div', { className: 'backdrop' }, [box]), focus: () => yes.focus() };
 }
 
 function choiceRow(options, { className, itemClass, selected, render, onSelect }) {

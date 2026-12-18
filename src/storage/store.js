@@ -97,6 +97,27 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
       return now().getFullYear() - profile.birthYear;
     },
 
+    // Switches the profile's avatar. Stars, medals and courses stay with each avatar,
+    // so switching back brings them back; the difficulty steps stay with the profile.
+    setAvatar(id, avatar) {
+      if (!AVATARS.includes(avatar)) throw new Error(`Unknown avatar: ${avatar}`);
+      find(id).avatar = avatar;
+      save();
+    },
+
+    // What `avatar` of the profile has collected over all animals: its stars and its
+    // medals (animals with at least MEDAL_STARS stars). The avatar chooser shows it.
+    getAvatarProgress(id, avatar) {
+      let stars = 0;
+      let medals = 0;
+      for (const count of Object.values(find(id).stars?.[avatar] ?? {})) {
+        const n = Number(count) || 0;
+        stars += n;
+        if (n >= MEDAL_STARS) medals += 1;
+      }
+      return { stars, medals };
+    },
+
     getStars(id, animal) {
       const profile = find(id);
       return profile.stars[profile.avatar]?.[animal] ?? 0;
