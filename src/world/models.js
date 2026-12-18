@@ -16,10 +16,11 @@ import { createSquirrel } from './animals/squirrel.js';
 import { createBeaver } from './animals/beaver.js';
 import { createPenguin } from './animals/penguin.js';
 import { createDog } from './animals/dog.js';
+import { createAnimalChild } from './animals/animalChild.js';
 
 // --- Placeholders -----------------------------------------------------------
 
-// Four-legged animal (fox, cat) with a configurable look.
+// Four-legged animal (fox, bear, rabbit) with a configurable look.
 function quadruped({ body, belly, tailTip, snout, earHeight, tailUp }) {
   const group = new THREE.Group();
 
@@ -55,10 +56,6 @@ function quadruped({ body, belly, tailTip, snout, earHeight, tailUp }) {
 
 function placeholderFox() {
   return quadruped({ body: 0xe8742a, belly: 0xf7efe3, tailTip: 0xf7efe3, snout: 0.3, earHeight: 0.28, tailUp: 1.1 });
-}
-
-function placeholderCat() {
-  return quadruped({ body: 0x8d8d99, belly: 0xe6e3ea, tailTip: 0x8d8d99, snout: 0.12, earHeight: 0.2, tailUp: 0.3 });
 }
 
 function placeholderBear() {
@@ -853,13 +850,10 @@ function paintBearBrown(gltf) {
 
 const PET_MODELS = {
   fox: { path: 'pets/animal-fox.glb', placeholder: placeholderFox },
-  cat: { path: 'pets/animal-cat.glb', placeholder: placeholderCat },
   bear: { path: 'pets/animal-polar.glb', placeholder: placeholderBear, prepare: paintBearBrown },
   rabbit: { path: 'pets/animal-bunny.glb', placeholder: placeholderRabbit },
 };
 
-// Animal children are smaller than the grown-ups at the stands.
-const CHILD_SCALE = 0.62;
 const GROWN_UP_SCALE = 1;
 
 function pet(kind, scale) {
@@ -892,8 +886,9 @@ function human(path, look) {
 const AVATAR_BUILDERS = {
   girl: () => human('characters/character-female-b.glb', { shirt: 0xe85d9a, hair: 0x7a4a24, longHair: true }),
   boy: () => human('characters/character-male-f.glb', { shirt: 0x3b82c4, hair: 0x3d2a1a, longHair: false }),
-  cat: () => pet('cat', CHILD_SCALE),
-  fox: () => pet('fox', CHILD_SCALE),
+  // Animal children walk upright like the girl and the boy (see animals/animalChild.js).
+  cat: () => createAnimalChild('cat'),
+  fox: () => createAnimalChild('fox'),
 };
 
 // Where a medal hangs on each avatar (in the avatar's own coordinates).
@@ -903,8 +898,8 @@ const MEDAL_SPOTS = {
 // `ribbon` is how far above the disc the ribbon's ends reach (under the chin).
   girl: { position: [0, 0.53, 0.185], scale: 1.1, ribbon: 0.17 },
   boy: { position: [0, 0.56, 0.185], scale: 1.1, ribbon: 0.14 },
-  cat: { position: [0, 0.27, 0.395], scale: 1, ribbon: 0.12 },
-  fox: { position: [0, 0.27, 0.385], scale: 1, ribbon: 0.12 },
+  cat: { position: [0, 0.49, 0.171], scale: 1, ribbon: 0.16 },
+  fox: { position: [0, 0.49, 0.171], scale: 1, ribbon: 0.16 },
 };
 
 export const MEDAL_COLORS = {
