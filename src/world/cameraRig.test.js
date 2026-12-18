@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tourBlend, TOUR_FLY, TOUR_LENGTH, TOUR_STAY } from './cameraRig.js';
+import { tourArc, tourBlend, TOUR_ARC_HEIGHT, TOUR_FLY, TOUR_LENGTH, TOUR_STAY } from './cameraRig.js';
 
 describe('look-over to a stand that just opened', () => {
   it('starts and ends at the usual view', () => {
@@ -24,5 +24,15 @@ describe('look-over to a stand that just opened', () => {
   it('lasts a few seconds', () => {
     expect(TOUR_LENGTH).toBeGreaterThan(5);
     expect(TOUR_LENGTH).toBeLessThan(9);
+  });
+});
+
+describe('the look-over flies over the trees', () => {
+  it('climbs on the way and is level at the stand and at home', () => {
+    expect(tourArc(0)).toBe(0);
+    expect(tourArc(TOUR_FLY / 2)).toBeCloseTo(TOUR_ARC_HEIGHT);
+    expect(tourArc(TOUR_FLY + TOUR_STAY / 2)).toBe(0);
+    expect(tourArc(TOUR_LENGTH - TOUR_FLY / 2)).toBeCloseTo(TOUR_ARC_HEIGHT);
+    expect(tourArc(TOUR_LENGTH)).toBe(0);
   });
 });

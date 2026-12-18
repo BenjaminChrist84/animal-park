@@ -65,6 +65,15 @@ const ease = (t) => t * t * (3 - 2 * t);
 
 // How far the camera is from its usual place (0) towards the stand (1) at `time`
 // seconds into the look-over.
+// How high the camera climbs above the straight line on its way, so that it flies
+// over the trees: highest halfway, none while it stays at the stand.
+export const TOUR_ARC_HEIGHT = 7;
+export function tourArc(time) {
+  if (time <= 0 || time >= TOUR_LENGTH) return 0;
+  const flight = time < TOUR_FLY ? time / TOUR_FLY : time > TOUR_FLY + TOUR_STAY ? (TOUR_LENGTH - time) / TOUR_FLY : null;
+  return flight === null ? 0 : Math.sin(Math.PI * flight) * TOUR_ARC_HEIGHT;
+}
+
 export function tourBlend(time) {
   if (time <= 0 || time >= TOUR_LENGTH) return 0;
   if (time < TOUR_FLY) return ease(time / TOUR_FLY);

@@ -5,7 +5,7 @@ import { createPlayer } from './player.js';
 import { applyDaylightToLights, createEnvironment, createLights } from './environment.js';
 import { createClock } from './daylight.js';
 import { createDayNight } from './daynight.js';
-import { nextHeading, screenToGround, tourBlend, TOUR_FLY, TOUR_LENGTH } from './cameraRig.js';
+import { nextHeading, screenToGround, tourArc, tourBlend, TOUR_FLY, TOUR_LENGTH } from './cameraRig.js';
 import { planRoute } from './pathfinding.js';
 import { BEACH_RADIUS, START_HEADING, START_POSITION } from './parkLayout.js';
 import { nextOrbitAngle, orbitPose } from './showcase.js';
@@ -163,6 +163,7 @@ export function createWorld(canvas) {
     // Blend between the usual follow view and the view of the stand.
     const blend = tourBlend(tour.time);
     tourCamera.lerpVectors(followPosition, tour.camera, blend);
+    tourCamera.y += tourArc(tour.time);
     tourLook.lerpVectors(lookTarget, tour.look, blend);
     camera.position.copy(tourCamera);
     camera.lookAt(tourLook);
@@ -187,7 +188,8 @@ export function createWorld(canvas) {
     const dt = Math.min(timer.getDelta(), 0.1);
     const time = timer.getElapsed();
     player.update(dt);
-    island.update(dt, time, { cameraPosition: camera.position, avatarPosition: player.root.position });
+    // Trees between the camera and what it looks at turn see-through: the avatar, or the stand on a look-over.
+    island.update(dt, time, { cameraPosition: camera.position, avatarPosition: tour ? tour.stand.object.position : player.root.position });
     environment.update(dt, time);
     dayNight.update(dt);
     updateStandLight(player.root.position, dt);
