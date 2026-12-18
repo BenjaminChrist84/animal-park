@@ -5,7 +5,7 @@ import { createPlayer } from './player.js';
 import { applyDaylightToLights, createEnvironment, createLights } from './environment.js';
 import { createClock } from './daylight.js';
 import { createDayNight } from './daynight.js';
-import { nextHeading, screenToGround } from './cameraRig.js';
+import { nextHeading, screenToGround, tourBlend, TOUR_FLY, TOUR_LENGTH } from './cameraRig.js';
 import { planRoute } from './pathfinding.js';
 import { BEACH_RADIUS, START_HEADING, START_POSITION } from './parkLayout.js';
 import { nextOrbitAngle, orbitPose } from './showcase.js';
@@ -112,6 +112,8 @@ export function createWorld(canvas) {
   // across the avatar (see cameraRig.js).
   let heading = START_HEADING;
   const cameraGoal = new THREE.Vector3();
+  // The usual view behind the avatar; a look-over (below) may move the camera away from it.
+  const followPosition = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
   function followPlayer(dt, snap = false) {
     const avatar = player.root.position;
@@ -120,12 +122,51 @@ export function createWorld(canvas) {
     const forwardZ = Math.cos(heading);
     cameraGoal.set(avatar.x - forwardX * CAMERA_DISTANCE, CAMERA_HEIGHT, avatar.z - forwardZ * CAMERA_DISTANCE);
     // The heading is already smooth; the position only softens the avatar's steps.
-    if (snap) camera.position.copy(cameraGoal);
-    else camera.position.lerp(cameraGoal, Math.min(1, dt * 6));
-    lookTarget.set(camera.position.x + forwardX * (CAMERA_DISTANCE + LOOK_AHEAD), LOOK_HEIGHT, camera.position.z + forwardZ * (CAMERA_DISTANCE + LOOK_AHEAD));
+    if (snap) followPosition.copy(cameraGoal);
+    else followPosition.lerp(cameraGoal, Math.min(1, dt * 6));
+    lookTarget.set(followPosition.x + forwardX * (CAMERA_DISTANCE + LOOK_AHEAD), LOOK_HEIGHT, followPosition.z + forwardZ * (CAMERA_DISTANCE + LOOK_AHEAD));
+    camera.position.copy(followPosition);
     camera.lookAt(lookTarget);
   }
   followPlayer(0, true);
+
+  // The look-over to a stand that just opened: the stand opens when the camera is there.
+  // Walking ends it at once (the stand then opens right away).
+  let tour = null;
+  const tourCamera = new THREE.Vector3();
+  const tourLook = new THREE.Vector3();
+  function startTour(stand) {
+    const front = stand.visitPoint.clone().sub(stand.object.position).setY(0).normalize();
+    tour = {
+      stand,
+      time: 0,
+      opened: false,
+      from: player.root.position.clone(),
+      camera: stand.object.position.clone().addScaledVector(front, camera.aspect < 0.8 ? 12 : 9).setY(3.6), // further back on a narrow phone
+      look: stand.object.position.clone().setY(4.2),
+    };
+  }
+  function openTourStand() {
+    if (!tour || tour.opened) return;
+    tour.opened = true;
+    island.setStandOpen(tour.stand.id, true, { celebrate: true });
+  }
+  function lookOver(dt) {
+    tour.time += dt;
+    if (tour.time >= TOUR_FLY) openTourStand();
+    const walked = player.root.position.distanceTo(tour.from) > 0.3;
+    if (walked || tour.time >= TOUR_LENGTH) {
+      openTourStand();
+      tour = null;
+      return;
+    }
+    // Blend between the usual follow view and the view of the stand.
+    const blend = tourBlend(tour.time);
+    tourCamera.lerpVectors(followPosition, tour.camera, blend);
+    tourLook.lerpVectors(lookTarget, tour.look, blend);
+    camera.position.copy(tourCamera);
+    camera.lookAt(tourLook);
+  }
 
   // Behind the start screens the camera circles the island instead (showcase.js).
   // It stands still for children who prefer less motion.
@@ -152,7 +193,10 @@ export function createWorld(canvas) {
     updateStandLight(player.root.position, dt);
     applyDaylight(time);
     if (showcase) orbit(dt);
-    else followPlayer(dt);
+    else {
+      followPlayer(dt);
+      if (tour) lookOver(dt);
+    }
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);
@@ -197,10 +241,15 @@ export function createWorld(canvas) {
 
     // Challenge mode: `open` is the set of open stand ids; the stands in `celebrate`
     // open with sparkles and fireworks, all others change at once.
+    // The first celebrated stand gets a look-over by the camera and opens when the
+    // camera is there (not for children who prefer less motion).
     setOpenStands(open, { celebrate = [] } = {}) {
+      const looked = !showcase && !reducedMotion?.matches ? island.stands.find((s) => s.id === celebrate[0]) : null;
       for (const stand of island.stands) {
+        if (stand === looked) continue;
         island.setStandOpen(stand.id, open.has(stand.id), { celebrate: celebrate.includes(stand.id) });
       }
+      if (looked) startTour(looked);
     },
 
     // `callback` runs as each firework rocket goes up (for its sound).

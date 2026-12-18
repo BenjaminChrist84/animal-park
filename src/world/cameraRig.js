@@ -54,3 +54,20 @@ export function screenToGround(direction, heading) {
     z: right.z * direction.x - forward.z * direction.z,
   };
 }
+
+// A short look over to a stand that just opened (challenge mode): the camera flies
+// there, stays while the stand opens with its fireworks, and flies back.
+export const TOUR_FLY = 1.4;
+export const TOUR_STAY = 4.6;
+export const TOUR_LENGTH = TOUR_FLY * 2 + TOUR_STAY;
+
+const ease = (t) => t * t * (3 - 2 * t);
+
+// How far the camera is from its usual place (0) towards the stand (1) at `time`
+// seconds into the look-over.
+export function tourBlend(time) {
+  if (time <= 0 || time >= TOUR_LENGTH) return 0;
+  if (time < TOUR_FLY) return ease(time / TOUR_FLY);
+  if (time < TOUR_FLY + TOUR_STAY) return 1;
+  return ease((TOUR_LENGTH - time) / TOUR_FLY);
+}
