@@ -45,3 +45,9 @@ _Avoid: settings, admin area._
 
 **Practice language** (`practiceLanguage`): The language the parrot's mini-game practises: always the one of German and Swedish that the profile has not set as its language. German "Übungssprache".
 _Avoid: foreign language (Fremdsprache), target language._
+
+**Challenge mode** (`challengeMode`): The default way a profile plays the island: at first only two stands are open, and every two stars open the next one, in a fixed order with the easy games first. The stars of all the child's avatars count together, so a stand once open stays open when the avatar changes. Grown-ups can turn it off per profile in the parent area; then all stands are open.
+_Avoid: level, unlock mode._
+
+**Closed stand** (`closed`): A stand that challenge mode has not opened yet. Its awning is shut, a cord hangs in front, its animal sleeps and tells the child how many stars are still missing.
+_Avoid: locked level._
