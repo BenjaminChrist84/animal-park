@@ -436,3 +436,22 @@
   30% { transform: rotate(-12deg); }
   70% { transform: rotate(10deg); }
 }
+
+/* A dragged picture floats; .ele-option alone would keep it in the row. */
+.ele-option.drag-ghost {
+  position: fixed;
+}
+
+/* The spot on the shelf under a dragged picture (see dragToTarget.js). */
+.ele-frame.is-gap.is-drop-target {
+  outline-offset: 2px;
+  border-style: solid;
+  background: rgb(255 210 63 / 0.4);
+}
+
+.ele-shelf.is-drop-target {
+  outline-offset: 6px;
+  border-radius: 20px;
+  box-shadow: none;
+  background: rgb(255 210 63 / 0.3);
+}

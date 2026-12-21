@@ -46,10 +46,11 @@ function makeGhost(piece, rect, className) {
   if (className) ghost.classList.add(className);
   const from = piece.querySelectorAll('canvas');
   ghost.querySelectorAll('canvas').forEach((canvas, i) => canvas.getContext('2d')?.drawImage(from[i], 0, 0));
-  // Inline, so the game's own transitions and animations of the piece do not get in the way.
+  // Inline, so the game's own transforms, transitions and animations of the piece do not
+  // get in the way. It moves with `translate`, which a `scale` from `ghostClass` leaves alone.
   Object.assign(ghost.style, {
     left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
-    transition: 'none', animation: 'none',
+    transform: 'none', transition: 'none', animation: 'none',
   });
   return ghost;
 }
@@ -93,14 +94,14 @@ export function attachDragToTarget(piece, { targets, onDrop, onPress, canDrag = 
   }
 
   function follow(event) {
-    ghost.style.transform = `translate(${event.clientX - press.x}px, ${event.clientY - press.y}px)`;
+    ghost.style.translate = `${event.clientX - press.x}px ${event.clientY - press.y}px`;
     highlight(targetAt(event.clientX, event.clientY));
   }
 
   function snapBack(copy) {
     if (reducedMotion()) return copy.remove();
-    copy.style.transition = `transform ${SNAP_BACK_MS}ms ease-out`;
-    copy.style.transform = 'translate(0, 0)';
+    copy.style.transition = `translate ${SNAP_BACK_MS}ms ease-out`;
+    copy.style.translate = '0 0';
     setTimeout(() => copy.remove(), SNAP_BACK_MS + 40);
   }
 

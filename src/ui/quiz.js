@@ -7,6 +7,7 @@ import './quiz.css';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { quitButton } from './closeButton.js';
 import { readable } from './readAloud.js';
+import { attachDragToTarget } from './dragToTarget.js';
 import { COMMANDS } from '../input/commands.js';
 
 const SYMBOLS = { 'fox.task.plus': '+', 'fox.task.minus': '−', 'fox.task.times': '·' };
@@ -149,6 +150,24 @@ function header({ t, animal, index, total, emit }) {
   ]);
 }
 
+// Where a letter tile can be dragged to, besides tapping it: in a spelling task onto the
+// next empty slot, in a gap word such as "H_nd" onto the gap. A tap fills exactly that
+// slot or gap, so a drop there emits the same `select` as the tap. Other tasks have
+// no place to drop on and stay tap-only.
+export function dropKind(task) {
+  if (task.spell) return 'slot';
+  if (typeof task.text === 'string' && task.text.includes('_')) return 'gap';
+  return null;
+}
+
+function dropTargets(node, kind) {
+  if (kind === 'slot') {
+    const next = node.querySelector('.quiz-slot:not(.is-filled):not(.is-correct):not(.is-shown)');
+    return next ? [next] : [];
+  }
+  return [...node.querySelectorAll('.quiz-gap')];
+}
+
 // `onSpeakFeedback` reads the feedback after an answer again when it is tapped, e.g.
 // with a word in another language; without it the feedback's text is read.
 export function renderQuizTask({ t, animal, task, index, total, onRepeat, onSpeakFeedback, emit, stage = null }) {
@@ -161,7 +180,7 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, onSpea
     }),
   );
 
-  return el('div', { className: `quiz is-${animal}`, attrs: { 'data-animal': animal } }, [
+  const node = el('div', { className: `quiz is-${animal}`, attrs: { 'data-animal': animal } }, [
     scenery(animal),
     header({ t, animal, index, total, emit }),
     el('div', { className: 'quiz-card' }, [
@@ -192,6 +211,18 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, onSpea
       readable(el('p', { className: 'quiz-feedback', attrs: { 'aria-live': 'polite' } }), onSpeakFeedback),
     ]),
   ]);
+
+  const kind = stage ? null : dropKind(task);
+  if (kind) {
+    node.classList.add(`has-drop-${kind}`);
+    task.options.forEach((value, i) => attachDragToTarget(options[i], {
+      layer: node,
+      ghostClass: 'quiz-tile-ghost',
+      targets: () => dropTargets(node, kind),
+      onDrop: () => emit({ type: COMMANDS.SELECT, target: { kind: 'choice', value } }),
+    }));
+  }
+  return node;
 }
 
 // A right letter of a spelling task: it flies from its tile into the next slot.

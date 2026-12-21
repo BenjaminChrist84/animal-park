@@ -7,6 +7,7 @@ import './elephant.css';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { quitButton } from './closeButton.js';
 import { readable } from './readAloud.js';
+import { attachDragToTarget } from './dragToTarget.js';
 import { COMMANDS } from '../input/commands.js';
 import { emojiOf } from '../minigames/elephant/pictures.js';
 
@@ -183,8 +184,14 @@ export function renderElephantView({ t, onRepeat, emit }) {
         shelf.replaceWith(next);
         shelf = next;
         curtain.classList.remove('is-closed');
+        // A picture can also be dragged onto the shelf: onto the empty spot where the
+        // missing one was, or anywhere on a shuffled shelf without a gap. That is
+        // the same choice as tapping it.
+        const dropSpot = () => [shelf.querySelector('.is-gap') ?? shelf];
         options.replaceChildren(...task.options.map((id) => {
-          const button = targetButton({ kind: 'option', value: id }, 'ele-option', [picture(id)]);
+          const target = { kind: 'option', value: id };
+          const button = targetButton(target, 'ele-option', [picture(id)]);
+          attachDragToTarget(button, { layer: node, targets: dropSpot, onDrop: () => emit({ type: COMMANDS.SELECT, target }) });
           optionButtons.set(id, button);
           return button;
         }));

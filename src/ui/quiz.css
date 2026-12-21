@@ -482,6 +482,36 @@
   animation: quiz-pulse 1.8s ease-in-out infinite;
 }
 
+/* A letter tile can be dragged onto the gap (see dropKind in quiz.js). The gap is
+   small, so it catches a drop a little around itself, too. */
+.quiz.has-drop-gap .quiz-gap {
+  position: relative;
+}
+
+.quiz.has-drop-gap .quiz-gap::before {
+  content: '';
+  position: absolute;
+  inset: -0.3em -0.35em;
+}
+
+.quiz-gap.is-drop-target {
+  animation: none;
+  border-style: solid;
+  background: rgb(255 215 94 / 0.35);
+}
+
+/* A dragged tile floats, smaller than its button, so the gap or slot under it stays visible. */
+.quiz-option.quiz-tile-ghost {
+  position: fixed;
+  scale: 0.7;
+  opacity: 0.88;
+}
+
+.quiz-slot.is-drop-target {
+  outline-offset: 1px;
+  box-shadow: inset 0 5px 8px rgb(0 0 0 / 0.4), 0 0 0 9px rgb(255 183 3 / 0.35);
+}
+
 /* Spelling: a track with one slot per letter */
 .quiz-slots {
   display: flex;
