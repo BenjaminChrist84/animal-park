@@ -7,8 +7,9 @@ import { readable } from './readAloud.js';
 // During a mini-game only the sound button is shown: the language may not change then.
 // `next` is the next stand that opens in challenge mode and the stars still missing
 // for it ({ animal, stars }), or null when nothing is closed; a tap reads it out.
-// A tap on the name badge opens the avatar chooser, which also leads to the profile list.
-export function renderHud({ profile, t, inGame, next = null, muted, onSwitchAvatar, onSwitchProfile, onLanguage, onToggleSound, onSpeakNext }) {
+// A tap on the name badge opens "Wer spielt?": there a child switches profile
+// (another card) or avatar (its own card).
+export function renderHud({ profile, t, inGame, next = null, muted, onSwitchProfile, onLanguage, onToggleSound, onSpeakNext }) {
   const soundButton = createSoundButton({ t, muted, onToggle: onToggleSound });
   if (inGame) return el('div', { className: 'hud hud-in-game' }, [soundButton]);
 
@@ -17,16 +18,9 @@ export function renderHud({ profile, t, inGame, next = null, muted, onSwitchAvat
     el('div', { className: 'hud-left' }, [
       el(
         'button',
-        { className: 'hud-profile', attrs: { type: 'button', title: t('profiles.switchAvatar'), 'aria-label': `${t('profiles.switchAvatar')}: ${profile.name}` }, onClick: onSwitchAvatar },
+        { className: 'hud-profile', attrs: { type: 'button', title: t('profiles.whoIsPlaying'), 'aria-label': `${t('profiles.whoIsPlaying')} ${profile.name}` }, onClick: onSwitchProfile },
         [el('span', { className: 'profile-icon', text: AVATAR_ICONS[profile.avatar] }), el('span', { text: profile.name })],
       ),
-      // Back to the list of children, e.g. when a brother or sister takes a turn.
-      el('button', {
-        className: 'hud-switch-profile',
-        text: '👥',
-        attrs: { type: 'button', title: t('hud.switchProfile'), 'aria-label': t('hud.switchProfile') },
-        onClick: onSwitchProfile,
-      }),
       next &&
         el(
           'button',

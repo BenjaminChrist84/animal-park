@@ -115,11 +115,19 @@ export function renderTitle({ t, language, muted, onToggleSound, onLanguage, onS
 
 // `hasMedals(profile)` decides whether the card offers the medal collection;
 // `statsOf(profile)` gives the stars and the worn medal of the current avatar.
-export function renderProfileList({ profiles, t, language, muted, hasMedals, statsOf, onToggleSound, onSpeak, onLanguage, onChoose, onNew, onDelete, onMedals, onSwitchAvatar, onParents }) {
+// Opened from the island, `currentId` marks the child playing ("Das bist du") and
+// `onClose` adds the ✕ back to the island.
+export function renderProfileList({ profiles, t, language, muted, hasMedals, statsOf, currentId = null, onClose = null, onToggleSound, onSpeak, onLanguage, onChoose, onNew, onDelete, onMedals, onSwitchAvatar, onParents }) {
   const cards = profiles.map((profile, i) => {
     const { stars, medal } = statsOf(profile);
-    const card = el('div', { className: 'profile-card' }, [
-      el('button', { className: 'profile-choose', attrs: { type: 'button' }, onClick: () => onChoose(profile) }, [
+    const isCurrent = profile.id === currentId;
+    const card = el('div', { className: `profile-card${isCurrent ? ' is-current' : ''}` }, [
+      isCurrent && readable(el('span', { className: 'avatar-current', text: t('avatars.current') }), () => onSpeak(`${t('avatars.current')}, ${profile.name}!`)),
+      el('button', {
+        className: 'profile-choose',
+        attrs: { type: 'button', ...(isCurrent ? { 'aria-label': `${profile.name}, ${t('avatars.current')}` } : {}) },
+        onClick: () => onChoose(profile),
+      }, [
         el('span', { className: `ticket-awning avatar-${profile.avatar}`, attrs: { 'aria-hidden': 'true' } }),
         avatarBadge(profile.avatar),
         el('span', { className: 'ticket-name', text: profile.name }),
@@ -158,7 +166,7 @@ export function renderProfileList({ profiles, t, language, muted, hasMedals, sta
   newCard.style.setProperty('--i', String(cards.length));
 
   return startScreen('profiles-screen', [
-    topBar({ t, language, muted, onToggleSound, onLanguage }),
+    topBar({ t, language, muted, onToggleSound, onLanguage, onClose }),
     titleSign(t('app.title')),
     promptBubble(t, t('profiles.whoIsPlaying'), onSpeak),
     el('div', { className: 'profile-list' }, [...cards, newCard]),
@@ -209,9 +217,8 @@ export function renderMedalCollection({ t, profile, animals, starsOf, isClosed =
 
 // Choosing another avatar (GLOSSARY.md: "Avatar"). Each avatar shows what it has
 // collected for this profile, `progressOf(avatar)` -> { stars, medals }; the
-// current one is marked. `onSwitchProfile`, when given, adds a small button to
-// the profile list (from the island the name badge leads here instead).
-export function renderAvatarChooser({ t, profile, progressOf, muted, onToggleSound, onSpeak, onChoose, onBack, onSwitchProfile = null }) {
+// current one is marked.
+export function renderAvatarChooser({ t, profile, progressOf, muted, onToggleSound, onSpeak, onChoose, onBack }) {
   const prompt = `${t('form.avatar')} ${t('avatars.hint')}`;
   let currentButton = null;
   const cards = AVATARS.map((avatar, i) => {
@@ -248,7 +255,6 @@ export function renderAvatarChooser({ t, profile, progressOf, muted, onToggleSou
       speakButton(t, prompt, onSpeak),
     ]), () => onSpeak(prompt)),
     el('div', { className: 'avatar-list' }, cards),
-    onSwitchProfile && el('button', { className: 'parents-entry', text: t('hud.switchProfile'), attrs: { type: 'button' }, onClick: onSwitchProfile }),
   ]);
   return { node: screen, prompt, focus: () => currentButton?.focus({ focusVisible: false }) };
 }

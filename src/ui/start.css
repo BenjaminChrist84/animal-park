@@ -372,6 +372,17 @@
   box-shadow: 0 2px 0 var(--wood-dark);
 }
 
+/* The child playing right now, when the list was opened from the island. */
+.profile-card.is-current .profile-choose {
+  border-color: #e0ae0c;
+  background: #fff8d6;
+  box-shadow: 0 6px 0 #b8890a, 0 0 0 6px rgb(255 214 102 / 0.6), 0 12px 20px rgb(60 40 10 / 0.18);
+}
+
+.profile-card .avatar-current {
+  z-index: 2;
+}
+
 /* The striped, scalloped awning of the stands, in the avatar's colour. */
 .ticket-awning {
   flex: none;

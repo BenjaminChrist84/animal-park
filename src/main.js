@@ -116,16 +116,29 @@ function showTitle() {
   title.focus();
 }
 
-function showProfileList() {
-  activeProfile = null;
-  updateMusic();
+// "Wer spielt?" (GLOSSARY.md: "Avatar"). From the island (`fromIsland`, a tap on
+// the name badge) the child stays on the island behind the list: its own card is
+// marked, and ✕, back or a tap on that card return there unchanged.
+function showProfileList({ fromIsland = false } = {}) {
+  const current = fromIsland ? activeProfile : null;
   closeStand();
   show(hudRoot, null);
-  world.setShowcase(true);
-  showOpenStands();
+  if (current) {
+    world.player.stop();
+  } else {
+    activeProfile = null;
+    updateMusic();
+    world.setShowcase(true);
+    showOpenStands();
+  }
 
   const profiles = store.listProfiles();
   if (profiles.length === 0) return showProfileForm();
+  const again = () => showProfileList({ fromIsland: Boolean(current) });
+  const backToIsland = () => {
+    overlayBack = null;
+    returnToIsland();
+  };
 
   show(
     overlayRoot,
@@ -141,11 +154,13 @@ function showProfileList() {
       }),
       onToggleSound: toggleSound,
       onSpeak: say,
+      currentId: current?.id ?? null,
+      onClose: current ? backToIsland : null,
       onLanguage: (next) => {
         setLanguage(next);
-        showProfileList();
+        again();
       },
-      onChoose: enterIsland,
+      onChoose: (profile) => (profile === current ? backToIsland() : enterIsland(profile)),
       onNew: () => showProfileForm(),
       onDelete: (profile) =>
         showParentGate({
@@ -154,11 +169,12 @@ function showProfileList() {
           danger: true,
           onConfirm: () => {
             store.deleteProfile(profile.id);
-            showProfileList();
+            if (profile === current) showProfileList();
+            else again();
           },
         }),
-      onMedals: showMedalCollection,
-      onSwitchAvatar: (profile) => showAvatarChooser(profile),
+      onMedals: (profile) => showMedalCollection(profile, again),
+      onSwitchAvatar: (profile) => showAvatarChooser(profile, again),
       onParents: () =>
         showParentGate({
           message: t('parentGate.openParents'),
@@ -167,13 +183,14 @@ function showProfileList() {
         }),
     }),
   );
+  if (current) overlayBack = backToIsland;
 }
 
 // Animals that hand out medals: those with a mini-game.
 const MEDAL_ANIMALS = Object.keys(MINI_GAMES);
 
 // The collection speaks the profile's language, like the island does.
-function showMedalCollection(profile) {
+function showMedalCollection(profile, back = showProfileList) {
   setLanguage(profile.language);
   show(
     overlayRoot,
@@ -191,32 +208,31 @@ function showMedalCollection(profile) {
         store.setWornMedal(profile.id, animal);
         sound.star();
         speech.speak(t('medals.chosen', { medal: t(`medal.${animal}`) }), language);
-        showMedalCollection(profile);
+        showMedalCollection(profile, back);
       },
-      onBack: showProfileList,
+      onBack: back,
     }),
   );
-  overlayBack = showProfileList;
+  overlayBack = back;
 }
 
 // Choosing another avatar (docs/adr/0002): stars and medals stay with each avatar,
 // so a new one starts at 0 and the chooser says so first. The open stands and the
-// difficulty steps belong to the profile and stay. From the island (`fromIsland`)
-// it goes back to the same spot there, otherwise back to the profile list.
-function showAvatarChooser(profile, { fromIsland = false } = {}) {
-  if (fromIsland) {
-    closeStand();
-    world.player.stop();
-    show(hudRoot, null);
-  } else {
-    setLanguage(profile.language);
-  }
+// difficulty steps belong to the profile and stay. It is opened from a card of the
+// profile list: ✕ goes `back` there, a chosen figure goes straight to the island,
+// to the same spot when it is the child already playing.
+function showAvatarChooser(profile, back) {
+  setLanguage(profile.language);
   let confirm = null;
 
   const leave = () => {
     overlayBack = null;
-    if (fromIsland) returnToIsland();
-    else showProfileList();
+    if (profile === activeProfile) returnToIsland();
+    else enterIsland(profile);
+  };
+  const cancel = () => {
+    overlayBack = null;
+    back();
   };
   const closeConfirm = () => {
     confirm.node.remove();
@@ -237,9 +253,10 @@ function showAvatarChooser(profile, { fromIsland = false } = {}) {
       return switchTo(avatar, stars === 1 ? t('avatars.welcomeBackOne') : t('avatars.welcomeBack', { stars }));
     }
     const fresh = t(`avatars.startFresh.${avatar}`);
-    const text = store.getAvatarProgress(profile.id, profile.avatar).stars > 0
+    const rest = store.getAvatarProgress(profile.id, profile.avatar).stars > 0
       ? t('avatars.confirm', { fresh, keeps: t(`avatars.keeps.${profile.avatar}`) })
       : t('avatars.confirmNoStars', { fresh });
+    const text = `${t(`avatars.ask.${avatar}`, { name: profile.name })} ${rest}`;
     confirm = renderAvatarConfirm({ t, avatar, text, onSpeak: say, onConfirm: () => switchTo(avatar, t('avatars.newStart')), onCancel: closeConfirm });
     overlayRoot.append(confirm.node);
     confirm.focus();
@@ -254,16 +271,10 @@ function showAvatarChooser(profile, { fromIsland = false } = {}) {
     onToggleSound: toggleSound,
     onSpeak: say,
     onChoose: choose,
-    onBack: leave,
-    onSwitchProfile: fromIsland
-      ? () => {
-          overlayBack = null;
-          showProfileList();
-        }
-      : null,
+    onBack: cancel,
   });
   show(overlayRoot, chooser.node);
-  overlayBack = () => (confirm ? closeConfirm() : leave());
+  overlayBack = () => (confirm ? closeConfirm() : cancel());
   chooser.focus();
   say(chooser.prompt);
 }
@@ -367,9 +378,10 @@ function enterIsland(profile) {
   updateMusic();
 }
 
-// Back from the avatar chooser to where the avatar stood, now perhaps another one
+// Back from "Wer spielt?" or the avatar chooser to where the avatar stood, now perhaps another one
 // with its own worn medal.
 function returnToIsland() {
+  setLanguage(activeProfile.language);
   show(overlayRoot, null);
   world.player.setAvatar(activeProfile.avatar);
   world.player.setMedal(store.getWornMedal(activeProfile.id));
@@ -396,8 +408,7 @@ function showHud() {
         sound.toggleMuted();
         showHud();
       },
-      onSwitchAvatar: () => showAvatarChooser(activeProfile, { fromIsland: true }),
-      onSwitchProfile: () => showProfileList(),
+      onSwitchProfile: () => showProfileList({ fromIsland: true }),
       // Switching the language is allowed on the island, not during a mini-game.
       onLanguage: (next) => {
         store.updateProfile(activeProfile.id, { language: next });
