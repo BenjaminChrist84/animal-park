@@ -29,7 +29,7 @@ _Avoid: level (that means the difficulty step), track._
 
 **Star** (`star`): The reward for a completed round (in a quiz: no mistakes). Stars are counted per profile, avatar and animal, so a new avatar starts at 0. An avatar collects at most five stars per animal (the medal); after that a completed round earns praise instead of a star, and older stored counts above five count as five everywhere.
 
-**Medal** (`medal`): Earned at 5 stars with one animal, for example the fox medal. The avatar wears one chosen medal around its neck; the others are in the collection.
+**Medal** (`medal`): Earned at 5 stars with one animal, for example the fox medal. The avatar wears one chosen medal around its neck; the others are in the collection. On the island, each medal of the current avatar also hangs at its animal's stand.
 
 **Medal collection** (`medalCollection`): All medals of a profile's current avatar, opened from the profile card. The child taps an earned medal to wear it; a medal not earned yet shows how many stars are still missing, or a small lock while its animal's stand is closed. A newly earned medal is worn at once.
 
