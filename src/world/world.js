@@ -254,6 +254,14 @@ export function createWorld(canvas) {
       if (looked) startTour(looked);
     },
 
+    // The stands whose medal the current avatar has (a Set of animal ids) show it
+    // hanging at their sign; the ones in `celebrate` pop on with sparkles.
+    setStandMedals(medals, { celebrate = [] } = {}) {
+      for (const stand of island.stands) {
+        island.setStandMedal(stand.id, medals.has(stand.id), { celebrate: celebrate.includes(stand.id) });
+      }
+    },
+
     // `callback` runs as each firework rocket goes up (for its sound).
     onFirework(callback) {
       island.setOnFirework(callback);

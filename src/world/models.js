@@ -413,6 +413,10 @@ const MEDAL_SPOTS = {
   fox: { position: [0, 0.49, 0.171], scale: 1, ribbon: 0.16 },
 };
 
+// The medal's gold disc and red ribbon; the stands' medals use them too (standMedal.js).
+export const MEDAL_GOLD = 0xf5c518;
+export const MEDAL_RIBBON = 0xd64545;
+
 export const MEDAL_COLORS = {
   fox: 0xe8742a,
   owl: 0x8a5a3b,
@@ -435,10 +439,10 @@ export function createMedal(animal, avatarKind) {
   const medal = new THREE.Group();
   const spot = MEDAL_SPOTS[avatarKind];
   // The ribbon lies on the chest: a U from under the chin down to the disc.
-  const ribbon = part(new THREE.TorusGeometry(0.12, 0.026, 6, 16, Math.PI), 0xd64545, [0, spot.ribbon, -0.004]);
+  const ribbon = part(new THREE.TorusGeometry(0.12, 0.026, 6, 16, Math.PI), MEDAL_RIBBON, [0, spot.ribbon, -0.004]);
   ribbon.rotation.z = Math.PI;
   ribbon.scale.y = (spot.ribbon - 0.08) / 0.12;
-  const disc = part(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16), 0xf5c518);
+  const disc = part(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16), MEDAL_GOLD);
   disc.rotation.x = Math.PI / 2;
   const centre = part(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 12), MEDAL_COLORS[animal] ?? 0xffffff, [0, 0, 0.003]);
   centre.rotation.x = Math.PI / 2;

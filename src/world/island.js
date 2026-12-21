@@ -8,6 +8,7 @@ import { decorateStand, setStandGlow } from './standDecor.js';
 import { createLamps } from './lamps.js';
 import { FIREWORKS_DELAY, createStandLock } from './closedStand.js';
 import { createFireworks } from './fireworks.js';
+import { createStandMedal } from './standMedal.js';
 import { createPark } from './park.js';
 import {
   BEACH_RADIUS,
@@ -150,6 +151,9 @@ function createStand(stand, now, effects) {
     },
   });
 
+  // The medal hangs at the sign when the current avatar has earned it here (standMedal.js).
+  const medal = createStandMedal({ id, object, sparkle: (position) => effects.sparkle(position) });
+
   const toWorld = (point) => point.clone().applyMatrix4(object.matrixWorld);
   const lights = {
     lanterns: decor.lanterns.map(toWorld),
@@ -164,6 +168,7 @@ function createStand(stand, now, effects) {
     object,
     animal,
     lock,
+    medal,
     decor,
     lights,
     // Where the avatar stops: in front of the counter.
@@ -429,6 +434,11 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
       if (open && celebrate) stand.lock.celebrateOpening();
       else stand.lock.setClosed(!open);
     },
+    // Hangs the medal at stand `id` or takes it down. With `celebrate`, a new medal
+    // pops onto its sign with sparkles. A closed stand shows no medal: the padlock has its sign.
+    setStandMedal(id, shown, { celebrate = false } = {}) {
+      stands.find((s) => s.id === id)?.medal.setShown(shown, { celebrate });
+    },
     isStandClosed(id) {
       return Boolean(stands.find((s) => s.id === id)?.lock.closed);
     },
@@ -445,6 +455,7 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
         // The lock runs the animal: asleep while closed, awake when open.
         stand.lock.update(dt, time);
         stand.decor.update(time);
+        stand.medal.update(dt, time, stand.lock.covered);
       }
       fireworks.update(dt, time);
       park.update(time);

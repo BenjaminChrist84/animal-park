@@ -209,6 +209,11 @@ export function createStandLock({ object, sleeper, animal, animalHeight, effects
       return isClosed;
     },
 
+    // Closed, or still opening: the padlock is on the sign (standMedal.js waits for it).
+    get covered() {
+      return isClosed || opening >= 0;
+    },
+
     // Shuts or opens the stand at once, without any celebration.
     setClosed(next) {
       isClosed = next;

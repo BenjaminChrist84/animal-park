@@ -8,6 +8,7 @@ import { COMMANDS, createCommandBus } from './input/commands.js';
 import { attachPointerInput } from './input/pointerInput.js';
 import { attachKeyboardInput } from './input/keyboardInput.js';
 import { createWorld } from './world/world.js';
+import { medalStands } from './world/standMedal.js';
 import { renderTitle, renderProfileList, renderProfileForm, renderParentGate, renderMedalCollection, renderAvatarChooser, renderAvatarConfirm } from './ui/screens.js';
 import { renderParentArea } from './ui/parentArea.js';
 import { buildOverview, changeStep } from './parentArea/overview.js';
@@ -50,10 +51,17 @@ function isClosed(id) {
   return Boolean(activeProfile) && starsMissing(id, standsOf(activeProfile)) > 0;
 }
 
-// Shows the island's stands open or closed for the active profile; behind the
-// start screens all are open. The stands in `celebrate` open with fireworks.
-function showOpenStands(celebrate = []) {
+// The animals whose medal the profile's current avatar has: it hangs at their stands.
+function medalsOf(profile) {
+  return profile ? medalStands(STAND_ORDER, (animal) => store.hasMedal(profile.id, animal)) : new Set();
+}
+
+// Shows the island's stands open or closed for the active profile, with the
+// current avatar's medals; behind the start screens all are open, without medals.
+// The stands in `celebrate` open with fireworks, the medals in `newMedals` pop on.
+function showOpenStands(celebrate = [], newMedals = []) {
   world.setOpenStands(activeProfile ? openStands(standsOf(activeProfile)) : ALL_STANDS, { celebrate });
+  world.setStandMedals(medalsOf(activeProfile), { celebrate: newMedals });
 }
 world.onFirework(() => sound.firework());
 
@@ -361,6 +369,7 @@ function returnToIsland() {
   show(overlayRoot, null);
   world.player.setAvatar(activeProfile.avatar);
   world.player.setMedal(store.getWornMedal(activeProfile.id));
+  world.setStandMedals(medalsOf(activeProfile));
   showHud();
 }
 
@@ -447,6 +456,7 @@ function startGame(animal, game) {
   // A star earned in the game may open stands: they open with fireworks when the
   // child is back on the island.
   const openBefore = openStands(standsOf(activeProfile));
+  const medalsBefore = medalsOf(activeProfile);
   world.setPaused(true);
   music.setActive(false);
   activeGame = game.start({
@@ -467,7 +477,8 @@ function startGame(animal, game) {
       activeGame = null;
       show(gameRoot, null);
       const openNow = openStands(standsOf(activeProfile));
-      showOpenStands([...openNow].filter((id) => !openBefore.has(id)));
+      const newMedals = [...medalsOf(activeProfile)].filter((id) => !medalsBefore.has(id));
+      showOpenStands([...openNow].filter((id) => !openBefore.has(id)), newMedals);
       showHud();
       updateMusic();
     },
