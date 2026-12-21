@@ -1,17 +1,19 @@
 // Avatars and grown-up animals. Most of them are CC0 glTF models (see
 // docs/ASSETS.md); the primitive models in this file are their placeholders
 // until the glTF model has loaded. The owl, the octopus, the chameleon, the
-// rooster, the frog and the squirrel have no matching CC0 model at hand, so they
-// are built in code in the chunky Cube Pets style, in src/world/animals/. The
+// rooster, the frog, the squirrel, the fox, the rabbit and the bear are built in
+// code in the chunky Cube Pets style, in src/world/animals/: Cube Pets has no frog
+// or squirrel, and its fox, bunny and bear looked too much alike. The
 // elephant, the parrot, the beaver, the penguin and the dog were built in code
 // first; they now come from Cube Pets, with the code-built model as placeholder.
 // All models face +z.
 //
-// A model is returned as a controller: { object, update(dt, time), play?(clip) }.
+// A model is returned as a controller: { object, update(dt, time), play?(clip),
+// setSleep?(amount) } (see closedStand.js).
 import * as THREE from 'three';
 import { createModelSlot } from './assets.js';
 import { bakeStatic } from './merge.js';
-import { part, roundedBox, eyes, cartoonEye, scaled } from './modelKit.js';
+import { part, roundedBox, eyes, cartoonEye } from './modelKit.js';
 import { createSquirrel } from './animals/squirrel.js';
 import { createBeaver } from './animals/beaver.js';
 import { createPenguin } from './animals/penguin.js';
@@ -22,54 +24,11 @@ import { createOctopus } from './animals/octopus.js';
 import { createChameleon } from './animals/chameleon.js';
 import { createRooster } from './animals/rooster.js';
 import { createFrog } from './animals/frog.js';
+import { createFox } from './animals/fox.js';
+import { createRabbit } from './animals/rabbit.js';
+import { createBear } from './animals/bear.js';
 
 // --- Placeholders -----------------------------------------------------------
-
-// Four-legged animal (fox, bear, rabbit) with a configurable look.
-function quadruped({ body, belly, tailTip, snout, earHeight, tailUp }) {
-  const group = new THREE.Group();
-
-  const torso = part(new THREE.CapsuleGeometry(0.3, 0.5, 4, 8), body, [0, 0.55, 0]);
-  torso.rotation.x = Math.PI / 2;
-  group.add(torso);
-  group.add(part(new THREE.SphereGeometry(0.22, 10, 8), belly, [0, 0.48, 0.25]));
-
-  for (const [x, z] of [[-0.18, 0.3], [0.18, 0.3], [-0.18, -0.3], [0.18, -0.3]]) {
-    group.add(part(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 6), body, [x, 0.2, z]));
-  }
-
-  group.add(part(new THREE.SphereGeometry(0.3, 10, 8), body, [0, 0.95, 0.5]));
-  const nose = part(new THREE.ConeGeometry(0.13, snout, 8), belly, [0, 0.9, 0.78 + snout / 2 - 0.1]);
-  nose.rotation.x = Math.PI / 2;
-  group.add(nose);
-  group.add(part(new THREE.SphereGeometry(0.04, 6, 4), 0x1d1d1d, [0, 0.9, 0.68 + snout]));
-  eyes(group, { y: 1.02, z: 0.76, spread: 0.12 });
-
-  for (const side of [-1, 1]) {
-    const ear = part(new THREE.ConeGeometry(0.1, earHeight, 4), body, [side * 0.16, 1.22, 0.45]);
-    ear.rotation.z = -side * 0.25;
-    group.add(ear);
-  }
-
-  const tail = part(new THREE.CapsuleGeometry(0.1, 0.5, 4, 8), body, [0, 0.75, -0.6]);
-  tail.rotation.x = tailUp;
-  group.add(tail);
-  group.add(part(new THREE.SphereGeometry(0.11, 8, 6), tailTip, [0, 0.75 + Math.cos(tailUp) * 0.35, -0.6 - Math.sin(tailUp) * 0.35]));
-
-  return group;
-}
-
-function placeholderFox() {
-  return quadruped({ body: 0xe8742a, belly: 0xf7efe3, tailTip: 0xf7efe3, snout: 0.3, earHeight: 0.28, tailUp: 1.1 });
-}
-
-function placeholderBear() {
-  return quadruped({ body: 0x8a5a3b, belly: 0xd9b48a, tailTip: 0x8a5a3b, snout: 0.15, earHeight: 0.12, tailUp: 0.2 });
-}
-
-function placeholderRabbit() {
-  return quadruped({ body: 0xe3a27f, belly: 0xf7efe3, tailTip: 0xffffff, snout: 0.1, earHeight: 0.5, tailUp: 0.2 });
-}
 
 function placeholderChild({ shirt, hair, longHair }) {
   const group = new THREE.Group();
@@ -343,36 +302,7 @@ function createBee() {
 
 // --- glTF animals and avatars ------------------------------------------------
 
-// The polar bear of Cube Pets becomes a brown bear by moving its texture
-// coordinates to other colour fields of the shared colour atlas.
-function paintBearBrown(gltf) {
-  const atlasColumn = (u) => Math.floor(u * 16);
-  gltf.scene.traverse((object) => {
-    const uv = object.isMesh && object.geometry.attributes.uv;
-    if (!uv) return;
-    for (let i = 0; i < uv.count; i++) {
-      const column = atlasColumn(uv.getX(i));
-      if (column === 3) uv.setX(i, uv.getX(i) + 0.25); // white fur -> brown fur
-      else if (column === 1) uv.setX(i, uv.getX(i) + 0.5); // grey snout -> light brown snout
-    }
-    uv.needsUpdate = true;
-  });
-}
-
-const PET_MODELS = {
-  fox: { path: 'pets/animal-fox.glb', placeholder: placeholderFox },
-  bear: { path: 'pets/animal-polar.glb', placeholder: placeholderBear, prepare: paintBearBrown },
-  rabbit: { path: 'pets/animal-bunny.glb', placeholder: placeholderRabbit },
-};
-
 const GROWN_UP_SCALE = 1;
-
-function pet(kind, scale) {
-  const { path, placeholder, prepare } = PET_MODELS[kind];
-  // At the same scale the placeholder is a bit smaller than the glTF pet.
-  const slot = createModelSlot(scaled(placeholder(), scale * 1.1), path, { scale, prepare });
-  return { object: slot.object, play: slot.play, update: (dt) => slot.update(dt) };
-}
 
 // A grown-up animal from Cube Pets whose look was first built in code: the code-built
 // model stands in until the glTF has loaded, and stays if it cannot load (offline).
@@ -462,22 +392,9 @@ export function createAvatarModel(kind) {
 
 const GROWN_UP_BUILDERS = {
   frog: createFrog,
-  fox: () => pet('fox', GROWN_UP_SCALE),
-  bear: () => pet('bear', GROWN_UP_SCALE * 1.15),
-  rabbit: () => {
-    // Now and then the rabbit does two little hops behind its counter.
-    const rabbit = pet('rabbit', GROWN_UP_SCALE * 0.8);
-    const holder = new THREE.Group();
-    holder.add(rabbit.object);
-    return {
-      object: holder,
-      update(dt, time) {
-        rabbit.update(dt);
-        const since = time % 5;
-        rabbit.object.position.y = since < 1 ? Math.abs(Math.sin(since * Math.PI * 2)) * 0.22 : 0;
-      },
-    };
-  },
+  fox: createFox,
+  bear: createBear,
+  rabbit: createRabbit,
   owl: () => {
     const owl = createOwl();
     owl.object.scale.setScalar(1);

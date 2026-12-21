@@ -169,7 +169,8 @@ const OPENING_SECONDS = START + 2;
 // The fireworks start when the cover is open.
 export const FIREWORKS_DELAY = START + 1.2;
 
-// `sleeper` is the group that holds the animal; `animal` its controller.
+// `sleeper` is the group that holds the animal; `animal` its controller (with an
+// optional `setSleep(amount)`, 0 awake .. 1 asleep).
 // `effects.sparkle(position)` and `effects.fireworks(position)` are called in
 // world space while a stand opens with a celebration.
 export function createStandLock({ object, sleeper, animal, animalHeight, effects }) {
@@ -262,6 +263,8 @@ export function createStandLock({ object, sleeper, animal, animalHeight, effects
         }
       }
 
+      // An animal that can close its eyes does so while it sleeps.
+      animal.setSleep?.(sleep);
       if (sleep > 0) {
         // A sleepy idle: everything in slow motion, a nod and slow breathing.
         sleepTime += dt * (0.15 + (1 - sleep) * 0.85);

@@ -47,14 +47,14 @@ const OUTER_STAND_DISTANCE = OUTER_LOOP_RADIUS + 4.5;
 // lines and between them, but never on the way to the jetty (east). All
 // seven places are taken.
 export const STAND_LAYOUT = [
-  { id: 'bear', angle: 22.5, roofColor: 0xc0392b },
+  { id: 'bear', angle: 22.5, roofColor: 0xc0392b, animalHeight: 0.35 },
   { id: 'octopus', angle: 67.5, distance: 15.5, roofColor: 0x8e5bd0, animalHeight: 0.5 },
   { id: 'owl', angle: 112.5, roofColor: 0x6b8e4e, animalHeight: 0.5 },
-  { id: 'rabbit', angle: 157.5, roofColor: 0xf28c28, stripeColor: 0x5cb85c, animalHeight: 0.65 },
+  { id: 'rabbit', angle: 157.5, roofColor: 0xf28c28, stripeColor: 0x5cb85c, animalHeight: 0.35 },
   { id: 'rooster', angle: 202.5, roofColor: 0x3b82c4, animalHeight: 0.5 },
   { id: 'bee', angle: 247.5, roofColor: 0xf4b400, animalHeight: 0.85 },
   { id: 'chameleon', angle: 292.5, roofColor: 0xe85d9a, animalHeight: 1.06 },
-  { id: 'fox', angle: 337.5, roofColor: 0xe8742a, animalHeight: 0.5 },
+  { id: 'fox', angle: 337.5, roofColor: 0xe8742a, animalHeight: 0.35 },
   { id: 'elephant', angle: 0, outer: true, roofColor: 0x7d8fa8, animalHeight: 0.5 },
   { id: 'frog', angle: 45, outer: true, roofColor: 0x2e9e6a, animalHeight: 0.5 },
   { id: 'parrot', angle: 315, outer: true, roofColor: 0xd63a3a, stripeColor: 0x2f7fd8, animalHeight: 0.5 },
