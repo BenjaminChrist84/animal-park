@@ -1,6 +1,7 @@
 // Runs the squirrel's sorting mini-game. Each round picks one variant open at the step
 // (see steps.js) and asks taskCountFor(variant, age) tasks of it:
-//   sort, order  tap a thing, then the basket or place where it goes. A task goes on
+//   sort, order  tap a thing, then the basket or place where it goes (or drag it there,
+//                which sends the same two commands). A task goes on
 //                until every thing is in place; a wrong basket or place counts as the
 //                task's mistake, at most once per task (round.miss()).
 //   odd          one tap per task as in a quiz: a wrong picture is a mistake.

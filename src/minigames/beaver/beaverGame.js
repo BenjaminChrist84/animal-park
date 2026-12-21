@@ -1,5 +1,6 @@
 // Runs the beaver's puzzle game: the beaver builds pictures with the child. The
-// child taps a piece in the tray, then its place in the frame. A wrong place is one
+// child taps a piece in the tray, then its place in the frame, or drags the piece there
+// (the view sends the same two commands). A wrong place is one
 // mistake and the piece goes back; after two wrong tries with the same piece its
 // place lights up. A round is one to three pictures (see steps.js); finishing them
 // all completes the round and earns a star. Mistakes only move the step (the rabbit's rule).

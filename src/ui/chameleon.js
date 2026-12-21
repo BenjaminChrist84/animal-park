@@ -1,14 +1,15 @@
 // The view of the chameleon's colours mini-game: a jungle card with the spoken prompt,
 // the chameleon, and one stage per variant (hiding, finding, painting).
-// Buttons do not act on their own: they emit `select` commands, and the mini-game
-// reacts to them (docs/adr/0001-input-as-generic-commands.md). For the keyboard, the
-// view moves a focus between its buttons on `direction` and tells the game which one it is.
+// Buttons and drags do not act on their own: they emit `select` commands (dragging a
+// paint pot onto a thing sends the same two as tapping both), and the mini-game reacts
+// to them (docs/adr/0001-input-as-generic-commands.md). For the keyboard, the view moves a focus between its buttons on `direction` and tells the game which one it is.
 import './chameleon.css';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { quitButton } from './closeButton.js';
 import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { COLORS } from '../minigames/chameleon/colors.js';
+import { attachDragToTarget } from './dragToTarget.js';
 import { chameleonSvg, darken, placeSvg, thingSvg } from './chameleonArt.js';
 
 const NEUTRAL_SKIN = '#f4e4c4';
@@ -105,6 +106,7 @@ export function renderChameleonTask({ t, task, index, total, prompt, onRepeat, e
   critter.paint([]);
   const api = {};
   let stage;
+  let wireDrags = null; // paint: makes the pots draggable once `node` exists
 
   if (task.variant === 'camouflage') {
     const sparkBox = el('div', { className: 'cham-sparks' });
@@ -232,6 +234,20 @@ export function renderChameleonTask({ t, task, index, total, prompt, onRepeat, e
       }
     };
     api.celebrate = () => critter.cheer();
+    // A paint pot can also be dragged onto a thing: pick the colour, then paint there.
+    wireDrags = () => {
+      const things = new Map([...areas].map(([thing, button]) => [button, thing]));
+      for (const pot of palette.children) {
+        attachDragToTarget(pot, {
+          layer: node,
+          targets: () => [...things.keys()],
+          onDrop(area) {
+            if (!pot.classList.contains('is-picked')) emit({ type: COMMANDS.SELECT, target: { kind: 'color', value: pot.dataset.color } });
+            emit({ type: COMMANDS.SELECT, target: { kind: 'area', value: things.get(area) } });
+          },
+        });
+      }
+    };
   }
 
   const node = el('div', { className: `cham is-${task.variant}` }, [
@@ -250,6 +266,7 @@ export function renderChameleonTask({ t, task, index, total, prompt, onRepeat, e
       feedback,
     ]),
   ]);
+  wireDrags?.();
 
   function setFocus(entry) {
     focused?.node.classList.remove('is-focused');

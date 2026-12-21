@@ -7,9 +7,9 @@ import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { parseItem } from '../minigames/bee/patterns.js';
 import { SHAPE_ASPECT, SHAPE_PATHS, SMALL_SCALE, beeCharacter, flower, hexPoints, placeShape, shapeIcon, shapePiece, sharedDefs, svg } from './beeShapes.js';
+import { attachDragToTarget } from './dragToTarget.js';
 import './bee.css';
 
-const DRAG_START_PX = 10;
 const CELL = 50; // radius of a honeycomb cell
 const OPTION_COLORS = ['blue', 'red', 'green', 'purple', 'orange', 'pink'];
 const DISPLAY_COLORS = { circle: 'red', oval: 'pink', triangle: 'blue', square: 'green', rectangle: 'purple', rhombus: 'orange', pentagon: 'pink', hexagon: 'orange', star: 'orange', heart: 'red' };
@@ -181,40 +181,15 @@ export function renderBeeView({ t, total, onRepeat, emit }) {
   // A press selects the piece; dragging it and letting go over a slot selects that slot.
   // Keyboard clicks (detail 0) select too; mouse clicks were already handled on press.
   function attachDrag(button, id) {
-    let start = null;
-    let ghost = null;
     button.addEventListener('click', (event) => {
       if (event.detail === 0) select({ kind: 'piece', id });
     });
-    button.addEventListener('pointerdown', (event) => {
-      if (button.disabled) return;
-      start = { x: event.clientX, y: event.clientY };
-      button.setPointerCapture?.(event.pointerId);
-      select({ kind: 'piece', id });
+    attachDragToTarget(button, {
+      layer: node,
+      targets: () => [...stage.querySelectorAll('[data-slot]:not(.is-filled)')],
+      onPress: () => select({ kind: 'piece', id }),
+      onDrop: (slot) => select({ kind: 'slot', index: Number(slot.dataset.slot) }),
     });
-    button.addEventListener('pointermove', (event) => {
-      if (!start) return;
-      if (!ghost && Math.hypot(event.clientX - start.x, event.clientY - start.y) > DRAG_START_PX) {
-        ghost = el('div', { className: 'bee-ghost' });
-        ghost.append(button.firstChild.cloneNode(true));
-        node.append(ghost);
-        button.classList.add('is-dragging');
-      }
-      if (ghost) ghost.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
-    });
-    const end = (event) => {
-      if (!start) return;
-      start = null;
-      if (!ghost) return;
-      ghost.remove();
-      ghost = null;
-      button.classList.remove('is-dragging');
-      if (event.type !== 'pointerup') return;
-      const slot = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-slot]');
-      if (slot) select({ kind: 'slot', index: Number(slot.dataset.slot) });
-    };
-    button.addEventListener('pointerup', end);
-    button.addEventListener('pointercancel', end);
   }
 
   stage.addEventListener('click', (event) => {

@@ -1,13 +1,14 @@
 // The view of the beaver's puzzle game: a wooden frame on a river bank, the pieces
 // in a tray beside it (or below it on narrow screens), and the beaver who talks.
-// Buttons do not act on their own: they emit `select` commands, and the mini-game
-// reacts to them (docs/adr/0001-input-as-generic-commands.md). For the keyboard, the
-// view moves a focus between pieces and places on `direction` and tells the game which one it is.
+// Buttons and drags do not act on their own: they emit `select` commands (a drag the
+// same two as tapping the piece and then its place), and the mini-game reacts to them
+// (docs/adr/0001-input-as-generic-commands.md). For the keyboard, the view moves a focus between pieces and places on `direction` and tells the game which one it is.
 import './beaver.css';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { quitButton } from './closeButton.js';
 import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
+import { attachDragToTarget } from './dragToTarget.js';
 import { fitLayout } from '../minigames/beaver/layout.js';
 import { PICTURE_HEIGHT, PICTURE_WIDTH, cellSize, piecePath, renderPicture, renderPiece } from './beaverArt.js';
 
@@ -189,6 +190,14 @@ export function renderBeaverGame({ t, cols, rows, preview, onRepeat, emit }) {
         button.style.setProperty('--tilt', `${((id * 37) % 11) - 5}deg`);
         button.dataset.piece = id;
         pieceButtons.set(id, button);
+        attachDragToTarget(button, {
+          layer: node,
+          targets: () => placeButtons,
+          onDrop(place) {
+            if (!button.classList.contains('is-selected')) emit({ type: COMMANDS.SELECT, target: { kind: 'piece', value: id } });
+            emit({ type: COMMANDS.SELECT, target: { kind: 'place', value: placeButtons.indexOf(place) } });
+          },
+        });
         return button;
       }));
       // Pieces first in the focus order, then the places.

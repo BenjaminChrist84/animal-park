@@ -1,0 +1,30 @@
+/* Dragging a piece onto its target (see dragToTarget.js). */
+
+.drag-piece {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.drag-piece.drag-source {
+  opacity: 0.35;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 50;
+  margin: 0;
+  pointer-events: none;
+  cursor: grabbing;
+  opacity: 0.95;
+  filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.28));
+}
+
+/* The target under the finger. Games may add their own look on top. */
+.is-drop-target {
+  outline: 5px solid #ffb703;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 10px rgb(255 183 3 / 0.3);
+}
