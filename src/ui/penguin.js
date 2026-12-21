@@ -6,6 +6,8 @@
 // view moves a focus between the things of a scene on `direction`.
 import './penguin.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { REF_EMOJI, THING_EMOJI } from '../minigames/penguin/where.js';
 
@@ -63,7 +65,7 @@ export function renderPenguinView({ t, onRepeat, emit }) {
 
   const promptText = el('p');
   const progress = el('span', { className: 'pg-progress' });
-  const feedback = el('p', { className: 'pg-feedback', attrs: { 'aria-live': 'polite' } });
+  const feedback = readable(el('p', { className: 'pg-feedback', attrs: { 'aria-live': 'polite' } }));
   const guide = el('div', { className: 'pg-guide', text: ANIMAL_ICONS.penguin, attrs: { 'aria-hidden': 'true' } });
   const stage = el('div', { className: 'pg-stage' });
 
@@ -90,14 +92,14 @@ export function renderPenguinView({ t, onRepeat, emit }) {
     el('div', { className: 'pg-header' }, [
       el('span', { className: 'pg-icon', text: ANIMAL_ICONS.penguin }),
       progress,
-      el('button', { className: 'pg-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'pg-card' }, [
-      el('div', { className: 'pg-prompt' }, [
+      readable(el('div', { className: 'pg-prompt' }, [
         guide,
         promptText,
         el('button', { className: 'pg-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      ]),
+      ]), onRepeat),
       stage,
       feedback,
     ]),

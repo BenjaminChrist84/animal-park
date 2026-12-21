@@ -18,6 +18,7 @@ export function startQuizGame(context) {
   let waiting = false; // true while feedback is shown, so taps are ignored
   let timer = null;
   let spelled = []; // letters tapped so far in a spelling task
+  let readFeedback = null; // reads the shown feedback again, when the child taps it
 
   function startRound() {
     const step = store.getStep(profile.id, animal) ?? game.startStepForAge(age);
@@ -48,6 +49,7 @@ export function startQuizGame(context) {
   function showTask() {
     waiting = false;
     spelled = [];
+    readFeedback = null;
     view = renderQuizTask({
       t,
       animal,
@@ -55,6 +57,7 @@ export function startQuizGame(context) {
       index: round.index,
       total: round.taskCount,
       onRepeat: speakTask,
+      onSpeakFeedback: () => readFeedback?.(),
       emit: commands.emit,
       // A game may draw the stage itself, such as the dog's faces.
       stage: game.renderStage?.(round.task),
@@ -88,8 +91,8 @@ export function startQuizGame(context) {
     showAnswer(view, { value: tile ?? value, answer: rightAnswer, correct, message });
     if (correct) sound.correct();
     else sound.wrong();
-    if (spoken) speech.speakAll(spoken);
-    else speech.speak(message, language);
+    readFeedback = spoken ? () => speech.speakAll(spoken) : () => speech.speak(message, language);
+    readFeedback();
     const pause = correct ? PAUSE_AFTER_CORRECT_MS : spoken ? PAUSE_AFTER_WRONG_WORD_MS : PAUSE_AFTER_WRONG_MS;
     afterSpeech({ speech, later: (ms, fn) => (timer = setTimeout(fn, ms)) }, pause, round.finished ? showResult : showTask);
   }

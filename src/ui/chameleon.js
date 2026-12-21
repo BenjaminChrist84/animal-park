@@ -5,6 +5,8 @@
 // view moves a focus between its buttons on `direction` and tells the game which one it is.
 import './chameleon.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { COLORS } from '../minigames/chameleon/colors.js';
 import { chameleonSvg, darken, placeSvg, thingSvg } from './chameleonArt.js';
@@ -74,7 +76,7 @@ function createCritter() {
 export function renderChameleonTask({ t, task, index, total, prompt, onRepeat, emit }) {
   const targets = []; // { node, target } in reading order, for keyboard focus
   let focused = null;
-  const feedback = el('p', { className: 'cham-feedback', attrs: { 'aria-live': 'polite' } });
+  const feedback = readable(el('p', { className: 'cham-feedback', attrs: { 'aria-live': 'polite' } }));
 
   function targetButton(target, className, { label, markup, text } = {}) {
     const node = el('button', {
@@ -237,13 +239,13 @@ export function renderChameleonTask({ t, task, index, total, prompt, onRepeat, e
     el('div', { className: 'cham-header' }, [
       el('span', { className: 'cham-icon', text: ANIMAL_ICONS.chameleon }),
       el('span', { className: 'cham-progress', text: t('game.progress', { current: index + 1, total }) }),
-      el('button', { className: 'cham-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'cham-card' }, [
-      el('div', { className: 'cham-prompt' }, [
+      readable(el('div', { className: 'cham-prompt' }, [
         el('p', { text: prompt }),
         el('button', { className: 'cham-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      ]),
+      ]), onRepeat),
       stage,
       feedback,
     ]),

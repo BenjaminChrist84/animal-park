@@ -2,6 +2,8 @@
 // bubble, the honeycomb progress and a stage for the current task. Taps, clicks and drags
 // only emit commands; the mini-game reacts to them (docs/adr/0001-input-as-generic-commands.md).
 import { el } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { parseItem } from '../minigames/bee/patterns.js';
 import { SHAPE_ASPECT, SHAPE_PATHS, SMALL_SCALE, beeCharacter, flower, hexPoints, placeShape, shapeIcon, shapePiece, sharedDefs, svg } from './beeShapes.js';
@@ -37,7 +39,7 @@ export function renderBeeView({ t, total, onRepeat, emit }) {
   const bee = el('div', { className: 'bee-buddy' });
   bee.append(beeCharacter());
   const promptText = el('p', { className: 'bee-prompt-text' });
-  const feedback = el('p', { className: 'bee-feedback', attrs: { 'aria-live': 'polite' } });
+  const feedback = readable(el('p', { className: 'bee-feedback', attrs: { 'aria-live': 'polite' } }));
   const stage = el('div', { className: 'bee-stage' });
   const progress = el('div', { className: 'bee-progress', attrs: { 'aria-hidden': 'true' } },
     Array.from({ length: total }, () => el('span', { className: 'bee-progress-cell' })));
@@ -53,14 +55,14 @@ export function renderBeeView({ t, total, onRepeat, emit }) {
     ]),
     el('div', { className: 'quiz-header bee-header' }, [
       progress,
-      el('button', { text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'bee-talk' }, [
       bee,
-      el('div', { className: 'bee-bubble' }, [
+      readable(el('div', { className: 'bee-bubble' }, [
         promptText,
         el('button', { className: 'quiz-repeat bee-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      ]),
+      ]), onRepeat),
     ]),
     stage,
     feedback,

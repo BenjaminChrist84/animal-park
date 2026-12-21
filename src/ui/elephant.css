@@ -69,11 +69,6 @@
   color: #7a4f1e;
 }
 
-.ele-quit {
-  background: #fffdf7;
-  box-shadow: 0 4px 0 rgb(122 79 30 / 0.2);
-}
-
 .ele-dots {
   display: flex;
   flex-wrap: wrap;
@@ -194,7 +189,6 @@
   .ele { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
   .ele-header { padding-right: 56px; }
   .ele-icon { font-size: 1.6rem; }
-  .ele-quit { min-height: 36px; padding: 4px 14px; font-size: 0.95rem; }
   .ele-card { margin-top: 6px; padding: 6px 10px 4px; border-width: 3px; }
   .ele-prompt p { font-size: 0.95rem; line-height: 1.2; }
   .ele-guide { font-size: 1.6rem; }

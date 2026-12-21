@@ -2,6 +2,7 @@
 import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
 import { createSoundButton } from './soundButton.js';
+import { readable } from './readAloud.js';
 
 // During a mini-game only the sound button is shown: the language may not change then.
 // `next` is the next stand that opens in challenge mode and the stars still missing
@@ -49,7 +50,7 @@ export function renderHud({ profile, t, inGame, next = null, muted, onSwitchAvat
 export function renderStandDialog({ animal, text, t, sleeping = false, onRepeat, onPlay, onBye }) {
   return el('div', { className: `dialog${sleeping ? ' is-sleeping' : ''}`, attrs: { role: 'dialog', 'aria-live': 'polite' } }, [
     el('div', { className: 'dialog-animal', text: ANIMAL_ICONS[animal] }, sleeping ? [el('span', { className: 'dialog-zzz', text: 'z z z', attrs: { 'aria-hidden': 'true' } })] : []),
-    el('p', { className: 'dialog-text', text }),
+    readable(el('p', { className: 'dialog-text', text }), onRepeat),
     el('div', { className: 'actions' }, [
       el('button', { text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
       el('button', { className: onPlay ? '' : 'primary', text: t('stand.bye'), attrs: { type: 'button' }, onClick: onBye }),

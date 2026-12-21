@@ -3,6 +3,8 @@
 // alarm clocks, a digital clock). Buttons, taps and drags only emit commands; the
 // mini-game reacts to them (docs/adr/0001-input-as-generic-commands.md).
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { digitalTime, hourOf, minuteOf } from '../minigames/rooster/time.js';
 import { hourAngle, minuteAngle } from '../minigames/rooster/hands.js';
@@ -414,10 +416,10 @@ export function renderRoosterView({ t, animal, variant, onRepeat, emit }) {
   const eggs = el('div', { className: 'rooster-eggs' });
   const boardHolder = el('div', { className: 'rooster-board' });
   const host = el('div', { className: 'rooster-host' }, [
-    el('div', { className: 'rooster-bubble', attrs: { 'aria-live': 'polite' } }, [
+    readable(el('div', { className: 'rooster-bubble', attrs: { 'aria-live': 'polite' } }, [
       bubbleText,
       el('button', { className: 'quiz-repeat rooster-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-    ]),
+    ]), onRepeat),
     drawing('rooster-character', ROOSTER_SVG),
   ]);
 
@@ -426,7 +428,7 @@ export function renderRoosterView({ t, animal, variant, onRepeat, emit }) {
     el('div', { className: 'rooster-header' }, [
       el('span', { className: 'quiz-animal', text: ANIMAL_ICONS[animal] }),
       eggs,
-      el('button', { className: 'rooster-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'rooster-stage' }, [host, boardHolder]),
   ]);

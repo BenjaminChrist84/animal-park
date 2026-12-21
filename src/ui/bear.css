@@ -37,7 +37,8 @@
   pointer-events: none;
 }
 
-.bear-top button {
+.bear-top button,
+.bear-top [data-say] {
   pointer-events: auto;
 }
 
@@ -68,7 +69,6 @@
 }
 
 /* Wood with a soft grain, for the button and the sign's frame. */
-.bear-quit,
 .bear-repeat {
   color: #fffaf0;
   background:
@@ -78,7 +78,6 @@
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
 }
 
-.bear-quit:active,
 .bear-repeat:active {
   box-shadow: 0 2px 0 var(--bear-wood-dark);
 }

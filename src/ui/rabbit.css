@@ -40,7 +40,8 @@
   pointer-events: none;
 }
 
-.rabbit-bar button {
+.rabbit-bar button,
+.rabbit-bar [data-say] {
   pointer-events: auto;
 }
 
@@ -49,7 +50,6 @@
   color: var(--ink);
 }
 
-.rabbit-quit,
 .rabbit-repeat {
   min-height: 44px;
   padding: 6px 16px;
@@ -60,7 +60,6 @@
   font-weight: 800;
 }
 
-.rabbit-quit:active,
 .rabbit-repeat:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--ink);

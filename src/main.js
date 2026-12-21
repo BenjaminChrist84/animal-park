@@ -12,6 +12,7 @@ import { renderTitle, renderProfileList, renderProfileForm, renderParentGate, re
 import { renderParentArea } from './ui/parentArea.js';
 import { buildOverview, changeStep } from './parentArea/overview.js';
 import { renderHud, renderStandDialog } from './ui/island.js';
+import { attachReadAloud } from './ui/readAloud.js';
 import { MINI_GAMES, loadMiniGame } from './minigames/registry.js';
 import { STAND_ORDER, nextStand, openStands, starsMissing } from './progress/stands.js';
 
@@ -32,8 +33,9 @@ let language = detectLanguage(navigator.language);
 let activeProfile = null;
 let openStandId = null;
 let activeGame = null;
-// While the avatar chooser is open: { back } closes its topmost part.
-let avatarChooser = null;
+// While an overlay with a ✕ is open (the medal collection, the avatar chooser):
+// closes its topmost part, as Escape (`back`) does.
+let overlayBack = null;
 
 const t = (key, params) => translate(language, key, params);
 
@@ -73,6 +75,7 @@ function setLanguage(next) {
 }
 
 function show(root, node) {
+  if (root === overlayRoot) overlayBack = null;
   root.replaceChildren(...(node ? [node] : []));
   root.hidden = !node;
 }
@@ -185,6 +188,7 @@ function showMedalCollection(profile) {
       onBack: showProfileList,
     }),
   );
+  overlayBack = showProfileList;
 }
 
 // Choosing another avatar (docs/adr/0002): stars and medals stay with each avatar,
@@ -202,7 +206,7 @@ function showAvatarChooser(profile, { fromIsland = false } = {}) {
   let confirm = null;
 
   const leave = () => {
-    avatarChooser = null;
+    overlayBack = null;
     if (fromIsland) returnToIsland();
     else showProfileList();
   };
@@ -245,13 +249,13 @@ function showAvatarChooser(profile, { fromIsland = false } = {}) {
     onBack: leave,
     onSwitchProfile: fromIsland
       ? () => {
-          avatarChooser = null;
+          overlayBack = null;
           showProfileList();
         }
       : null,
   });
-  avatarChooser = { back: () => (confirm ? closeConfirm() : leave()) };
   show(overlayRoot, chooser.node);
+  overlayBack = () => (confirm ? closeConfirm() : leave());
   chooser.focus();
   say(chooser.prompt);
 }
@@ -496,10 +500,10 @@ commands.subscribe((command) => {
   if (command.type === COMMANDS.RELEASE && command.of === COMMANDS.DIRECTION) {
     heldDirections = heldDirections.filter((held) => held.x !== command.x || held.z !== command.z);
   }
-  // The avatar chooser lies over everything: Escape (`back`) closes it.
-  if (avatarChooser) {
+  // The medal collection and the avatar chooser lie over everything: Escape (`back`) closes them.
+  if (overlayBack) {
     heldDirections = [];
-    if (command.type === COMMANDS.BACK) avatarChooser.back();
+    if (command.type === COMMANDS.BACK) overlayBack();
     return;
   }
   // A running mini-game handles commands itself.
@@ -529,6 +533,8 @@ commands.subscribe((command) => {
 
 attachPointerInput(canvas, { pick: world.pick, emit: commands.emit });
 attachKeyboardInput(window, { emit: commands.emit });
+// A tap on a child-facing text reads it aloud (src/ui/readAloud.js); never a command.
+attachReadAloud(document, say);
 // Browsers allow speech and audio only after a first tap or key press.
 function unlockAudio() {
   speech.unlock();

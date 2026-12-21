@@ -5,6 +5,8 @@
 // view moves a focus between pieces and places on `direction` and tells the game which one it is.
 import './beaver.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { fitLayout } from '../minigames/beaver/layout.js';
 import { PICTURE_HEIGHT, PICTURE_WIDTH, cellSize, piecePath, renderPicture, renderPiece } from './beaverArt.js';
@@ -34,7 +36,7 @@ export function renderBeaverGame({ t, cols, rows, preview, onRepeat, emit }) {
 
   const promptText = el('p');
   const progress = el('span', { className: 'bv-progress' });
-  const feedback = el('p', { className: 'bv-feedback', attrs: { 'aria-live': 'polite' } });
+  const feedback = readable(el('p', { className: 'bv-feedback', attrs: { 'aria-live': 'polite' } }));
   const beaver = el('div', { className: 'bv-guide', text: ANIMAL_ICONS.beaver, attrs: { 'aria-hidden': 'true' } });
 
   // Without a preview in the frame, a small "box lid" shows the finished picture.
@@ -55,15 +57,15 @@ export function renderBeaverGame({ t, cols, rows, preview, onRepeat, emit }) {
     el('div', { className: 'bv-header' }, [
       el('span', { className: 'bv-icon', text: ANIMAL_ICONS.beaver }),
       progress,
-      el('button', { className: 'bv-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'bv-card' }, [
-      el('div', { className: 'bv-prompt' }, [
+      readable(el('div', { className: 'bv-prompt' }, [
         beaver,
         promptText,
         lid,
         el('button', { className: 'bv-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      ]),
+      ]), onRepeat),
       play,
       feedback,
     ]),

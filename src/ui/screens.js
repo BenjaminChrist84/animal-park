@@ -4,6 +4,8 @@
 import { el, AVATAR_ICONS, ANIMAL_ICONS } from './dom.js';
 import { createLanguagePicker } from './languagePicker.js';
 import { createSoundButton } from './soundButton.js';
+import { closeButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import './start.css';
 import { AVATARS, MIN_AGE, MAX_AGE, MEDAL_STARS } from '../storage/store.js';
 
@@ -45,7 +47,7 @@ function titleSign(text, { big = false } = {}) {
         return peeker;
       }),
     ),
-    el('h1', { className: 'title-plank', text }),
+    readable(el('h1', { className: 'title-plank', text })),
   ]);
 }
 
@@ -59,16 +61,20 @@ function speakButton(t, text, onSpeak) {
   });
 }
 
-// A question in a little speech bubble, with its read-aloud button.
+// A question in a little speech bubble, with its read-aloud button. A tap anywhere
+// on the bubble reads it, too.
 function promptBubble(t, text, onSpeak, tag = 'h2') {
-  return el('div', { className: 'start-prompt' }, [el(tag, { text }), speakButton(t, text, onSpeak)]);
+  return readable(el('div', { className: 'start-prompt' }, [el(tag, { text }), speakButton(t, text, onSpeak)]), () => onSpeak(text));
 }
 
-// Sound and language on the right; on the left an optional wooden back button.
+// Sound and language on the right; on the left an optional wooden back button, or
+// the round ✕ for an overlay that closes (`onClose`).
 // Without `onLanguage` the flags are left out.
-export function topBar({ t, language, muted, onToggleSound, onLanguage, onBack, languageLabel = t('hud.language') }) {
+export function topBar({ t, language, muted, onToggleSound, onLanguage, onBack, onClose, languageLabel = t('hud.language') }) {
   return el('div', { className: 'start-top' }, [
-    onBack
+    onClose
+      ? closeButton({ label: t('screen.close'), onClick: onClose })
+      : onBack
       ? el('button', { className: 'wood-button start-back', text: t('form.back'), attrs: { type: 'button' }, onClick: onBack })
       : el('span'),
     el('div', { className: 'hud-right' }, [
@@ -100,7 +106,7 @@ export function renderTitle({ t, language, muted, onToggleSound, onLanguage, onS
   const screen = startScreen('title-screen', [
     topBar({ t, language, muted, onToggleSound, onLanguage }),
     titleSign(t('app.title'), { big: true }),
-    el('div', { className: 'title-middle' }, [play, el('p', { className: 'title-hint', text: t('title.start') })]),
+    el('div', { className: 'title-middle' }, [play, readable(el('p', { className: 'title-hint', text: t('title.start') }))]),
   ]);
   return { node: screen, focus: () => play.focus({ focusVisible: false }) };
 }
@@ -194,8 +200,8 @@ export function renderMedalCollection({ t, profile, animals, starsOf, isClosed =
   });
 
   return startScreen('medals-screen', [
-    topBar({ t, muted, onToggleSound, onBack }),
-    el('div', { className: 'medals-heading' }, [avatarBadge(profile.avatar), el('h1', { className: 'title-plank', text: t('medals.title') })]),
+    topBar({ t, muted, onToggleSound, onClose: onBack }),
+    el('div', { className: 'medals-heading' }, [avatarBadge(profile.avatar), readable(el('h1', { className: 'title-plank', text: t('medals.title') }))]),
     promptBubble(t, t('medals.hint', { name: profile.name }), onSpeak, 'p'),
     el('div', { className: 'medal-list' }, medals),
   ]);
@@ -235,12 +241,12 @@ export function renderAvatarChooser({ t, profile, progressOf, muted, onToggleSou
   });
 
   const screen = startScreen('avatars-screen', [
-    topBar({ t, muted, onToggleSound, onBack }),
-    el('div', { className: 'medals-heading' }, [avatarBadge(profile.avatar), el('h1', { className: 'title-plank', text: profile.name })]),
-    el('div', { className: 'start-prompt' }, [
+    topBar({ t, muted, onToggleSound, onClose: onBack }),
+    el('div', { className: 'medals-heading' }, [avatarBadge(profile.avatar), readable(el('h1', { className: 'title-plank', text: profile.name }))]),
+    readable(el('div', { className: 'start-prompt' }, [
       el('div', {}, [el('h2', { text: t('form.avatar') }), el('p', { className: 'avatars-hint', text: t('avatars.hint') })]),
       speakButton(t, prompt, onSpeak),
-    ]),
+    ]), () => onSpeak(prompt)),
     el('div', { className: 'avatar-list' }, cards),
     onSwitchProfile && el('button', { className: 'parents-entry', text: t('hud.switchProfile'), attrs: { type: 'button' }, onClick: onSwitchProfile }),
   ]);
@@ -252,7 +258,7 @@ export function renderAvatarConfirm({ t, avatar, text, onSpeak, onConfirm, onCan
   const yes = el('button', { className: 'primary', text: t('avatars.yes'), attrs: { type: 'button' }, onClick: onConfirm });
   const box = el('div', { className: 'modal avatar-confirm', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-live': 'polite' } }, [
     avatarBadge(avatar),
-    el('p', { className: 'avatar-confirm-text', text }),
+    readable(el('p', { className: 'avatar-confirm-text', text }), () => onSpeak(text)),
     el('div', { className: 'actions' }, [
       el('button', { text: '🔊', attrs: { type: 'button', 'aria-label': t('start.readAloud') }, onClick: () => onSpeak(text) }),
       el('button', { text: t('form.back'), attrs: { type: 'button' }, onClick: onCancel }),
@@ -279,7 +285,7 @@ function choiceRow(options, { className, itemClass, selected, render, onSelect }
 // One question of the form on a cream card with a wooden frame.
 function formCard(className, heading, onSpeakHeading, t, content) {
   return el('section', { className: `form-card ${className}` }, [
-    el('div', { className: 'form-card-head' }, [heading, speakButton(t, heading.textContent, onSpeakHeading)]),
+    readable(el('div', { className: 'form-card-head' }, [heading, speakButton(t, heading.textContent, onSpeakHeading)]), () => onSpeakHeading(heading.textContent)),
     ...content,
   ]);
 }
