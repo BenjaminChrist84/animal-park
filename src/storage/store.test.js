@@ -255,3 +255,33 @@ describe('switching the avatar', () => {
     expect(store.getProfile(id).avatar).toBe('cat');
   });
 });
+
+describe('at most five stars per animal and avatar', () => {
+  const STORE_KEY = 'animal-park/v1';
+
+  it('stores no star beyond the fifth', () => {
+    const store = createStore(memoryStorage());
+    const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+    for (let i = 0; i < 8; i++) store.addStar(id, 'fox');
+    expect(store.getStars(id, 'fox')).toBe(MEDAL_STARS);
+    expect(store.getProfile(id).stars.cat.fox).toBe(MEDAL_STARS);
+    expect(store.getTotalStars(id)).toBe(MEDAL_STARS);
+  });
+
+  it('counts older data with more stars as five everywhere, without changing it', () => {
+    const storage = memoryStorage();
+    const store = createStore(storage);
+    const { id } = store.createProfile({ name: 'Lina', age: 6, avatar: 'cat', language: 'de' });
+    const data = JSON.parse(storage.getItem(STORE_KEY));
+    data.profiles[0].stars = { cat: { fox: 30, owl: 2 }, fox: { bee: 7 } };
+    storage.setItem(STORE_KEY, JSON.stringify(data));
+
+    const reloaded = createStore(storage);
+    expect(reloaded.getStars(id, 'fox')).toBe(MEDAL_STARS);
+    expect(reloaded.hasMedal(id, 'fox')).toBe(true);
+    expect(reloaded.getTotalStars(id)).toBe(5 + 2 + 5);
+    expect(reloaded.getAvatarProgress(id, 'cat')).toEqual({ stars: 7, medals: 1 });
+    expect(reloaded.addStar(id, 'fox')).toBe(MEDAL_STARS);
+    expect(reloaded.getProfile(id).stars.cat.fox).toBe(30);
+  });
+});

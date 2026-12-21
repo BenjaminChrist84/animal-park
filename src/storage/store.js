@@ -8,6 +8,12 @@
 const STORAGE_KEY = 'animal-park/v1';
 
 export const MEDAL_STARS = 5;
+
+// An avatar collects at most MEDAL_STARS stars per animal (docs/adr/0002, addendum on the
+// limit). Older data may hold more; everything counts it as MEDAL_STARS.
+export function cappedStars(count) {
+  return Math.min(Number(count) || 0, MEDAL_STARS);
+}
 export const AVATARS = ['girl', 'boy', 'cat', 'fox'];
 export const MIN_AGE = 4;
 export const MAX_AGE = 10;
@@ -111,7 +117,7 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
       let stars = 0;
       let medals = 0;
       for (const count of Object.values(find(id).stars?.[avatar] ?? {})) {
-        const n = Number(count) || 0;
+        const n = cappedStars(count);
         stars += n;
         if (n >= MEDAL_STARS) medals += 1;
       }
@@ -120,13 +126,16 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
 
     getStars(id, animal) {
       const profile = find(id);
-      return profile.stars[profile.avatar]?.[animal] ?? 0;
+      return cappedStars(profile.stars[profile.avatar]?.[animal]);
     },
 
+    // Stores one more star, unless the avatar already has all MEDAL_STARS for the animal.
+    // Returns the (capped) stars afterwards.
     addStar(id, animal) {
       const profile = find(id);
       const byAnimal = (profile.stars[profile.avatar] ??= {});
-      byAnimal[animal] = (byAnimal[animal] ?? 0) + 1;
+      if (cappedStars(byAnimal[animal]) >= MEDAL_STARS) return MEDAL_STARS;
+      byAnimal[animal] = cappedStars(byAnimal[animal]) + 1;
       save();
       return byAnimal[animal];
     },
@@ -136,7 +145,7 @@ export function createStore(storage = globalThis.localStorage, now = () => new D
     getTotalStars(id) {
       let total = 0;
       for (const byAnimal of Object.values(find(id).stars ?? {})) {
-        for (const stars of Object.values(byAnimal ?? {})) total += Number(stars) || 0;
+        for (const stars of Object.values(byAnimal ?? {})) total += cappedStars(stars);
       }
       return total;
     },

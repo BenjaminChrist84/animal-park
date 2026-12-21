@@ -27,7 +27,7 @@ _Avoid: level (that means the difficulty step), track._
 
 **Golden carrot** (`golden`): Shown on the map for a course once all its carrots were collected in one finished run.
 
-**Star** (`star`): The reward for a completed round (in a quiz: no mistakes). Stars are counted per profile, avatar and animal, so a new avatar starts at 0.
+**Star** (`star`): The reward for a completed round (in a quiz: no mistakes). Stars are counted per profile, avatar and animal, so a new avatar starts at 0. An avatar collects at most five stars per animal (the medal); after that a completed round earns praise instead of a star, and older stored counts above five count as five everywhere.
 
 **Medal** (`medal`): Earned at 5 stars with one animal, for example the fox medal. The avatar wears one chosen medal around its neck; the others are in the collection.
 

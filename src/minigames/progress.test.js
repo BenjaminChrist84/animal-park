@@ -47,14 +47,14 @@ describe('applyRoundResult', () => {
 
   it('starts from the start step and goes up with a star after a completed round', () => {
     const { store, id, play } = setup();
-    expect(play(true)).toEqual({ starEarned: true, standOpened: null, stars: 1, medalEarned: false, previousStep: 3, step: 4 });
+    expect(play(true)).toEqual({ starEarned: true, allStarsAlready: false, standOpened: null, stars: 1, medalEarned: false, previousStep: 3, step: 4 });
     expect(store.getStep(id, 'fox')).toBe(4);
   });
 
   it('goes down without a star after a failed round', () => {
     const { store, id, play } = setup();
     play(true);
-    expect(play(false)).toEqual({ starEarned: false, standOpened: null, stars: 1, medalEarned: false, previousStep: 4, step: 3 });
+    expect(play(false)).toEqual({ starEarned: false, allStarsAlready: false, standOpened: null, stars: 1, medalEarned: false, previousStep: 4, step: 3 });
     expect(store.getStars(id, 'fox')).toBe(1);
   });
 
@@ -119,5 +119,24 @@ describe('applyRoundResult in challenge mode', () => {
     store.setChallengeMode(id, false);
     play(true);
     expect(play(true).standOpened).toBeNull();
+  });
+});
+
+describe('applyRoundResult with all five stars', () => {
+  it('earns the medal at the fifth star and praise instead of a star after it', () => {
+    const { store, id, play } = setup();
+    for (let i = 0; i < MEDAL_STARS - 1; i++) play(true);
+    const fifth = play(true);
+    expect(fifth).toMatchObject({ starEarned: true, medalEarned: true, allStarsAlready: false, stars: MEDAL_STARS });
+
+    const sixth = play(true);
+    expect(sixth).toMatchObject({ starEarned: false, medalEarned: false, allStarsAlready: true, stars: MEDAL_STARS });
+    expect(store.getStars(id, 'fox')).toBe(MEDAL_STARS);
+  });
+
+  it('gives no praise for a round that is not completed', () => {
+    const { play } = setup();
+    for (let i = 0; i < MEDAL_STARS; i++) play(true);
+    expect(play(false)).toMatchObject({ starEarned: false, allStarsAlready: false });
   });
 });

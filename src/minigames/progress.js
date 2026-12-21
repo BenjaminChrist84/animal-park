@@ -7,7 +7,10 @@ export function applyRoundResult(store, { profileId, animal, result, startStep, 
   const starsBefore = store.getStars(profileId, animal);
   // `star` overrides whether a completed round earns a star, e.g. no second star
   // for a rabbit course that was already finished.
-  const starEarned = result.star ?? result.completed;
+  const deserved = result.star ?? result.completed;
+  // An avatar keeps at most MEDAL_STARS stars per animal; a further good round earns praise instead.
+  const allStarsAlready = Boolean(deserved) && starsBefore >= MEDAL_STARS;
+  const starEarned = Boolean(deserved) && !allStarsAlready;
   // Optional, as test doubles of the store may lack it.
   const totalBefore = store.getTotalStars?.(profileId) ?? 0;
   const stars = starEarned ? store.addStar(profileId, animal) : starsBefore;
@@ -23,6 +26,7 @@ export function applyRoundResult(store, { profileId, animal, result, startStep, 
     starEarned && store.isChallengeMode?.(profileId) ? standOpenedBy(totalBefore, store.getTotalStars(profileId)) : null;
   return {
     starEarned,
+    allStarsAlready,
     standOpened,
     stars,
     medalEarned: starsBefore === MEDAL_STARS - 1 && stars === MEDAL_STARS,

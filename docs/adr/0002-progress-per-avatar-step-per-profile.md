@@ -20,3 +20,11 @@ Switching avatars becomes a new goal without making the child bored. Storage nee
 ## Addendum: opening stands counts all avatars
 
 Challenge mode (see GLOSSARY.md) opens stands with stars. For that, **the stars of all the profile's avatars count together**, although stars and medals themselves stay per avatar. Otherwise a new avatar would close most stands again, and a young child would not understand why the island shrank. How many stands are open is computed from the stars every time (two plus one per two stars), never stored, so no stand closes again, not even when grown-ups switch challenge mode off and on in the parent area.
+
+## Addendum: at most five stars per animal
+
+**An avatar collects at most five stars per animal** (MEDAL_STARS, the medal). Otherwise a child could farm stars at one easy stand and open every stand in challenge mode without playing the others. A completed round with all five stars already earns praise instead of a star. Older data with more than five stars stays stored, but everything counts it as five: the result screen, the medal collection, the avatar chooser, the parent area, the profile card and the sum that opens stands. There is no migration. The medal is still earned exactly at the fifth star. With the limit, opening all 15 stands (26 stars) needs stars at six animals or more.
+
+We turned down:
+- No limit, as before: farming one stand opens the whole island.
+- A limit on the stars that count for opening stands only: then the result screen would keep showing stars that open nothing, and the "1 of 5" row would grow past five.
