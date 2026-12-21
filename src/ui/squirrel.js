@@ -6,6 +6,8 @@
 // view moves a focus between its buttons on `direction` and tells the game which one it is.
 import './squirrel.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { GROUPS } from '../minigames/squirrel/groups.js';
 
@@ -35,7 +37,7 @@ export function renderSquirrelView({ t, onRepeat, emit }) {
 
   const promptText = el('p');
   const progress = el('span', { className: 'sq-progress' });
-  const feedback = el('p', { className: 'sq-feedback', attrs: { 'aria-live': 'polite' } });
+  const feedback = readable(el('p', { className: 'sq-feedback', attrs: { 'aria-live': 'polite' } }));
   const squirrel = el('div', { className: 'sq-guide', text: ANIMAL_ICONS.squirrel, attrs: { 'aria-hidden': 'true' } });
   const stage = el('div', { className: 'sq-stage' });
 
@@ -63,14 +65,14 @@ export function renderSquirrelView({ t, onRepeat, emit }) {
     el('div', { className: 'sq-header' }, [
       el('span', { className: 'sq-icon', text: ANIMAL_ICONS.squirrel }),
       progress,
-      el('button', { className: 'sq-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'sq-card' }, [
-      el('div', { className: 'sq-prompt' }, [
+      readable(el('div', { className: 'sq-prompt' }, [
         squirrel,
         promptText,
         el('button', { className: 'sq-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      ]),
+      ]), onRepeat),
       stage,
       feedback,
     ]),

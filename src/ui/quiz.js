@@ -5,8 +5,9 @@
 // chalkboard and letter blocks. The parrot's sunny jungle is in parrot.css.
 import './quiz.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
-import { MEDAL_STARS } from '../storage/store.js';
 
 const SYMBOLS = { 'fox.task.plus': '+', 'fox.task.minus': '−', 'fox.task.times': '·' };
 
@@ -144,11 +145,13 @@ function trail({ animal, index, total, text }) {
 function header({ t, animal, index, total, emit }) {
   return el('div', { className: 'quiz-header' }, [
     trail({ animal, index, total, text: t('game.progress', { current: index + 1, total }) }),
-    el('button', { className: 'quiz-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+    quitButton(t, emit),
   ]);
 }
 
-export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit, stage = null }) {
+// `onSpeakFeedback` reads the feedback after an answer again when it is tapped, e.g.
+// with a word in another language; without it the feedback's text is read.
+export function renderQuizTask({ t, animal, task, index, total, onRepeat, onSpeakFeedback, emit, stage = null }) {
   const options = task.options.map((value, i) =>
     el('button', {
       className: `quiz-option${task.optionStyle ? ` is-${task.optionStyle}` : ''}`,
@@ -164,10 +167,10 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit, 
     el('div', { className: 'quiz-card' }, [
       el('div', { className: 'quiz-host' }, [
         mascot(animal),
-        el('div', { className: 'quiz-prompt' }, [
+        readable(el('div', { className: 'quiz-prompt' }, [
           el('p', { text: t(task.promptKey, task.params) }),
           el('button', { className: 'quiz-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-        ]),
+        ]), onRepeat),
       ]),
       el('div', { className: 'quiz-stage' }, stage ? [stage] : [
         // A big speaker for tasks that are heard, such as the parrot's words: it repeats them.
@@ -185,8 +188,8 @@ export function renderQuizTask({ t, animal, task, index, total, onRepeat, emit, 
       ]),
       el('div', { className: `quiz-options${task.spell ? ' is-tiles' : ''}` }, options),
       // A short hint for parents, e.g. that the device cannot read a language aloud.
-      task.noteKey && el('p', { className: 'quiz-note', text: t(task.noteKey) }),
-      el('p', { className: 'quiz-feedback', attrs: { 'aria-live': 'polite' } }),
+      task.noteKey && readable(el('p', { className: 'quiz-note', text: t(task.noteKey) })),
+      readable(el('p', { className: 'quiz-feedback', attrs: { 'aria-live': 'polite' } }), onSpeakFeedback),
     ]),
   ]);
 }
@@ -264,42 +267,46 @@ export function showAnswer(node, { value, answer, correct, message }) {
   if (correct) burst(node, slotNodes.length > 0 ? node.querySelector('.quiz-slots') : rightButton, animal);
 }
 
+// The end of a round. A round that earned a star shows one big star for this round,
+// never a row of five (children read that as "1 of 5"), with `sumText`, the stars
+// at this animal so far, in small text below it. Without a star there is no star at all.
+// `medalText` names the medal this star completed. `allStarsText` praises a completed
+// round when the avatar already had all stars: it shows the animal's medal instead.
 // `newStand` names the animal whose stand the star just opened (challenge mode), and
-// `newStandText` says so.
-export function renderQuizResult({ t, animal, message, stars, starEarned = false, medalText, newStand = null, newStandText, detail = null, againText, emit }) {
-  const shown = Math.min(stars, MEDAL_STARS);
-  const newStar = starEarned && stars <= MEDAL_STARS ? stars - 1 : -1;
-  const starNodes = Array.from({ length: MEDAL_STARS }, (_, i) =>
-    el('span', {
-      className: `quiz-star${i < stars ? ' is-filled' : ''}${i === newStar ? ' is-new' : ''}`,
-      text: '★',
-      attrs: { style: `--i:${i}` },
-    }),
-  );
+// `newStandText` says so. Every text reads itself aloud when tapped.
+export function renderQuizResult({ t, animal, message, starEarned = false, sumText = null, medalText = null, allStarsText = null, newStand = null, newStandText, detail = null, againText, emit }) {
   const action = (value) => () => emit({ type: COMMANDS.SELECT, target: { kind: 'action', value } });
-  const celebrate = Boolean(starEarned || medalText);
+  const celebrate = Boolean(starEarned || medalText || allStarsText);
 
   const node = el('div', { className: `quiz is-${animal} is-result${celebrate ? ' is-celebrating' : ''}` }, [
     scenery(animal),
     el('div', { className: 'quiz-card quiz-result' }, [
       el('div', { className: 'quiz-result-host' }, [mascot(animal)]),
-      el('p', { className: 'quiz-message', text: message }),
+      message && readable(el('p', { className: 'quiz-message', text: message })),
       detail,
-      el('div', {
-        className: 'quiz-stars',
-        attrs: { role: 'img', 'aria-label': t('result.stars', { stars: shown, total: MEDAL_STARS }) },
-      }, starNodes),
-      medalText && el('div', { className: 'quiz-medal' }, [
+      starEarned && el('div', { className: 'quiz-round-star' }, [
+        el('span', { className: 'quiz-big-star', text: '★', attrs: { 'aria-hidden': 'true' } }),
+        sumText && readable(el('p', { className: 'quiz-star-sum', text: sumText })),
+      ]),
+      medalText && el('div', { className: `quiz-medal${starEarned ? ' is-after-star' : ''}` }, [
         el('span', { className: 'quiz-medal-disc', attrs: { 'aria-hidden': 'true' } }, [
           el('span', { className: 'quiz-medal-rays' }),
           el('span', { className: 'quiz-medal-icon', text: '🏅' }),
         ]),
-        el('span', { className: 'quiz-medal-text', text: medalText }),
+        readable(el('span', { className: 'quiz-medal-text', text: medalText })),
       ]),
-      newStand && el('div', { className: 'quiz-new-stand' }, [
+      // The animal's medal, as in the medal collection.
+      allStarsText && el('div', { className: 'quiz-medal is-all-stars' }, [
+        el('span', { className: 'quiz-medal-disc', attrs: { 'aria-hidden': 'true' } }, [
+          el('span', { className: 'quiz-medal-rays' }),
+          el('span', { className: 'quiz-medal-icon quiz-medal-animal', text: ANIMAL_ICONS[animal] }),
+        ]),
+        readable(el('span', { className: 'quiz-medal-text', text: allStarsText })),
+      ]),
+      newStand && readable(el('div', { className: 'quiz-new-stand' }, [
         el('span', { className: 'quiz-new-stand-animal', text: ANIMAL_ICONS[newStand], attrs: { 'aria-hidden': 'true' } }),
         el('span', { className: 'quiz-new-stand-text', text: newStandText }),
-      ]),
+      ]), newStandText),
       el('div', { className: 'actions' }, [
         el('button', { className: 'quiz-action', text: t('game.done'), attrs: { type: 'button' }, onClick: action('done') }),
         el('button', { className: 'quiz-action primary', text: againText ?? t('game.playAgain'), attrs: { type: 'button' }, onClick: action('again') }),
@@ -307,12 +314,13 @@ export function renderQuizResult({ t, animal, message, stars, starEarned = false
     ]),
   ]);
 
-  // Celebrate once the view is on screen and the stars have filled in.
+  // Celebrate once the view is on screen and the star or the medal has popped in.
   if (celebrate) {
+    const medal = medalText || allStarsText;
     setTimeout(() => {
-      burst(node, node.querySelector(medalText ? '.quiz-medal-disc' : '.quiz-star.is-new') ?? node.querySelector('.quiz-stars'), animal, 26);
+      burst(node, node.querySelector(medal ? '.quiz-medal-disc' : '.quiz-big-star') ?? node.querySelector('.quiz-card'), animal, 26);
       node.querySelector('.quiz-mascot')?.classList.add('is-happy');
-    }, 300 + MEDAL_STARS * 220);
+    }, medalText ? 1500 : 900);
   }
   return node;
 }

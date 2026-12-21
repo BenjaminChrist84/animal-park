@@ -3,6 +3,8 @@
 // (docs/adr/0001-input-as-generic-commands.md).
 import './rabbit.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { courseThumbnail, spriteIcon } from '../minigames/rabbit/art/icons.js';
 
@@ -12,9 +14,6 @@ const icon = (name, className) => {
   canvas.setAttribute('aria-hidden', 'true');
   return canvas;
 };
-
-const quitButton = (t, emit) =>
-  el('button', { className: 'rabbit-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) });
 
 // cards: what the map shows per course (see courseCard in minigames/rabbit/progress.js).
 export function renderRabbitMap({ t, cards, suggested, onRepeat, emit }) {
@@ -54,7 +53,7 @@ export function renderRabbitMap({ t, cards, suggested, onRepeat, emit }) {
     el('div', { className: 'rabbit-bar' }, [
       quitButton(t, emit),
       el('span', { className: 'rabbit-badge', text: ANIMAL_ICONS.rabbit, attrs: { 'aria-hidden': 'true' } }),
-      el('h2', { className: 'rabbit-title', text: t('rabbit.map.title') }),
+      readable(el('h2', { className: 'rabbit-title', text: t('rabbit.map.title') }), onRepeat),
       el('button', { className: 'rabbit-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
       el('span', { className: 'rabbit-spacer' }),
     ]),
@@ -124,11 +123,11 @@ export function renderRabbitRun({ t, number, totalCarrots, timer, emit }) {
 // The carrots of the finished run on the result card.
 export function renderRabbitDetail({ t, carrots, total, newBest, golden }) {
   return el('div', { className: 'rabbit-detail' }, [
-    el('p', { className: 'rabbit-detail-count' }, [
+    readable(el('p', { className: 'rabbit-detail-count' }, [
       icon(golden ? 'golden' : 'carrot', golden ? 'is-golden' : ''),
       el('span', { text: t('rabbit.carrots', { count: carrots, total }) }),
-    ]),
-    golden ? el('p', { className: 'rabbit-detail-badge is-golden', text: t('rabbit.result.golden') }) : null,
-    !golden && newBest ? el('p', { className: 'rabbit-detail-badge', text: t('rabbit.result.record') }) : null,
+    ])),
+    golden ? readable(el('p', { className: 'rabbit-detail-badge is-golden', text: t('rabbit.result.golden') })) : null,
+    !golden && newBest ? readable(el('p', { className: 'rabbit-detail-badge', text: t('rabbit.result.record') })) : null,
   ]);
 }

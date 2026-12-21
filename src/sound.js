@@ -98,6 +98,39 @@ export function createSound(storage = globalThis.localStorage) {
     pop.stop(at + rise + 0.25);
   }
 
+  // A short cheer, "hooray!": a rising swish of filtered noise like a crowd's
+  // "yay", over a bright two-chord "ta-daa". For a good round when all stars are
+  // already collected, instead of the star sound.
+  function cheer(volume = 0.1) {
+    if (muted) return;
+    const ctx = audio();
+    if (!ctx) return;
+    const at = ctx.currentTime + 0.01;
+    const length = 0.7;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const yay = ctx.createBufferSource();
+    yay.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 3;
+    filter.frequency.setValueAtTime(700, at);
+    filter.frequency.exponentialRampToValueAtTime(1600, at + 0.25);
+    filter.frequency.exponentialRampToValueAtTime(1100, at + length);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(volume * 1.6, at + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    yay.connect(filter).connect(gain).connect(ctx.destination);
+    yay.start(at);
+    yay.stop(at + length);
+    play([
+      [784, 0, 0.12], [988, 0, 0.12], [1175, 0, 0.12],
+      [1047, 0.14, 0.5], [1319, 0.14, 0.5], [1568, 0.14, 0.5],
+    ], 'triangle', volume);
+  }
+
   return {
     get muted() {
       return muted;
@@ -123,6 +156,7 @@ export function createSound(storage = globalThis.localStorage) {
     // A soft, short knock: "that does not go", not a mistake.
     blocked: () => play([[196, 0, 0.08], [196, 0.1, 0.08]], 'sine', 0.12),
     star: () => play([[523, 0, 0.15], [659, 0.12, 0.15], [784, 0.24, 0.15], [1047, 0.36, 0.35]]),
+    cheer: () => cheer(),
     medal: () => play([[523, 0, 0.2], [659, 0.15, 0.2], [784, 0.3, 0.2], [1047, 0.45, 0.2], [784, 0.6, 0.15], [1047, 0.75, 0.5]]),
     // The rabbit's jump-and-run: short square-wave blips, like an old game console.
     jump: () => play([[392, 0, 0.05], [523, 0.03, 0.05], [698, 0.06, 0.07]], 'square', 0.05),

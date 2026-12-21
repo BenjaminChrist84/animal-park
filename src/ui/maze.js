@@ -2,7 +2,8 @@
 // The child steers by tapping cells or with the keyboard; buttons emit commands and
 // the mini-game reacts to them (docs/adr/0001-input-as-generic-commands.md).
 import { el, ANIMAL_ICONS } from './dom.js';
-import { COMMANDS } from '../input/commands.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import './maze.css';
 
 const DECOR_BUBBLES = 7;
@@ -10,7 +11,7 @@ const DECOR_BUBBLES = 7;
 export function renderMazeView({ t, animal, prompt, pearls, onRepeat, emit }) {
   const counter = el('span', { className: 'maze-pearls', attrs: { 'aria-label': t('octopus.pearls') } });
   const canvas = el('canvas', { className: 'maze-canvas' });
-  const feedback = el('p', { className: 'maze-feedback', attrs: { 'aria-live': 'polite' } });
+  const feedback = readable(el('p', { className: 'maze-feedback', attrs: { 'aria-live': 'polite' } }));
   // Bubbles drifting up along the screen edges, behind the panels.
   const bubbles = el(
     'div',
@@ -25,12 +26,12 @@ export function renderMazeView({ t, animal, prompt, pearls, onRepeat, emit }) {
       el('div', { className: 'quiz-header' }, [
         el('span', { className: 'quiz-animal', text: ANIMAL_ICONS[animal] }),
         pearls > 0 ? counter : el('span', { className: 'maze-spacer' }),
-        el('button', { text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+        quitButton(t, emit),
       ]),
-      el('div', { className: 'maze-prompt' }, [
+      readable(el('div', { className: 'maze-prompt' }, [
         el('p', { text: prompt }),
         el('button', { className: 'quiz-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      ]),
+      ]), onRepeat),
       feedback,
     ]),
   ]);

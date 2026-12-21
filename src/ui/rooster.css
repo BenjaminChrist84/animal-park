@@ -83,11 +83,6 @@
   transform: scale(1.25);
 }
 
-.rooster-quit {
-  background: var(--paper);
-  box-shadow: 0 4px 0 rgb(0 0 0 / 0.08);
-}
-
 /* --- Stage: the rooster on one side, the board on the other ----------------- */
 
 .rooster-stage {

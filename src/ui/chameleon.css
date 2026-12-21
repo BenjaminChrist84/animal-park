@@ -63,11 +63,6 @@
   color: #2f6e3c;
 }
 
-.cham-quit {
-  background: #fffdf7;
-  box-shadow: 0 4px 0 rgb(47 110 60 / 0.2);
-}
-
 .cham-card {
   position: relative;
   z-index: 1;

@@ -1,0 +1,37 @@
+/* The round ✕ of closeButton.js: big and easy to hit. The ids keep it looking the
+   same in every game, whatever the game's own button styles say. */
+:is(#game, #overlay) .close-button {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid rgb(90 58 26 / 0.18);
+  background: white;
+  color: #5a3a1a;
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.16);
+}
+
+:is(#game, #overlay) .close-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.16);
+}
+
+/* In a mini-game it always sits in the same corner, across from the sound button. */
+#game .close-button.is-corner {
+  position: fixed;
+  z-index: 5;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+}
+
+/* The header that holds it keeps its own items clear of the corner. */
+#game :has(> .close-button.is-corner) {
+  padding-left: 80px;
+}

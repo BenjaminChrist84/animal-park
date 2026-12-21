@@ -69,6 +69,11 @@ button.primary {
   color: white;
 }
 
+/* Texts that read themselves aloud when tapped (src/ui/readAloud.js). */
+[data-say] {
+  cursor: pointer;
+}
+
 button.danger {
   background: var(--danger);
   color: white;

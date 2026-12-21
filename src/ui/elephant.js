@@ -5,6 +5,8 @@
 // view moves a focus between its buttons on `direction` and tells the game which one it is.
 import './elephant.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 import { emojiOf } from '../minigames/elephant/pictures.js';
 
@@ -48,7 +50,7 @@ export function renderElephantView({ t, onRepeat, emit }) {
 
   const promptText = el('p');
   const progress = el('span', { className: 'ele-progress' });
-  const feedback = el('p', { className: 'ele-feedback', attrs: { 'aria-live': 'polite' } });
+  const feedback = readable(el('p', { className: 'ele-feedback', attrs: { 'aria-live': 'polite' } }));
   const elephant = el('div', { className: 'ele-guide', text: ANIMAL_ICONS.elephant, attrs: { 'aria-hidden': 'true' } });
   const stage = el('div', { className: 'ele-stage' });
 
@@ -75,14 +77,14 @@ export function renderElephantView({ t, onRepeat, emit }) {
     el('div', { className: 'ele-header' }, [
       el('span', { className: 'ele-icon', text: ANIMAL_ICONS.elephant }),
       progress,
-      el('button', { className: 'ele-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'ele-card' }, [
-      el('div', { className: 'ele-prompt' }, [
+      readable(el('div', { className: 'ele-prompt' }, [
         elephant,
         promptText,
         el('button', { className: 'ele-repeat', text: '🔊', attrs: { type: 'button', 'aria-label': t('stand.repeat') }, onClick: onRepeat }),
-      ]),
+      ]), onRepeat),
       stage,
       feedback,
     ]),

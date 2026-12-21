@@ -30,7 +30,8 @@
   pointer-events: none;
 }
 
-.maze-top button {
+.maze-top button,
+.maze-top [data-say] {
   pointer-events: auto;
 }
 

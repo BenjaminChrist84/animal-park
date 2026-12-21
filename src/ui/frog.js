@@ -5,6 +5,8 @@
 // view moves a focus between the frogs on `direction` and tells the game which one it is.
 import './frog.css';
 import { el, ANIMAL_ICONS } from './dom.js';
+import { quitButton } from './closeButton.js';
+import { readable } from './readAloud.js';
 import { COMMANDS } from '../input/commands.js';
 
 // One colour per frog, from the lowest tone (left) to the highest (right).
@@ -65,7 +67,7 @@ export function renderFrogGame({ t, frogs, targetLength, muted, emit }) {
   const targets = []; // { node, target } in reading order, for keyboard focus
   let focused = null;
 
-  const bubble = el('p', { className: 'frog-bubble', attrs: { 'aria-live': 'polite' } });
+  const bubble = readable(el('p', { className: 'frog-bubble', attrs: { 'aria-live': 'polite' } }));
   const bigFrog = svgNode('frog-art', FROG_SVG);
   const bigBox = el('div', { className: 'frog-big' }, [bigFrog, el('div', { className: 'frog-stone' })]);
   bigBox.style.setProperty('--frog', '#3fa34d');
@@ -93,14 +95,14 @@ export function renderFrogGame({ t, frogs, targetLength, muted, emit }) {
 
   const dots = Array.from({ length: targetLength }, () => el('span', { className: 'frog-dot', attrs: { 'aria-hidden': 'true' } }));
   const progressLabel = el('span', { className: 'frog-progress-label' });
-  const mutedHint = el('p', { className: 'frog-muted', text: `🔇 ${t('frog.mutedHint')}` });
+  const mutedHint = readable(el('p', { className: 'frog-muted', text: `🔇 ${t('frog.mutedHint')}` }), t('frog.mutedHint'));
 
   const pond = el('div', { className: `frog-pond is-${frogs}` }, frogButtons);
   const node = el('div', { className: 'frog' }, [
     el('div', { className: 'frog-header' }, [
       el('span', { className: 'frog-icon', text: ANIMAL_ICONS.frog }),
       el('div', { className: 'frog-progress' }, [el('div', { className: 'frog-dots' }, dots), progressLabel]),
-      el('button', { className: 'frog-quit', text: t('game.quit'), attrs: { type: 'button' }, onClick: () => emit({ type: COMMANDS.BACK }) }),
+      quitButton(t, emit),
     ]),
     el('div', { className: 'frog-top' }, [bigBox, el('div', { className: 'frog-talk' }, [bubble, listenButton, mutedHint])]),
     pond,
