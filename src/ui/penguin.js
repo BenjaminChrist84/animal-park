@@ -1,10 +1,11 @@
 // The view of the penguin's directions mini-game: an icy card with the spoken prompt,
 // the penguin, and one stage per variant: a snowy scene to tap a thing in ("Where
 // is ...?"), or a field of ice floes with a row of arrow cards ("Lay a path").
-// Buttons do not act on their own: they emit `select` commands, and the mini-game
-// reacts to them (docs/adr/0001-input-as-generic-commands.md). For the keyboard, the
-// view moves a focus between the things of a scene on `direction`.
+// Buttons and drags do not act on their own: they emit `select` commands (an arrow card
+// dragged into the row sends the same as a tap), and the mini-game reacts to them
+// (docs/adr/0001-input-as-generic-commands.md). For the keyboard, the view moves a focus between the things of a scene on `direction`.
 import './penguin.css';
+import { attachDragToTarget } from './dragToTarget.js';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { COMMANDS } from '../input/commands.js';
 import { REF_EMOJI, THING_EMOJI } from '../minigames/penguin/where.js';
@@ -182,19 +183,30 @@ export function renderPenguinView({ t, onRepeat, emit }) {
         slots.push(slot);
         program.append(slot);
       }
-      const controls = el('div', { className: 'pg-controls' }, [
-        el('div', { className: 'pg-arrows' }, ARROW_ORDER.map((direction) => targetButton(
+      const programBox = el('div', { className: 'pg-program-box' }, [el('span', { className: 'pg-program-label', text: t('penguin.path.cards'), attrs: { 'aria-hidden': 'true' } }), program]);
+      const arrows = ARROW_ORDER.map((direction) => {
+        const button = targetButton(
           { kind: 'arrow', value: direction },
           `pg-arrow is-${direction}`,
           [el('span', { text: ARROWS[direction], attrs: { 'aria-hidden': 'true' } })],
           { label: t(`penguin.path.arrow.${direction}`), focusable: false },
-        ))),
+        );
+        // An arrow card can also be dragged into the row of cards: the same as a tap.
+        attachDragToTarget(button, {
+          layer: node,
+          targets: () => [programBox],
+          onDrop: () => emit({ type: COMMANDS.SELECT, target: { kind: 'arrow', value: direction } }),
+        });
+        return button;
+      });
+      const controls = el('div', { className: 'pg-controls' }, [
+        el('div', { className: 'pg-arrows' }, arrows),
         el('div', { className: 'pg-actions' }, [
           targetButton({ kind: 'undo' }, 'pg-undo', [el('span', { text: '⌫', attrs: { 'aria-hidden': 'true' } })], { label: t('penguin.path.undo'), focusable: false }),
           targetButton({ kind: 'go' }, 'pg-go', [el('span', { text: t('penguin.path.go') })], { focusable: false }),
         ]),
       ]);
-      return [el('div', { className: 'pg-pond' }, [field]), el('div', { className: 'pg-program-box' }, [el('span', { className: 'pg-program-label', text: t('penguin.path.cards'), attrs: { 'aria-hidden': 'true' } }), program]), controls];
+      return [el('div', { className: 'pg-pond' }, [field]), programBox, controls];
     });
 
     let at = level.start;

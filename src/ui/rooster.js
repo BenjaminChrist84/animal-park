@@ -6,6 +6,7 @@ import { el, ANIMAL_ICONS } from './dom.js';
 import { COMMANDS } from '../input/commands.js';
 import { digitalTime, hourOf, minuteOf } from '../minigames/rooster/time.js';
 import { hourAngle, minuteAngle } from '../minigames/rooster/hands.js';
+import { attachDragToTarget } from './dragToTarget.js';
 import './rooster.css';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -276,14 +277,22 @@ function orderBoard({ t, task, emit }) {
     el('span', { className: 'rooster-emoji', text: ACTIVITY_PICTURES[id], attrs: { 'aria-hidden': 'true' } }),
     el('span', { className: 'rooster-option-text', text: t(`rooster.activity.${id}`) }),
   ] }));
-  return el('div', { className: 'rooster-order', attrs: { style: `--cards: ${task.cards.length}` } }, [
+  const row = el('div', { className: 'rooster-slots' }, slots);
+  const node = el('div', { className: 'rooster-order', attrs: { style: `--cards: ${task.cards.length}` } }, [
     el('div', { className: 'rooster-strip' }, [
       el('span', { className: 'rooster-strip-end', text: '🌅', attrs: { 'aria-hidden': 'true' } }),
-      el('div', { className: 'rooster-slots' }, slots),
+      row,
       el('span', { className: 'rooster-strip-end', text: '🌙', attrs: { 'aria-hidden': 'true' } }),
     ]),
     el('div', { className: 'rooster-options is-cards' }, cards),
   ]);
+  // A card can also be dragged onto the row: like a tap, it goes into the next slot.
+  task.cards.forEach((id, i) => attachDragToTarget(cards[i], {
+    layer: node,
+    targets: () => [row],
+    onDrop: () => emit({ type: COMMANDS.SELECT, target: { kind: 'choice', value: id } }),
+  }));
+  return node;
 }
 
 // The clock the child sets: drag a hand (or tap where it should point), or use − and +.

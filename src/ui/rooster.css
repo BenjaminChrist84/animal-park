@@ -505,6 +505,10 @@
   color: rgb(43 45 66 / 0.55);
 }
 
+.rooster-slots.is-drop-target {
+  outline-offset: 4px;
+}
+
 .rooster-order.is-done .rooster-slots {
   box-shadow: 0 0 0 5px #ffd166, 0 0 24px #ffd166;
 }

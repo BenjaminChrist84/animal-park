@@ -1,13 +1,15 @@
 // The view of the squirrel's sorting mini-game: an autumn wood with a paper card that
 // holds the spoken prompt, the squirrel, and one stage per variant (baskets to sort
 // into, a row of places from small to big, or a row of pictures of which one is odd).
-// Buttons do not act on their own: they emit `select` commands, and the mini-game
+// Buttons and drags do not act on their own: they emit `select` commands (a drag the
+// same two as tapping the thing and then its place), and the mini-game
 // reacts to them (docs/adr/0001-input-as-generic-commands.md). For the keyboard, the
 // view moves a focus between its buttons on `direction` and tells the game which one it is.
 import './squirrel.css';
 import { el, ANIMAL_ICONS } from './dom.js';
 import { COMMANDS } from '../input/commands.js';
 import { GROUPS } from '../minigames/squirrel/groups.js';
+import { attachDragToTarget } from './dragToTarget.js';
 
 function restart(node, className) {
   node.classList.remove(className);
@@ -93,6 +95,18 @@ export function renderSquirrelView({ t, onRepeat, emit }) {
     const { area, buttons } = pile(task, task.variant === 'order');
     const { places, placeNodes, contentsOf } = buildPlaces();
     stage.replaceChildren(area, places);
+    // A thing can also be dragged onto a basket or place: the same two taps.
+    const placeTargets = new Map([...placeNodes.values()].map((place) => [place, targets.find((entry) => entry.node === place).target]));
+    for (const [id, button] of buttons) {
+      attachDragToTarget(button, {
+        layer: node,
+        targets: () => [...placeTargets.keys()],
+        onDrop(place) {
+          if (!button.classList.contains('is-picked')) emit({ type: COMMANDS.SELECT, target: { kind: 'thing', value: id } });
+          emit({ type: COMMANDS.SELECT, target: placeTargets.get(place) });
+        },
+      });
+    }
     const thingOf = (id) => task.things.find((thing) => thing.id === id);
     return {
       select(id) {
