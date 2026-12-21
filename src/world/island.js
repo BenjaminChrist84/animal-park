@@ -105,7 +105,15 @@ function createStandFrame({ roofColor, stripeColor = 0xfff8ec }) {
   return frame;
 }
 
-const STAND_HIT_BOX = new THREE.BoxGeometry(2.8, 3.2, 2.2);
+// Only the front of a stand opens it: the opening over the counter with the animal
+// in it, and the sign on the roof. Two invisible panels facing the plaza (front =
+// +z); a tap on the roof, a post, the back or beside the stand goes through to the
+// ground and the avatar walks there. Raycasts hit only their front side, so seen
+// from behind a stand is ground too.
+const STAND_FRONT_PANEL = new THREE.PlaneGeometry(2.4, 2.5).translate(0, 1.25, 1.06);
+// The roof sign (signOnRoof in standDecor.js, centre y 3.5) or the rooster's clock.
+const STAND_SIGN_PANEL = new THREE.PlaneGeometry(1.8, 1.0).translate(0, 3.5, -0.5);
+const STAND_TAP_MATERIAL = new THREE.MeshBasicMaterial();
 
 // `effects` makes the sparkles and fireworks when a closed stand opens.
 function createStand(stand, now, effects) {
@@ -124,12 +132,13 @@ function createStand(stand, now, effects) {
   for (const mesh of mergeByMaterial(frame, { filter: (mesh) => !moving.has(mesh) })) object.add(mesh);
   for (const part of decor.moving) object.add(part);
 
-  // An invisible box over the whole stand, so a tap through the gap between
-  // counter and awning still counts (raycasts ignore `visible`).
-  const hitArea = new THREE.Mesh(STAND_HIT_BOX, material(0xffffff));
-  hitArea.position.set(0, 1.6, 0);
-  hitArea.visible = false;
-  object.add(hitArea);
+  // What a tap may hit (raycasts ignore `visible`); see STAND_FRONT_PANEL.
+  const tapTargets = [STAND_FRONT_PANEL, STAND_SIGN_PANEL].map((geometry) => {
+    const panel = new THREE.Mesh(geometry, STAND_TAP_MATERIAL);
+    panel.visible = false;
+    object.add(panel);
+    return panel;
+  });
 
   // The animal sits in a holder that nods and breathes while it sleeps (closedStand.js).
   const animal = createGrownUpAnimal(id);
@@ -166,6 +175,8 @@ function createStand(stand, now, effects) {
     id,
     angle: stand.angle,
     object,
+    tapTargets,
+    fader: createStandFader(object),
     animal,
     lock,
     medal,
@@ -175,6 +186,63 @@ function createStand(stand, now, effects) {
     visitPoint: new THREE.Vector3(stand.visitPoint.x, 0, stand.visitPoint.z),
     lookAt: position.clone(),
   };
+}
+
+// A stand turns see-through while it hides the avatar, like the trees. Its
+// materials are shared with other stands and changed by the evening light, so
+// while it is faded its meshes get copies that follow the shared ones each frame.
+function createStandFader(object) {
+  let swapped = []; // [mesh, original, copy]
+  const fader = {
+    opacity: 1,
+    setOpacity(opacity) {
+      fader.opacity = opacity;
+      if (opacity === 1) {
+        for (const [mesh, original] of swapped) mesh.material = original;
+        swapped = [];
+        return;
+      }
+      if (!swapped.length) {
+        object.traverse((mesh) => {
+          if (!mesh.isMesh || Array.isArray(mesh.material) || !mesh.visible) return;
+          swapped.push([mesh, mesh.material, mesh.material.clone()]);
+          mesh.material = swapped.at(-1)[2];
+        });
+      }
+      fader.sync();
+    },
+    // Copies what the evening light changed on the shared materials.
+    sync() {
+      for (const [, original, copy] of swapped) {
+        const wasTransparent = copy.transparent;
+        copy.copy(original);
+        copy.opacity = original.opacity * fader.opacity;
+        copy.transparent = true;
+        copy.depthWrite = false;
+        if (!wasTransparent) copy.needsUpdate = true;
+      }
+    },
+  };
+  return fader;
+}
+
+// Fades the stands that hide the avatar from the camera, except `keep` (the
+// stand the camera looks at on a look-over). Only stands clearly in front of the
+// avatar count: the one it visits stands behind it.
+function fadeStands(stands, camera, avatar, keep, dt) {
+  segment.set(segmentStart.copy(camera).setY(0), segmentEnd.copy(avatar).setY(0));
+  for (const stand of stands) {
+    const centre = stand.object.position;
+    const t = segment.closestPointToPointParameter(centre, false);
+    segment.at(t, segmentPoint);
+    const hides = stand !== keep && t > 0.05 && t < 0.97 && segmentPoint.distanceTo(centre) < 1.9;
+    const target = hides ? 0.35 : 1;
+    const { fader } = stand;
+    const next = THREE.MathUtils.damp(fader.opacity, target, 8, dt);
+    const opacity = Math.abs(next - target) < 0.02 ? target : next;
+    if (opacity !== fader.opacity) fader.setOpacity(opacity);
+    else if (opacity < 1) fader.sync();
+  }
 }
 
 // --- Decoration -------------------------------------------------------------
@@ -450,7 +518,8 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
     setPointScale(pixels) {
       fireworks.setPointScale(pixels);
     },
-    update(dt, time, { cameraPosition, avatarPosition }) {
+    // `lookedAt` is the stand of a look-over, which never fades.
+    update(dt, time, { cameraPosition, avatarPosition, lookedAt = null }) {
       for (const stand of stands) {
         // The lock runs the animal: asleep while closed, awake when open.
         stand.lock.update(dt, time);
@@ -460,6 +529,7 @@ export function createIsland(scene, { now = () => new Date() } = {}) {
       fireworks.update(dt, time);
       park.update(time);
       fadeTrees(trees, cameraPosition, avatarPosition, dt);
+      fadeStands(stands, cameraPosition, avatarPosition, lookedAt, dt);
     },
   };
 }

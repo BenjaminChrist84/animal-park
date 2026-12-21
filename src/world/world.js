@@ -20,8 +20,12 @@ const LOOK_HEIGHT = 0.5;
 // How far the avatar walks for one press of a direction key.
 const STEP_LENGTH = 3;
 // The pictures on the signposts are small from afar: a tap this close to one
-// (in CSS pixels) still counts.
+// (in CSS pixels) still counts. So does a tap this close to the front of a
+// stand that looks small on the screen (front opening less than
+// SMALL_STAND_PIXELS high); near stands need a tap on their front.
 const SIGN_TAP_SLACK = [10, 20];
+const SMALL_STAND_PIXELS = 90;
+const STAND_FRONT_HEIGHT = 2.5;
 
 // Finds the stand an object belongs to, also for meshes deep inside a loaded
 // model. A picture on a signpost belongs to the stand it shows.
@@ -91,8 +95,9 @@ export function createWorld(canvas) {
   player.root.rotation.y = START_HEADING;
 
   const raycaster = new THREE.Raycaster();
-  // Stands and the pictures on the signposts can be tapped; everything else is ground.
-  const tapTargets = [...island.stands.map((s) => s.object), ...island.signTargets];
+  // The fronts of the stands and the pictures on the signposts can be tapped;
+  // everything else is ground.
+  const tapTargets = [...island.stands.flatMap((s) => s.tapTargets), ...island.signTargets];
   const nearby = new THREE.Vector2();
   const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const groundPoint = new THREE.Vector3();
@@ -189,7 +194,11 @@ export function createWorld(canvas) {
     const time = timer.getElapsed();
     player.update(dt);
     // Trees between the camera and what it looks at turn see-through: the avatar, or the stand on a look-over.
-    island.update(dt, time, { cameraPosition: camera.position, avatarPosition: tour ? tour.stand.object.position : player.root.position });
+    island.update(dt, time, {
+      cameraPosition: camera.position,
+      avatarPosition: tour ? tour.stand.object.position : player.root.position,
+      lookedAt: tour?.stand ?? null,
+    });
     environment.update(dt, time);
     dayNight.update(dt);
     updateStandLight(player.root.position, dt);
@@ -203,14 +212,21 @@ export function createWorld(canvas) {
   }
   renderer.setAnimationLoop(frame);
 
-  // A signpost picture close to the tap, or null.
-  function pickSignNear(ndc) {
+  // How many CSS pixels high the front of `stand` looks from the camera.
+  function standPixels(stand) {
+    const distance = camera.position.distanceTo(stand.object.position);
+    return (STAND_FRONT_HEIGHT * canvas.clientHeight) / (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  }
+
+  // A signpost picture or the front of a far stand close to the tap, or null.
+  function pickNear(ndc) {
+    const targets = [...island.signTargets, ...island.stands.filter((s) => standPixels(s) < SMALL_STAND_PIXELS).flatMap((s) => s.tapTargets)];
     for (const slack of SIGN_TAP_SLACK) {
       for (let i = 0; i < 8; i++) {
         const angle = (i / 8) * Math.PI * 2;
         nearby.set(ndc.x + (Math.cos(angle) * slack * 2) / canvas.clientWidth, ndc.y + (Math.sin(angle) * slack * 2) / canvas.clientHeight);
         raycaster.setFromCamera(nearby, camera);
-        const hit = raycaster.intersectObjects(island.signTargets, false)[0];
+        const hit = raycaster.intersectObjects(targets, false)[0];
         if (hit) return standTargetOf(hit.object);
       }
     }
@@ -311,8 +327,8 @@ export function createWorld(canvas) {
       raycaster.setFromCamera(ndc, camera);
       const hit = raycaster.intersectObjects(tapTargets, true)[0];
       if (hit) return standTargetOf(hit.object);
-      const sign = pickSignNear(ndc);
-      if (sign) return sign;
+      const near = pickNear(ndc);
+      if (near) return near;
       raycaster.setFromCamera(ndc, camera);
 
       // The grass, the beach and the jetty: all at about the same height.
